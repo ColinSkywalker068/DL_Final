@@ -1,0 +1,11 @@
+// This page exists to be printed, so opening it opens the print dialog.
+//
+// Loaded from <head> without defer, so the stored theme lands before the first paint.
+// The print call waits for load: fonts and the schedule tables must be laid out before
+// the browser takes its snapshot.
+(function () {
+  var root = document.documentElement;
+  try { if (localStorage.getItem('theme') === 'light') root.dataset.theme = 'light'; } catch (e) {}
+
+  window.addEventListener('load', function () { window.print(); });
+})();

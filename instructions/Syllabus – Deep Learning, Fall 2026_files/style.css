@@ -1,0 +1,43 @@
+/* Colours only. Layout, fonts and spacing are left to the browser.
+   Links are NYU violet: the official #57068c on white, flipping to a lilac on the
+   dark ground, where the official shade goes nearly invisible. */
+:root[data-theme="dark"] {
+  --bg: #121212;
+  --fg: #e8e8e8;
+  --link: #cbaaf2;
+  --rule: #bbb;
+}
+:root[data-theme="light"] {
+  --bg: #fff;
+  --fg: #1a1a1a;
+  --link: #57068c;
+  --rule: #333;
+}
+body { background: var(--bg); color: var(--fg); }
+a { color: var(--link); }
+hr { border: 0; border-top: 1px solid var(--rule); }
+
+/* The two schedule tables are diagrams, not data: without borders the merged cells
+   carry no meaning, so they are the one thing that must be drawn. They also carry
+   proportion — the width of "test" against "prep" IS the information — so on a
+   narrow screen they scroll inside their wrapper rather than compressing columns
+   until the text spills over the rules. */
+.scroll { overflow-x: auto; }
+table.layout {
+  border-collapse: collapse; table-layout: fixed;
+  width: 100%; min-width: 24rem; text-align: center;
+}
+table.layout th, table.layout td { border: 1px solid var(--rule); padding: .4em .3em; font-weight: normal; }
+
+/* The lamp is the theme switch: unlit on the dark ground, throwing rays once the
+   lights are on. Two files, each with its colour already in it — lilac for the dark
+   ground, NYU violet for the light — so the page carries a bare <button>. */
+#theme {
+  float: right; border: 0; padding: 0; cursor: pointer;
+  width: 28px; height: 28px;
+  background: url(lamp-dark.svg) center / contain no-repeat;
+}
+:root[data-theme="light"] #theme { background-image: url(lamp-light.svg); }
+
+nav.seq { margin: .3em 0 1em; }
+nav.seq + hr { margin-bottom: 1.5em; }
