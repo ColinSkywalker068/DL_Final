@@ -4,7 +4,7 @@ This repository contains our final project for NYU Deep Learning, Fall 2026. We 
 
 ## Instructions
 
-Every thing that has been published in the course announcements and assignments area are documented in instructions/
+Every thing that has been published in the course announcements and assignments area are documented in `instructions/`.
 
 ## Installation
 
