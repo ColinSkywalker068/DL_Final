@@ -2,6 +2,10 @@
 
 This repository contains our final project for NYU Deep Learning, Fall 2026. We study how anti-collapse regularization affects the representations learned by a JEPA on The Well's Active Matter dataset. See the [course brief](instructions/project.pdf) for the experiment requirements.
 
+## Instructions
+
+Every thing that has been published in the course announcements and assignments area are documented in instructions/
+
 ## Installation
 
 1. Activate a Python 3.10+ environment with CUDA-enabled PyTorch and matching torchvision. From the repository root, install the remaining dependencies.
