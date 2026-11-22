@@ -24,4 +24,6 @@ Every thing that has been published in the course announcements and assignments 
 
 The [original baseline README](docs/README_Original.md) is archived in `docs/`.
 
-See the [baseline runtime settings](docs/init_baseline_runtime_settings.md) for launch commands, evaluation details, and saved artifacts.
+## Documentations
+
+See the [baseline runtime settings](docs/init_baseline_runtime_settings.md) for baseline launch commands, evaluation details, and saved artifacts.
