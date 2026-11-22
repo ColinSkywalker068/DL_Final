@@ -2,11 +2,19 @@ import torch
 import torch.distributed as dist
 import torch.nn.functional as F
 import os
+import math
+from pathlib import Path
 import wandb
 
 def ddp_setup():
     dist.init_process_group(backend="nccl")
     torch.cuda.set_device(int(os.environ.get("LOCAL_RANK", dist.get_rank())))
+
+def atomic_torch_save(value, path):
+    path = Path(path)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    torch.save(value, temporary)
+    temporary.replace(path)
 
 def gather_losses_and_report(epoch_losses_dict, other_metrics, rank, world_size, split='train', num_steps=None, dry_run=True):
     if world_size > 1:
@@ -25,6 +33,8 @@ def gather_losses_and_report(epoch_losses_dict, other_metrics, rank, world_size,
     to_report = None
     if rank == 0:
         to_report = compute_metric_means(gathered_losses_dicts, split=split, num_steps=num_steps)
+        if not all(math.isfinite(value) for value in to_report.values()):
+            raise FloatingPointError(f"Non-finite {split} metrics: {to_report}")
         to_report.update(other_metrics)
         if not dry_run:
             wandb.log(to_report)

@@ -2,6 +2,7 @@ import copy
 import torch
 import torch.nn.functional as F
 import torch.distributed as dist
+from torch.distributed.nn.functional import all_reduce
 from functools import partial
 from einops import rearrange
 from collections import defaultdict
@@ -35,6 +36,10 @@ def vicreg_loss_3d(
     x,y: (B, C, T, H, W)
     """
 
+    repr_loss = F.mse_loss(x, y)
+    if std_coeff == 0 and cov_coeff == 0:
+        return {"loss": sim_coeff * repr_loss, "repr_loss": repr_loss}
+
     # Flatten to (N, C) where N = B*T*H*W
     x = rearrange(x, 'b c t h w -> (b t h w) c')
     y = rearrange(y, 'b c t h w -> (b t h w) c')
@@ -59,11 +64,9 @@ def vicreg_loss_3d(
             num_groups=num_groups, fp32_stats=fp32_stats,
             zscore_for_cov=zscore_for_cov, adaptive_cov_scale=adaptive_cov_scale
         )
-        (loss, repr_loss, std_loss, cov_loss,
+        (_, _, std_loss, cov_loss,
          std_loss_x, std_loss_y, cov_loss_x, cov_loss_y) = out
 
-        losses['loss'].append(loss)
-        losses['repr_loss'].append(repr_loss)
         losses['std_loss'].append(std_loss)
         losses['cov_loss'].append(cov_loss)
         losses['std_loss_x'].append(std_loss_x)
@@ -71,7 +74,12 @@ def vicreg_loss_3d(
         losses['cov_loss_x'].append(cov_loss_x)
         losses['cov_loss_y'].append(cov_loss_y)
 
-    return {k: torch.stack(v).mean() for k, v in losses.items()}
+    regularizers = {k: torch.stack(v).mean() for k, v in losses.items()}
+    return {
+        "loss": sim_coeff * repr_loss + std_coeff * regularizers["std_loss"] + cov_coeff * regularizers["cov_loss"],
+        "repr_loss": repr_loss,
+        **regularizers,
+    }
 
 
 def vicreg_loss(
@@ -159,14 +167,6 @@ class BCS(torch.nn.Module):
 
     @staticmethod
     def epps_pulley(x):
-        def all_reduce(x, op):
-            if dist.is_available() and dist.is_initialized():
-                op = dist.nn.ReduceOp.__dict__[op]
-                dist.nn.all_reduce(x, op=op)
-                return x
-            else:
-                return x
-
         # integration points
         t = torch.linspace(-4, 4, 17, device=x.device)
         # theoretical CF for N(0, 1)
@@ -174,7 +174,10 @@ class BCS(torch.nn.Module):
         # ECF
         x_t = x.unsqueeze(2) * t  # (N, M, T)
         ecf = (1j * x_t).exp().mean(0)
-        ecf = all_reduce(ecf, op="AVG")
+        if dist.is_initialized() and dist.get_world_size() > 1:
+            # Reduce real and imaginary parts together for NCCL and preserve gradients.
+            parts = all_reduce(torch.view_as_real(ecf)) / dist.get_world_size()
+            ecf = torch.view_as_complex(parts)
         # weighted L2 distance
         err = exp_f * (ecf - exp_f).abs() ** 2
         T = torch.trapz(err, t, dim=1)

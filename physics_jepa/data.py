@@ -42,6 +42,8 @@ class WellDatasetForJEPA(Dataset):
         rdcc_nbytes: int = 512 * 1024**2,
         rdcc_nslots: int = 1_000_003,
         rdcc_w0: float = 0.75,
+        include_labels: bool = True,
+        context_only: bool = False,
     ):
         if split == "val":
             split = "valid"
@@ -53,6 +55,9 @@ class WellDatasetForJEPA(Dataset):
         assert self.num_frames > 0
         self.stride = stride
         self.resolution = resolution
+        self.include_labels = include_labels
+        self.context_only = context_only
+        self.noise_generator = None
         self.noise_std = float(noise_std)
         if self.noise_std > 0:
             print(f"Adding Gaussian noise with std {self.noise_std}", flush=True)
@@ -79,12 +84,11 @@ class WellDatasetForJEPA(Dataset):
         # Build flat index of (file_id, obj_id, t0) with stride=1 and non-overlapping (ctx,tgt)
         self.index, self.physical_params_idx = self._build_index()
         print(f"Found {len(self.index)} examples", flush=True)
-        print(f"Physical params: {self.physical_params_idx}", flush=True)
-        self._build_global_field_schema(Path(self.data_dir) / self.index[0][0])
 
         if len(self.index) == 0:
             raise ValueError("No valid windows found. "
                              "Check num_frames and that trajectories have at least 2*num_frames frames.")
+        self._build_global_field_schema(self.data_dir / self.index[0][0])
 
     # ---- Discovery & indexing ----
 
@@ -111,7 +115,12 @@ class WellDatasetForJEPA(Dataset):
                 for obj_id in range(example_scalar_field.shape[0]):
                     for t0 in range(0, max_t0 + 1, stride):  # stride=1
                         idx.append((path.name, obj_id, t0))
-                physical_params_idx[path.name] = [f['scalars'][key][()] for key in f['scalars'].keys() if key != "L"] # ignore L for active matter
+                if self.include_labels:
+                    scalars = f["scalars"]
+                    names = ("alpha", "zeta") if self.dataset_name == "active_matter" else (
+                        name for name in scalars if name != "L"
+                    )
+                    physical_params_idx[path.name] = [scalars[name][()] for name in names]
 
         return idx, physical_params_idx
     
@@ -186,7 +195,9 @@ class WellDatasetForJEPA(Dataset):
 
         # Preallocate final outputs once per sample
         ctx = np.empty((F, H, W, C), dtype=self._dtype, order="C")
-        tgt = np.empty((F, H, W, C), dtype=self._dtype, order="C")
+        if not self.context_only:
+            tgt = np.empty_like(ctx)
+        window_frames = F if self.context_only else 2 * F
 
        # selections: time-contiguous 2F slice
         if self.dataset_name == "shear_flow":
@@ -199,7 +210,7 @@ class WellDatasetForJEPA(Dataset):
             h_slice = slice(None)
             w_slice = slice(None)
 
-        sel_2f_prefix = (local_obj_idx, slice(t0, t0 + 2*F), h_slice, w_slice)
+        selection = (local_obj_idx, slice(t0, t0 + window_frames), h_slice, w_slice)
 
         # per-worker cache of temporary buffers keyed by component shape
         tmp_cache = state.setdefault("twobuf_cache", {})  # e.g., {(): arr(2F,H,W), (2,): arr(2F,H,W,2), (2,2): arr(2F,H,W,2,2)}
@@ -210,40 +221,39 @@ class WellDatasetForJEPA(Dataset):
             ds = self._get_ds_handle(f, state, path)
 
              # ensure a reusable temp buffer of shape (2F, H, W, *comp_shape)
-            need_shape = (2*F, H, W) + comp_shape
+            need_shape = (window_frames, H, W) + comp_shape
             buf = tmp_cache.get(comp_shape)
             if buf is None or buf.shape != need_shape or buf.dtype != self._dtype:
                 buf = np.empty(need_shape, dtype=self._dtype, order="C")
                 tmp_cache[comp_shape] = buf
 
             # build full source sel including component dims
-            sel = sel_2f_prefix + (slice(None),) * len(comp_shape)
+            sel = selection + (slice(None),) * len(comp_shape)
             ds.read_direct(buf, source_sel=sel)  # one I/O per field
 
             # flatten component axes to channels view and split into ctx/tgt
-            view = buf.reshape(2*F, H, W, dsize)   # no copy; C-order
+            view = buf.reshape(window_frames, H, W, dsize)
             c1 = c0 + dsize
             ctx[..., c0:c1] = view[:F]
-            tgt[..., c0:c1] = view[F:]
+            if not self.context_only:
+                tgt[..., c0:c1] = view[F:]
             c0 = c1
 
-        # -> torch (C, T, H, W)
-        ctx_t = torch.from_numpy(ctx).permute(3, 0, 1, 2).contiguous()
-        tgt_t = torch.from_numpy(tgt).permute(3, 0, 1, 2).contiguous()
+        result = {"context": self._prepare_window(ctx)}
+        if not self.context_only:
+            result["target"] = self._prepare_window(tgt)
+        if self.include_labels:
+            result["physical_params"] = torch.tensor(self.physical_params_idx[file_id], dtype=torch.float32)
+        return result
 
-        # Optional resize
-        if self.resolution is not None and tuple(ctx_t.shape[-2:]) != tuple(self.resolution):
-            ctx_t = torch.nn.functional.interpolate(ctx_t, size=self.resolution, mode='bilinear', align_corners=False)
-            tgt_t = torch.nn.functional.interpolate(tgt_t, size=self.resolution, mode='bilinear', align_corners=False)
-
-        # Add Gaussian noise if specified
+    def _prepare_window(self, window):
+        tensor = torch.from_numpy(window).permute(3, 0, 1, 2).contiguous()
+        if self.resolution is not None and tuple(tensor.shape[-2:]) != tuple(self.resolution):
+            tensor = torch.nn.functional.interpolate(tensor, size=self.resolution, mode="bilinear", align_corners=False)
         if self.noise_std > 0:
-            noise_ctx = torch.randn_like(ctx_t) * self.noise_std
-            noise_tgt = torch.randn_like(tgt_t) * self.noise_std
-            ctx_t = ctx_t + noise_ctx
-            tgt_t = tgt_t + noise_tgt
-
-        return {"context": ctx_t, "target": tgt_t, "physical_params": torch.tensor(self.physical_params_idx[file_id])}
+            noise = torch.randn(tensor.shape, dtype=tensor.dtype, generator=self.noise_generator)
+            tensor = tensor + noise * self.noise_std
+        return tensor
 
     # ---- Worker-local file LRU ----
 
@@ -625,6 +635,7 @@ def get_dataset(
     offset=None,
     subset_config_path=None,
     noise_std=0.0,
+    context_only=False,
 ):
 
     resolution = (resolution, resolution) if isinstance(resolution, int) else resolution
@@ -640,6 +651,8 @@ def get_dataset(
         stride=offset,
         subset_config_path=subset_config_path,
         noise_std=noise_std,
+        include_labels=include_labels,
+        context_only=context_only,
     )
 
 def get_dataset_metadata(dataset_name):
@@ -656,7 +669,7 @@ def get_dataset_metadata(dataset_name):
         use_normalization=True,
     )
     if dataset_name == "active_matter":
-        dataset.metadata.constant_scalar_names = ["zeta", "alpha"] # don't predict L, it's always the same
+        dataset.metadata.constant_scalar_names = ["alpha", "zeta"]
     return dataset.metadata
 
 def get_train_dataloader_from_cfg(cfg, stage="train", rank=None, world_size=None):
@@ -677,6 +690,10 @@ def get_train_dataloader_from_cfg(cfg, stage="train", rank=None, world_size=None
         offset=cfg.dataset.get("offset", None),
         subset_config_path=cfg.dataset.get("subset_config_path", None),
         noise_std=cfg[stage].get("noise_std", 0.0),
+        seed=cfg.get("seed", 42),
+        num_workers=cfg[stage].get("num_workers", 4),
+        prefetch_factor=cfg[stage].get("prefetch_factor", 2),
+        persistent_workers=not cfg[stage].get("run_dir"),
     )
 
 def get_val_dataloader_from_cfg(cfg, stage="train", rank=None, world_size=None):
@@ -696,6 +713,10 @@ def get_val_dataloader_from_cfg(cfg, stage="train", rank=None, world_size=None):
         resolution=cfg.dataset.get("resolution", None),
         offset=cfg.dataset.get("offset", None),
         noise_std=cfg[stage].get("noise_std", 0.0),
+        seed=cfg.get("seed", 42),
+        num_workers=cfg[stage].get("num_workers", 4),
+        prefetch_factor=cfg[stage].get("prefetch_factor", 2),
+        persistent_workers=not cfg[stage].get("run_dir"),
     )
 
 def get_train_dataloader(
@@ -753,7 +774,7 @@ def get_train_dataloader(
     
     def worker_init_fn(worker_id: int):
         worker_seed = torch.initial_seed() % 2**32
-        worker_seed = worker_seed + rank if rank is not None else worker_seed
+        worker_seed = (worker_seed + (rank or 0)) % 2**32
 
         random.seed(worker_seed)
         np.random.seed(worker_seed)
@@ -767,9 +788,10 @@ def get_train_dataloader(
         shuffle=shuffle if sampler is None else False,
         num_workers=num_workers,
         worker_init_fn=worker_init_fn,
-        persistent_workers=persistent_workers,
+        persistent_workers=persistent_workers and num_workers > 0,
         pin_memory=pin_memory,
-        prefetch_factor=prefetch_factor,
+        prefetch_factor=prefetch_factor if num_workers > 0 else None,
+        generator=torch.Generator().manual_seed(seed + (rank or 0)),
     )
     return loader
 
@@ -794,6 +816,7 @@ def get_val_dataloader(
         resolution=None,
         offset=None,
         noise_std=0.0,
+        num_workers=4,
     ):
     dataset = get_dataset(dataset_name, 
                           num_frames, 
@@ -823,7 +846,7 @@ def get_val_dataloader(
     
     def worker_init_fn(worker_id: int):
         worker_seed = torch.initial_seed() % 2**32
-        worker_seed = worker_seed + rank if world_size > 1 else worker_seed
+        worker_seed = (worker_seed + (rank or 0)) % 2**32
 
         random.seed(worker_seed)
         np.random.seed(worker_seed)
@@ -834,10 +857,11 @@ def get_val_dataloader(
         sampler=sampler,
         batch_size=batch_size,
         shuffle=shuffle if sampler is None else False,
-        num_workers=4,
+        num_workers=num_workers,
         worker_init_fn=worker_init_fn,
-        persistent_workers=persistent_workers,
+        persistent_workers=persistent_workers and num_workers > 0,
         pin_memory=pin_memory,
-        prefetch_factor=prefetch_factor,
+        prefetch_factor=prefetch_factor if num_workers > 0 else None,
+        generator=torch.Generator().manual_seed(seed + (rank or 0) + 1),
     )
     return val_loader
