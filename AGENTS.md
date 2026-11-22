@@ -27,4 +27,12 @@ Data, environments, checkpoints, and logs are stored separately under `/scratch/
 
 At the beginning of a session, locate and read the instructions at DL_Final/instructions for general context and constraints.
 
+When you write any major run scripts remember to keep WANDB on by default.
+
 Respect the existing project structure.
+
+## Slurm Submission Hints
+
+Slurm batch jobs need to source `scripts/env_setup.sh` explicitly to load the project's Apptainer environment. The interactive Bash activation hook only runs in terminal sessions.
+
+Open OnDemand can also pass `SLURM_GET_USER_ENV=1` to `sbatch`, causing the job to stop before the script runs with “user env retrieval failed requeued held.” The `scripts/active_matter/submit_gpu_smoke.sh` launcher clears the inherited login-environment flags and submits with `--export=ALL`.

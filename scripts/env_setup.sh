@@ -1,15 +1,26 @@
 #!/bin/bash
-# Edit this file to match your computing environment, then source it from the
-# other scripts (it is sourced automatically by all scripts in this directory).
+# Shared setup for the launch scripts.
+_dl_final_setup() {
+    local repo_root workspace env_bin
+    repo_root=$(CDPATH= builtin cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P) || return
+    cd -- "$repo_root" || return
 
-# Load Python module if your cluster uses environment modules, e.g.:
-# module load python/3.11.7
+    workspace=$(CDPATH= builtin cd -- "$repo_root/../.." && pwd -P) || return
+    env_bin="$workspace/env/DL_Final/bin"
+    if [[ ${DL_FINAL_CONTAINER:-} != 1 && -x "$env_bin/dl-final" ]]; then
+        case ":$PATH:" in
+            *":$env_bin:"*) ;;
+            *) export PATH="$env_bin:$PATH" ;;
+        esac
+    fi
+    if [[ ${_DL_FINAL_DEFAULT_DATA:-} == 1 && ${THE_WELL_DATA_DIR:-} == "$workspace/data" ]]; then
+        THE_WELL_DATA_DIR="$workspace/data/the_well"
+    fi
+    export THE_WELL_DATA_DIR="${THE_WELL_DATA_DIR:-$workspace/data/the_well}"
+}
 
-# Activate your virtual environment:
-source /path/to/your/venv/bin/activate
-
-# Navigate to the project root:
-cd /path/to/physics_jepa_public
-
-# Set the path to The Well datasets:
-export THE_WELL_DATA_DIR=/path/to/the_well/datasets
+if ! _dl_final_setup; then
+    unset -f _dl_final_setup
+    return 1
+fi
+unset -f _dl_final_setup
