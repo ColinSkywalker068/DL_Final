@@ -10,6 +10,8 @@ Use `vicreg`, `sigreg`, or `no-reg` in place of `all` to submit one variant. Ins
 
 ## Baseline Setting
 
+The [seed-42 audit and collapse report](baseline_collapse_report_seed42.md) compares the completed runs and documents their validation replay.
+
 All variants train from scratch on the official training shards and run the local probes on the official validation shards. The config uses four context frames, four future frames, temporal stride 1, and 224 × 224 inputs. The training loader drops the final incomplete pretraining batch. The loss is the only training-method difference. [Fall 2026 training config](../configs/train_activematter_fall26.yaml) · [Active Matter dataset config](../configs/dataset/active_matter.yaml)
 
 | Variant | Loss configuration |
