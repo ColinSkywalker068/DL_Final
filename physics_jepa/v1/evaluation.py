@@ -163,7 +163,7 @@ def anchor_validation(root, cache_dir, cfg, report_path, *, compare_generic=Fals
               f"{row['knn']['alpha']:.5f} | {row['knn']['zeta']:.5f} |")
 
 
-def evaluate_saved(root, checkpoint, device, output, *, final=False):
+def evaluate_saved(root, checkpoint, device, output, *, final=False, frame_cache=None):
     saved = torch.load(checkpoint, map_location="cpu", weights_only=False)
     cfg = saved["config"]
     encoder = Encoder(**cfg["model"]).to(device)
@@ -175,13 +175,14 @@ def evaluate_saved(root, checkpoint, device, output, *, final=False):
     if final:
         if output.exists():
             raise FileExistsError(output)
-        datasets = {s: Observations(root, s, labels=True) for s in score.SPLITS}
+        datasets = {s: Observations(root, s, labels=True, frame_cache=None if s == "test" else frame_cache)
+                    for s in score.SPLITS}
         splits = {s: extract(encoder, ds, normalize, device, train["eval_batch"], train["workers"], bf16)[0]
                   for s, ds in datasets.items()}
         output.parent.mkdir(parents=True, exist_ok=True)
         write_embedding_archive(output, FRAMES, splits)
     else:
-        datasets = {s: Observations(root, s, labels=True) for s in DEV_SPLITS}
+        datasets = {s: Observations(root, s, labels=True, frame_cache=frame_cache) for s in DEV_SPLITS}
         report = validate_encoder(encoder, datasets, normalize, device, train, bf16)
         output.parent.mkdir(parents=True, exist_ok=True)
         save_report(output, report)

@@ -121,3 +121,23 @@ workspace="/scratch/$USER/fall26"
 bash scripts/active_matter/submit_v1.sh train --variant one-shift-30epochs --seed 42 \
   --output "$workspace/checkpoints/active_matter_v1/revised-v1-one-shift-30epochs-seed42"
 ```
+
+## Resized-frame cache
+
+The optional input cache stores each unshifted 224×224 frame once in FP32, using the same CPU bilinear resize as the HDF5 loader. It records the source shard identities, grid, resize settings, and version. Training reads the same context and target slices by file, object, and start. Labels come from the official loader during evaluation, and native-resolution physical anchors still come from their separate cache. The cache covers train and validation only. It uses about 33.1 GiB on the official dataset.
+
+Build the cache once on a CPU allocation. Pass `V1_FRAME_CACHE` to the Slurm launcher to stage the cached training frames in node-local RAM when space is available. Validation frames are staged if the remaining space allows. The launcher otherwise reads the completed cache from shared storage. Periodic shifts and channel normalization run as before.
+
+```bash
+workspace="/scratch/$USER/fall26"
+source scripts/env_setup.sh
+OMP_NUM_THREADS=1 python -u -m physics_jepa.v1.frame_cache \
+  --data "$THE_WELL_DATA_DIR/active_matter" \
+  --output "$workspace/data/v1_resized_frames" --workers 6
+
+V1_FRAME_CACHE="$workspace/data/v1_resized_frames" \
+  bash scripts/active_matter/submit_v1.sh train --variant one-shift-30epochs --seed 42 \
+  --output "$workspace/checkpoints/active_matter_v1/revised-v1-one-shift-30epochs-seed42"
+```
+
+The first frame-cache revision can resume the matching uncached checkpoint from `fc1aef8`. The migration checks the exact predecessor input code, the unchanged training sources, and the existing configuration, data, and device. Normal checkpoint provenance checks apply to subsequent resumes.

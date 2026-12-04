@@ -12,10 +12,27 @@ from instructions import score
 from physics_jepa.v1.config import CONFIG_DIR, optimizer_updates, read_config
 from physics_jepa.v1.data import Observations
 from physics_jepa.v1.evaluation import extract, probe_validation, write_embedding_archive
+from physics_jepa.v1.frame_cache import build_frame_cache
+from physics_jepa.v1.run import FRAME_CACHE_PREDECESSOR, compatible_input_manifest
 from physics_jepa.v1.training import load_checkpoint, make_optimizer, save_checkpoint, seed_everything
 
 
 class IntegrationTests(unittest.TestCase):
+    def test_cache_resume_preserves_other_provenance_checks(self):
+        shared_source = "physics_jepa/v1/model.py"
+        cache_source = "physics_jepa/v1/frame_cache.py"
+        old = {"official_contexts": 100, "code_sha256": {**FRAME_CACHE_PREDECESSOR, shared_source: "unchanged"}}
+        new = {
+            "official_contexts": 100,
+            "code_sha256": {**dict.fromkeys(FRAME_CACHE_PREDECESSOR, "new"),
+                            shared_source: "unchanged", cache_source: "new"},
+        }
+        self.assertTrue(compatible_input_manifest(old, new, cache_enabled=True))
+        self.assertFalse(compatible_input_manifest(old, new, cache_enabled=False))
+        self.assertFalse(compatible_input_manifest(old, {**new, "official_contexts": 101}, cache_enabled=True))
+        new["code_sha256"][shared_source] = "model-changed"
+        self.assertFalse(compatible_input_manifest(old, new, cache_enabled=True))
+
     def test_checkpoint_roundtrip_and_exact_next_update(self):
         config = {**read_config("smoke")["train"], "updates": 3}
         seed_everything(75)
@@ -111,7 +128,15 @@ class IntegrationTests(unittest.TestCase):
             ds = Observations(root, "train")
             self.assertFalse(ds.physical_params_idx)
             self.assertNotIn("physical_params", ds[0])
-            clips, q, _ = ds[(0, 8, ((0, 0),))]
+            request = (0, 8, ((0, 0),))
+            clips, q, _ = ds[request]
+            cache_root = Path(raw) / "frames"
+            build_frame_cache(ds, cache_root, workers=1)
+            cached = Observations(root, "train", labels=True, frame_cache=cache_root)
+            for actual, expected in zip(cached[request][0].values(), clips.values(), strict=True):
+                torch.testing.assert_close(actual, expected, rtol=0, atol=0)
+            torch.testing.assert_close(cached[4]["context"], ds[4]["context"], rtol=0, atol=0)
+            torch.testing.assert_close(cached[4]["physical_params"], splits["train"]["labels"][4].float())
             self.assertEqual(set(clips), {0, 4, 8})
             self.assertFalse(q)
             final = Path(raw) / "submission.npz"

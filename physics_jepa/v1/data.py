@@ -74,7 +74,7 @@ def sample_id(row):
 
 
 class Observations(WellDatasetForJEPA):
-    def __init__(self, root, split, *, labels=False, anchors=None):
+    def __init__(self, root, split, *, labels=False, anchors=None, frame_cache=None):
         super().__init__(root, FRAMES, split, stride=1, resolution=(RESOLUTION, RESOLUTION),
                          context_only=True, include_labels=labels, rdcc_nbytes=8 * 1024**2)
         if self._field_paths != FIELD_PATHS or tuple(self._comp_shapes) != COMPONENTS:
@@ -96,19 +96,36 @@ class Observations(WellDatasetForJEPA):
                 self.shards[path.name] = (str(path.resolve()), stat.st_size, stat.st_mtime_ns, grid, layout)
         if not set(row[0] for row in self.index) <= self.shards.keys():
             raise ValueError("Expected official shards directly in each split directory")
+        self.frame_cache = None
+        if frame_cache is not None:
+            from .frame_cache import FrameCache
+
+            self.frame_cache = FrameCache(self, frame_cache)
+
+    def _resized_frames(self, file, obj, start, end):
+        if self.frame_cache is not None:
+            return self.frame_cache.frames(file, obj, start, end)
+        handle, _ = self._open_file(file)
+        return resize_frames(raw_frames(handle, obj, start, end))
 
     def __getitem__(self, request):
         if isinstance(request, int):
-            return super().__getitem__(request)
+            if self.frame_cache is None:
+                return super().__getitem__(request)
+            file, obj, start = self.index[request]
+            clip = self._resized_frames(file, obj, start, start + FRAMES)
+            result = {"context": clip.transpose(0, 1).contiguous()}
+            if self.include_labels:
+                result["physical_params"] = torch.tensor(self.physical_params_idx[file], dtype=torch.float32)
+            return result
         index, longer, shifts = request
         file, obj, start = self.index[index]
-        handle, _ = self._open_file(file)
         horizons = (0, 4, longer) if longer else (0, 4)
-        immediate = resize_frames(raw_frames(handle, obj, start, start + 8))
+        immediate = self._resized_frames(file, obj, start, start + 8)
         clips = {h: immediate[h:h + FRAMES].transpose(0, 1) for h in (0, 4)}
         if longer:
-            clip = raw_frames(handle, obj, start + longer, start + longer + FRAMES)
-            clips[longer] = resize_frames(clip).transpose(0, 1)
+            clip = self._resized_frames(file, obj, start + longer, start + longer + FRAMES)
+            clips[longer] = clip.transpose(0, 1)
         targets = {} if self.anchors is None else {
             h: self.anchors[(file, obj)][start + h] for h in horizons
         }

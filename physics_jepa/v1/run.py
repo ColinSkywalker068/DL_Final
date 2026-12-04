@@ -31,6 +31,23 @@ from .preprocess import fit_normalization, generic_extractor, prepare, standardi
 from .training import (ChannelNormalization, backward_batch, load_checkpoint, make_optimizer,
                        save_checkpoint, seed_everything)
 
+# This input-only migration accepts the frame-cache predecessor at fc1aef8.
+FRAME_CACHE_PREDECESSOR = {
+    "physics_jepa/v1/data.py": "316b1053691cb6a690a757cc76aab18b86c9cb8a23c4b8cf39b35aec28f358d7",
+    "physics_jepa/v1/evaluation.py": "951aa4bab2407b052a2ceddf1a71e8e8e775cea4f5791efcbb5fd321a1ad726b",
+    "physics_jepa/v1/run.py": "fc55707c03315b6d1fd2ecdcb62feab7a84c817d46c643d13a56dfeee90e32d2",
+}
+
+
+def compatible_input_manifest(saved, current, *, cache_enabled):
+    if saved == current:
+        return True
+    if not cache_enabled:
+        return False
+    previous_sources = {**current["code_sha256"], **FRAME_CACHE_PREDECESSOR}
+    previous_sources.pop("physics_jepa/v1/frame_cache.py", None)
+    return saved == {**current, "code_sha256": previous_sources}
+
 
 def flatten(mapping, prefix):
     for key, value in mapping.items():
@@ -75,7 +92,7 @@ def train(args, cfg, device):
     seed_everything(seed)
     train_cfg = cfg["train"]
     bf16 = train_cfg["bf16"] and device.type == "cuda" and torch.cuda.is_bf16_supported()
-    dataset = Observations(args.data, "train")
+    dataset = Observations(args.data, "train", frame_cache=args.frame_cache)
     train_cfg["updates"] = optimizer_updates(train_cfg, len(dataset))
     sampler = TrajectorySampler(dataset.index, train_cfg["batch_size"], seed, cfg["longer_horizons"],
                                 cfg["augmentation"], RESOLUTION, train_cfg["read_batch"],
@@ -88,7 +105,9 @@ def train(args, cfg, device):
     latest = args.output / "latest.pth"
     if latest.exists():
         saved = torch.load(latest, map_location="cpu", weights_only=False)
-        if (saved["manifest"], saved["config"], saved["seed"]) != (manifest, cfg, seed):
+        if (saved["config"], saved["seed"]) != (cfg, seed) or not compatible_input_manifest(
+            saved["manifest"], manifest, cache_enabled=dataset.frame_cache is not None,
+        ):
             raise ValueError("Run directory already holds a checkpoint with different provenance")
         stats = saved["stats"]
     else:
@@ -116,7 +135,10 @@ def train(args, cfg, device):
     update = 0
     wandb_id = None
     if latest.exists():
-        state = load_checkpoint(latest, model, optimizer, scheduler, seed=seed, config=cfg, manifest=manifest)
+        state = load_checkpoint(latest, model, optimizer, scheduler, seed=seed, config=cfg,
+                                manifest=saved["manifest"])
+        if saved["manifest"] != manifest:
+            print("Resuming the existing checkpoint with the equivalent resized-frame input path", flush=True)
         update, selection, wandb_id = state["update"], state["best"], state["wandb_id"]
         del state, saved
     if not wandb_id:
@@ -133,6 +155,7 @@ def train(args, cfg, device):
     run.summary.update({"parameters": params, "encoder_parameters": encoder_params})
     save_report(args.output / "run.json", {
         "config": cfg, "seed": seed, "manifest": manifest, "params": params, "encoder_params": encoder_params,
+        "frame_cache": str(args.frame_cache) if args.frame_cache else None,
         "stats": {k: v.tolist() if isinstance(v, torch.Tensor) else v for k, v in stats.items()},
     })
     print(f"V1 parameters={params:,} encoder={encoder_params:,} anchors={len(stats['anchor_names'])} "
@@ -149,7 +172,7 @@ def train(args, cfg, device):
         )
 
     def validate():
-        datasets = {s: Observations(args.data, s, labels=True) for s in DEV_SPLITS}
+        datasets = {s: Observations(args.data, s, labels=True, frame_cache=args.frame_cache) for s in DEV_SPLITS}
         result = validate_encoder(model.encoder, datasets, normalize, device, train_cfg, bf16, stopped)
         model.train()
         score = result["selection_mse"]
@@ -241,6 +264,7 @@ def main():
     parser.add_argument("--override", action="append", default=[])
     parser.add_argument("--data", type=Path, default=Path(os.getenv("THE_WELL_DATA_DIR", workspace / "data/the_well")) / "active_matter")
     parser.add_argument("--cache", type=Path, default=workspace / "data/v1_cache")
+    parser.add_argument("--frame-cache", type=Path, help="Use an existing FP32 resized-frame cache")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
     parser.add_argument("--threads", type=int, default=4)
@@ -262,7 +286,8 @@ def main():
     if args.stage in ("validate", "final"):
         if not args.checkpoint:
             parser.error("--checkpoint must name the selected encoder artifact")
-        evaluate_saved(args.data, args.checkpoint, device, args.output, final=args.stage == "final")
+        evaluate_saved(args.data, args.checkpoint, device, args.output, final=args.stage == "final",
+                       frame_cache=args.frame_cache)
         return 0
     cfg = read_config(args.variant, args.override)
     args.output.mkdir(parents=True, exist_ok=True)
