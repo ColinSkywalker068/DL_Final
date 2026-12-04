@@ -1,0 +1,50 @@
+name: revised-v1
+seeds: [42, 137, 2026]
+model:
+  latent_dim: 64
+  pooling: hybrid
+  activation_checkpointing: false
+anchors:
+  bank: physics
+  cutoff: 4
+  trace_floor: 1.0e-7
+  std_floor: 1.0e-7
+  transform: none
+  generic_extractor: null
+augmentation: true
+longer_horizons: true
+regularizer:
+  kind: v1
+  threshold: 8
+  vic_std: 40
+  vic_cov: 2
+  sig_weight: 1
+  sig_slices: 1024
+loss:
+  jepa: 1.0
+  observation: 0.25
+  future: 0.5
+  shift: 0.10
+  scale: 1.0
+  diversity: 0.10
+  immediate: 1.0
+  longer: 0.5
+train:
+  lr: 3.0e-4
+  betas: [0.9, 0.95]
+  weight_decay: 0.05
+  warmup: 500
+  updates: 10000
+  min_lr: 3.0e-6
+  clip: 1.0
+  batch_size: 128
+  microbatch: 4
+  read_batch: 8
+  workers: 4
+  preprocess_workers: 6
+  bf16: true
+  checkpoint_every: 25
+  diagnostic_every: 25
+  validation_every: 500
+  eval_batch: 8
+  shift_samples: 32

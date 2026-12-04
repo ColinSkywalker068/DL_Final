@@ -1,0 +1,3 @@
+name: revised-v1-no-scale
+loss:
+  scale: 0.0

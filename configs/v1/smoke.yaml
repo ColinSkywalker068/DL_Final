@@ -1,0 +1,11 @@
+name: revised-v1-smoke
+train:
+  batch_size: 4
+  microbatch: 2
+  read_batch: 2
+  workers: 2
+  updates: 2
+  warmup: 1
+  checkpoint_every: 1
+  diagnostic_every: 1
+  validation_every: 0

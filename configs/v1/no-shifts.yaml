@@ -1,0 +1,4 @@
+name: revised-v1-no-shifts
+augmentation: false
+loss:
+  shift: 0.0

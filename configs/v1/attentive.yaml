@@ -1,0 +1,3 @@
+name: revised-v1-attentive
+model:
+  pooling: attentive

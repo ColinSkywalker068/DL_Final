@@ -1,0 +1,5 @@
+name: revised-v1-no-anchors
+anchors:
+  bank: none
+loss:
+  observation: 0.0

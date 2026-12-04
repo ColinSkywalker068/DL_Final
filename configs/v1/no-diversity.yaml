@@ -1,0 +1,3 @@
+name: revised-v1-no-diversity
+loss:
+  diversity: 0.0
