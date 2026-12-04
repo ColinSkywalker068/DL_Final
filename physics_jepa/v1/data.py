@@ -122,7 +122,7 @@ def shifted(clip, displacement):
 class TrajectorySampler:
     """Each update is determined by its seed and index, independent of worker prefetch."""
 
-    def __init__(self, index, batch_size, seed, longer, augment, resolution, read_batch):
+    def __init__(self, index, batch_size, seed, longer, augment, resolution, read_batch, *, shifted_views=2):
         groups = defaultdict(list)
         for index_position, (file, obj, start) in enumerate(index):
             groups[(file, obj)].append((start, index_position))
@@ -130,7 +130,7 @@ class TrajectorySampler:
         if not 2 <= batch_size <= len(self.groups):
             raise ValueError(f"Need 2–{len(self.groups)} distinct trajectories per update, got {batch_size}")
         self.batch_size, self.seed = batch_size, seed
-        self.longer, self.augment = longer, augment
+        self.longer, self.augment, self.shifted_views = longer, augment, shifted_views
         self.resolution, self.read_batch = resolution, read_batch
 
     def plan(self, update):
@@ -143,7 +143,8 @@ class TrajectorySampler:
             horizon = int(rng.choice(valid)) if self.longer and valid else 0
             shifts = ((0, 0),)
             if self.augment:
-                shifts = tuple(map(tuple, rng.integers(0, self.resolution, (2, 2)).tolist()))
+                # Keep the same context, horizon and first translation for one- and two-view runs.
+                shifts = tuple(map(tuple, rng.integers(0, self.resolution, (2, 2)).tolist()))[:self.shifted_views]
             plan.append((index, horizon, shifts))
         return plan
 

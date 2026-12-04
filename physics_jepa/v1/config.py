@@ -1,5 +1,6 @@
 """Shared V1 defaults and small ablation overlays."""
 
+import math
 from pathlib import Path
 
 from omegaconf import OmegaConf
@@ -23,8 +24,22 @@ def read_config(variant, overrides=()):
         raise ValueError("Invalid anchor bank")
     if cfg["loss"]["immediate"] <= 0 or cfg["loss"]["longer"] < 0:
         raise ValueError("Invalid horizon weights")
+    if cfg["shifted_views"] not in (1, 2):
+        raise ValueError("Expected one or two shifted views")
+    if cfg["loss"]["shift"] and (not cfg["augmentation"] or cfg["shifted_views"] == 1):
+        raise ValueError("Shift consistency requires two augmented views")
     train = cfg["train"]
-    if min(train[key] for key in ("microbatch", "read_batch", "updates", "checkpoint_every",
+    budgets = [train[key] for key in ("updates", "epochs") if train[key] is not None]
+    if len(budgets) != 1 or not isinstance(budgets[0], int) or budgets[0] < 1:
+        raise ValueError("Set exactly one positive training budget in updates or epochs")
+    if min(train[key] for key in ("microbatch", "read_batch", "checkpoint_every",
                                  "diagnostic_every", "eval_batch", "preprocess_workers")) < 1:
         raise ValueError("Invalid training batch size or interval")
     return cfg
+
+
+def optimizer_updates(train, context_windows):
+    """Convert an epoch-equivalent budget to complete statistical batches."""
+    if train["epochs"] is None:
+        return train["updates"]
+    return math.ceil(train["epochs"] * context_windows / train["batch_size"])

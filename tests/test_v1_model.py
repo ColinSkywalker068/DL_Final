@@ -52,21 +52,24 @@ class ModelTests(unittest.TestCase):
             nn.init.zeros_(parameter)
         clips = ({0: None, 4: None, 8: None}, {0: None, 4: None})
         q = ([0., 2., 6.], [0., 4.])
-        rows = [(x, dict(zip(x, [torch.tensor([v]) for v in values], strict=True)),
-                 ((0, 0), (0, 0))) for x, values in zip(clips, q, strict=True)]
-        z = torch.tensor([v for values in q for v in values for _ in range(2)])[:, None]
         weights = {"jepa": 1, "observation": .25, "future": .5, "shift": .1,
                    "scale": 1, "diversity": .1, "immediate": 1, "longer": .5}
         expected = ((4 + 0.5 * 36) / 1.5 + 16) / 2
-        for kind in ("none", "v1", "vicreg", "sigreg"):
-            with self.subTest(kind=kind):
-                loss = JointObjective(weights, kind, 1, ["velocity_energy"], sig_slices=16)
-                metrics, _ = loss(model, z, rows, 0)
-                self.assertAlmostEqual(metrics["jepa"].item(), expected, places=5)
-                self.assertAlmostEqual(metrics["future"].item(), expected, places=5)
-                self.assertAlmostEqual(metrics["present"].item(), ((4 + 36) / 3 + 16 / 2) / 2, places=5)
-                metrics["total"].backward()
-                self.assertTrue(torch.isfinite(metrics["total"]))
+        for views in (1, 2):
+            rows = [(x, dict(zip(x, [torch.tensor([v]) for v in values], strict=True)),
+                     ((0, 0),) * views) for x, values in zip(clips, q, strict=True)]
+            z = torch.tensor([v for values in q for v in values for _ in range(views)])[:, None]
+            for kind in ("none", "v1", "vicreg", "sigreg"):
+                with self.subTest(kind=kind, views=views):
+                    loss = JointObjective(weights, kind, 1, ["velocity_energy"], sig_slices=16)
+                    metrics, branches = loss(model, z, rows, 0)
+                    self.assertEqual(len(branches), 2 * views)
+                    self.assertEqual(metrics["shift"].item(), 0)
+                    self.assertAlmostEqual(metrics["jepa"].item(), expected, places=5)
+                    self.assertAlmostEqual(metrics["future"].item(), expected, places=5)
+                    self.assertAlmostEqual(metrics["present"].item(), ((4 + 36) / 3 + 16 / 2) / 2, places=5)
+                    metrics["total"].backward()
+                    self.assertTrue(torch.isfinite(metrics["total"]))
 
     def test_exact_caching_and_bottleneck_gradient(self):
         torch.manual_seed(4)

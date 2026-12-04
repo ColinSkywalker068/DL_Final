@@ -9,7 +9,7 @@ import torch
 from torch import nn
 
 from instructions import score
-from physics_jepa.v1.config import CONFIG_DIR, read_config
+from physics_jepa.v1.config import CONFIG_DIR, optimizer_updates, read_config
 from physics_jepa.v1.data import Observations
 from physics_jepa.v1.evaluation import extract, probe_validation, write_embedding_archive
 from physics_jepa.v1.training import load_checkpoint, make_optimizer, save_checkpoint, seed_everything
@@ -53,11 +53,21 @@ class IntegrationTests(unittest.TestCase):
             with self.subTest(variant=path.stem):
                 config = read_config(path.stem)
                 self.assertIn(config["model"]["pooling"], ("hybrid", "statistical", "attentive"))
-                if path.stem != "smoke":
+                if path.stem not in ("smoke", "one-shift-30epochs"):
                     self.assertEqual(config["train"]["updates"], 10_000)
                     self.assertEqual(config["train"]["batch_size"], 128)
         for dim in (32, 64, 128, 256):
             self.assertEqual(read_config("default", [f"model.latent_dim={dim}"])["model"]["latent_dim"], dim)
+
+    def test_one_shift_epoch_budget_uses_official_window_count(self):
+        cfg = read_config("one-shift-30epochs")
+        self.assertTrue(cfg["augmentation"])
+        self.assertEqual(cfg["shifted_views"], 1)
+        self.assertEqual(cfg["loss"]["shift"], 0)
+        self.assertEqual(cfg["train"]["epochs"], 30)
+        self.assertEqual(optimizer_updates(cfg["train"], 12_950), 3036)
+        self.assertEqual(optimizer_updates(cfg["train"], 128), 30)
+        self.assertEqual(optimizer_updates(read_config("default")["train"], 12_950), 10_000)
 
     def test_frozen_export_ids_labels_and_official_probe_parity(self):
         with TemporaryDirectory() as raw:

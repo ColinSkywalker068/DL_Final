@@ -12,6 +12,7 @@ anchors:
   transform: none
   generic_extractor: null
 augmentation: true
+shifted_views: 2
 longer_horizons: true
 regularizer:
   kind: v1
@@ -35,6 +36,7 @@ train:
   weight_decay: 0.05
   warmup: 500
   updates: 10000
+  epochs: null
   min_lr: 3.0e-6
   clip: 1.0
   batch_size: 128

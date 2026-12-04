@@ -21,7 +21,7 @@ import wandb
 from physics_jepa.utils.train_utils import atomic_torch_save
 
 from .anchors import ANCHOR_VERSION
-from .config import read_config
+from .config import optimizer_updates, read_config
 from .data import Observations, RESOLUTION, ReadBatches, TrajectorySampler, keep_examples
 from .diagnostics import geometry_report
 from .evaluation import DEV_SPLITS, anchor_validation, evaluate_saved, loader_kwargs, save_report, validate_encoder
@@ -76,8 +76,10 @@ def train(args, cfg, device):
     train_cfg = cfg["train"]
     bf16 = train_cfg["bf16"] and device.type == "cuda" and torch.cuda.is_bf16_supported()
     dataset = Observations(args.data, "train")
+    train_cfg["updates"] = optimizer_updates(train_cfg, len(dataset))
     sampler = TrajectorySampler(dataset.index, train_cfg["batch_size"], seed, cfg["longer_horizons"],
-                                cfg["augmentation"], RESOLUTION, train_cfg["read_batch"])
+                                cfg["augmentation"], RESOLUTION, train_cfg["read_batch"],
+                                shifted_views=cfg["shifted_views"])
     if args.stop_after is not None and not 1 <= args.stop_after <= train_cfg["updates"]:
         raise ValueError("--stop-after must be within the configured update budget")
     manifest = manifest_for(dataset, cfg)
@@ -134,7 +136,7 @@ def train(args, cfg, device):
         "stats": {k: v.tolist() if isinstance(v, torch.Tensor) else v for k, v in stats.items()},
     })
     print(f"V1 parameters={params:,} encoder={encoder_params:,} anchors={len(stats['anchor_names'])} "
-          f"BF16={bf16} starting_update={update}", flush=True)
+          f"BF16={bf16} starting_update={update} target_updates={train_cfg['updates']}", flush=True)
 
     def checkpoint():
         save_checkpoint(latest, model, optimizer, scheduler, update=update, best=selection,

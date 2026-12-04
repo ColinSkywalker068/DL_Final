@@ -1,0 +1,7 @@
+name: revised-v1-one-shift-30epochs
+shifted_views: 1
+loss:
+  shift: 0.0
+train:
+  updates: null
+  epochs: 30

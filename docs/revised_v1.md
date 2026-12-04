@@ -109,3 +109,15 @@ A100 smoke job `56377` completed one BF16 update over 128 distinct trajectories 
 | Peak CUDA reservation | 1,176 MiB |
 
 The timed update includes data loader startup and the explicit replay-equality checks. About 28% of the interval was spent waiting for data. Encoder forwards and replay dominate the rest of the update at the current microbatch size. This is a first-update profile. It gives no convergence or steady-state estimate. An abrupt restart can repeat telemetry for updates logged after the most recent checkpoint.
+
+## One shifted view for 30 epoch equivalents
+
+The `one-shift-30epochs` variant uses one synchronized periodic translation per context and its targets, and sets the shift-consistency weight to zero. The geometry objective sees one context branch and one immediate-target branch. The sampler preserves the original context, horizon and first-view draws at a given seed and update.
+
+An epoch equivalent budgets one context draw per official training window. It uses the trajectory sampler's existing random draws. With 12,950 official training windows and 128 distinct trajectories per update, 30 epoch equivalents use `ceil(30 × 12,950 / 128) = 3,036` updates. The configured warmup and validation intervals remain measured in optimizer updates.
+
+```bash
+workspace="/scratch/$USER/fall26"
+bash scripts/active_matter/submit_v1.sh train --variant one-shift-30epochs --seed 42 \
+  --output "$workspace/checkpoints/active_matter_v1/revised-v1-one-shift-30epochs-seed42"
+```
