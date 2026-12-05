@@ -141,3 +141,20 @@ V1_FRAME_CACHE="$workspace/data/v1_resized_frames" \
 ```
 
 The first frame-cache revision can resume the matching uncached checkpoint from `fc1aef8`. The migration checks the exact predecessor input code, the unchanged training sources, and the existing configuration, data, and device. Normal checkpoint provenance checks apply to subsequent resumes.
+
+## Course baselines on the V1 architecture
+
+The matched baselines use the same encoder, pooling, predictor, one-view periodic augmentation, multi-horizon sampler, normalization, and 3,036-update budget as the reported seed-42 V1 run. They train from scratch without observation heads and use the same validation cadence and checkpoint selection rule. Prediction-only uses the JEPA loss. VICReg and SIGReg add their corresponding regularizer on the same context and immediate-target latent batches.
+
+The provided course recipe weights JEPA by 2, VICReg variance and covariance by 40 and 2, and SIGReg by 1 with 1,024 slices. To keep the prediction term at V1's weight of 1, the matched runs use the course-relative weights 20 and 1 for VICReg and 0.5 for SIGReg. These single presets are fixed before training. The official probes select their own settings on validation.
+
+```bash
+workspace="/scratch/$USER/fall26"
+for kind in vicreg sigreg none; do
+  name="revised-v1-matched-$kind"
+  V1_FRAME_CACHE="$workspace/data/v1_resized_frames" \
+    bash scripts/active_matter/submit_v1.sh train --variant matched-baseline-30epochs --seed 42 \
+    --override "name=$name" --override "regularizer.kind=$kind" \
+    --output "$workspace/checkpoints/active_matter_v1/$name-seed42"
+done
+```

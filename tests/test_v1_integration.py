@@ -70,9 +70,10 @@ class IntegrationTests(unittest.TestCase):
             with self.subTest(variant=path.stem):
                 config = read_config(path.stem)
                 self.assertIn(config["model"]["pooling"], ("hybrid", "statistical", "attentive"))
-                if path.stem not in ("smoke", "one-shift-30epochs"):
-                    self.assertEqual(config["train"]["updates"], 10_000)
+                if path.stem != "smoke":
                     self.assertEqual(config["train"]["batch_size"], 128)
+                    if config["train"]["epochs"] is None:
+                        self.assertEqual(config["train"]["updates"], 10_000)
         for dim in (32, 64, 128, 256):
             self.assertEqual(read_config("default", [f"model.latent_dim={dim}"])["model"]["latent_dim"], dim)
 
@@ -85,6 +86,24 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(optimizer_updates(cfg["train"], 12_950), 3036)
         self.assertEqual(optimizer_updates(cfg["train"], 128), 30)
         self.assertEqual(optimizer_updates(read_config("default")["train"], 12_950), 10_000)
+
+    def test_matched_baselines_change_only_objective(self):
+        v1 = read_config("one-shift-30epochs")
+        for kind in ("none", "vicreg", "sigreg"):
+            with self.subTest(kind=kind):
+                baseline = read_config("matched-baseline-30epochs", [f"regularizer.kind={kind}"])
+                for key in ("model", "train", "augmentation", "shifted_views", "longer_horizons", "seeds"):
+                    self.assertEqual(baseline[key], v1[key])
+                self.assertEqual(baseline["anchors"]["bank"], "none")
+                for key in ("observation", "shift", "scale", "diversity"):
+                    self.assertEqual(baseline["loss"][key], 0.0)
+                for key in ("jepa", "immediate", "longer"):
+                    self.assertEqual(baseline["loss"][key], v1["loss"][key])
+                self.assertEqual(baseline["regularizer"]["kind"], kind)
+                self.assertEqual(baseline["regularizer"]["vic_std"], 20.0)
+                self.assertEqual(baseline["regularizer"]["vic_cov"], 1.0)
+                self.assertEqual(baseline["regularizer"]["sig_weight"], 0.5)
+                self.assertEqual(baseline["regularizer"]["sig_slices"], 1024)
 
     def test_frozen_export_ids_labels_and_official_probe_parity(self):
         with TemporaryDirectory() as raw:
