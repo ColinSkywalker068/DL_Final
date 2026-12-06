@@ -1,10 +1,10 @@
 # Learning Physics Without Collapse V1.0 Experiment Report
 
-**Active Matter · Seed 42 · Training completed December 4, 2026 · Held-out test completed December 5, 2026**
+**Active Matter · Seed 42 · V1 held-out test completed December 5, 2026 · Matched evaluation completed December 6, 2026**
 
 V1.0 trained a 64-dimensional JEPA representation of four-frame observations from The Well's Active Matter simulations. The reported run used one synchronized periodic shift, multiple prediction horizons, 12 physical observation anchors, and scale and diversity regularization. The validation-selected checkpoint was the final one at **3,036 optimizer updates**. Its official held-out mean MSE was **0.0254 with Ridge** and **0.0204 with kNN**.
 
-The final latent had a median coordinate standard deviation of **1.012** across all 1,776 validation windows. Its correlation participation ratio was **6.99**. The encoder maintained variation in every coordinate, with substantial redundancy among coordinates. Both probes made more α errors on the earliest clips. The results characterize one seed of the combined method. [Completion audit](../../../checkpoints/active_matter_v1/revised-v1-one-shift-30epochs-seed42/completion.json) · [Official test output](../../../checkpoints/active_matter_v1/revised-v1-one-shift-30epochs-seed42/stage2-test.txt)
+The final latent had a median coordinate standard deviation of **1.012** across all 1,776 validation windows. Its correlation participation ratio was **6.99**. All coordinates varied, with substantial redundancy among them. V1 had the lowest held-out error with both probes on the matched architecture, while VICReg and SIGReg spread variance across more latent directions. Both V1 probes made more α errors on the earliest clips. The results characterize one seed. [Completion audit](../../../checkpoints/active_matter_v1/revised-v1-one-shift-30epochs-seed42/completion.json) · [Official matched test output](../../../logs/v1-matched-baselines-official-test-seed42.txt)
 
 ## Research objective and experiment scope
 
@@ -255,11 +255,90 @@ The RAM cache reduced median update time by **42.9%**. Staging took 184 seconds 
 
 **Probe success is specific to the evaluated task.** The anchors and probes measure compact observables and parameter recovery. The results speak directly to those quantities and aggregate latent geometry. Full-field forecast quality and transfer to other simulation regimes require separate evidence. Each split contains overlapping windows, and the experiment reports one training seed.
 
-**Component attribution remains open.** The reported method combines an encoder change, horizon conditioning, physical reconstruction, periodic shifts, and geometry penalties. The trajectory bootstrap and validation progression describe this run. Estimating component contributions and across-seed variation requires additional controlled runs.
+The matched experiments compare objectives on the same encoder, predictor, and training budget. V1's observation and geometry terms vary together across this comparison. Estimating their individual contributions and across-seed variation requires additional controlled runs.
 
 ## Baseline comparison
 
-**Placeholder for the matched baseline results.**
+### Matched training protocol
+
+The matched V1-architecture comparison holds the CNN–Transformer, hybrid pooling, predictor, data, normalization, one shifted view, horizons, 128-trajectory statistical batch, optimizer, schedule, and 3,036 updates fixed at seed 42. The baselines train from scratch with the observation heads and V1 geometry terms disabled. Prediction-only uses the same weighted JEPA loss. VICReg and SIGReg add their respective regularizers on the context and immediate-target latent batches. The course-relative VICReg weights are 20 for variance and 1 for covariance at a JEPA coefficient of 1. SIGReg uses weight 0.5 and 1,024 slices. Each method uses a single preset and the same validation-based checkpoint selection rule. [Matched training preset](../configs/v1/matched-baseline-30epochs.yaml) · [Implementation guide](revised_v1.md#course-baselines-on-the-v1-architecture)
+
+All four runs completed the same budget and seven validation checkpoints. The matched VICReg, SIGReg, and prediction-only jobs used 13:03:29, 12:22:41, and 13:12:48 of A100 allocation, respectively. Slurm job 58697 exported the baselines' frozen embeddings and scored all four methods after the training jobs finished. [VICReg log](../../../logs/DL_Final-v1-58695.log) · [SIGReg log](../../../logs/DL_Final-v1-58696.log) · [Prediction-only log](../../../logs/DL_Final-v1-58694.log) · [Scoring job](../../../logs/DL_Final-v1-matched-test-58697.log)
+
+### Checkpoint selection and held-out test
+
+Each validation score averages Ridge and kNN MSE. SIGReg had the lowest score at update 500. V1 led from update 1,000 onward. The best prediction-only checkpoint was already at update 500, and its score worsened from 0.70608 there to 0.77152 at the final update.
+
+| Update | V1 | SIGReg | VICReg | Prediction only |
+| ---: | ---: | ---: | ---: | ---: |
+| 500 | 0.10041 | 0.09459 | 0.29604 | 0.70608 |
+| 1000 | 0.06016 | 0.07035 | 0.22828 | 0.75305 |
+| 1500 | 0.04083 | 0.06588 | 0.19839 | 0.72959 |
+| 2000 | 0.03495 | 0.05273 | 0.17728 | 0.75867 |
+| 2500 | 0.03110 | 0.04584 | 0.15860 | 0.76343 |
+| 3000 | 0.02887 | 0.04859 | 0.15170 | 0.75406 |
+| 3036 | 0.02885 | 0.04743 | 0.15081 | 0.77152 |
+
+The official held-out results below use the checkpoint selected separately for each method on validation. All rows use the same 1,924 test windows and unmodified course scorer. [Official matched test output and receipts](../../../logs/v1-matched-baselines-official-test-seed42.txt)
+
+| Method | Selected update | Ridge α / ζ / mean | λ | kNN α / ζ / mean | k |
+| --- | ---: | --- | ---: | --- | ---: |
+| V1 | 3,036 | 0.0101 / 0.0406 / 0.0254 | 1 | 0.0116 / 0.0291 / 0.0204 | 20 |
+| SIGReg | 2,500 | 0.0732 / 0.0425 / 0.0578 | 0.001 | 0.0602 / 0.0595 / 0.0599 | 20 |
+| VICReg | 3,036 | 0.1158 / 0.2696 / 0.1927 | 100 | 0.0841 / 0.1801 / 0.1321 | 20 |
+| Prediction only | 500 | 0.5243 / 0.9409 / 0.7326 | 100 | 0.5479 / 0.9767 / 0.7623 | 50 |
+
+V1 lowered mean test MSE relative to the strongest matched baseline, SIGReg, by **56.1% for Ridge** and **65.9% for kNN**. The Ridge gain came predominantly from α. Its MSE fell from **0.0732 to 0.0101**, accounting for about **97%** of the summed α and ζ Ridge error reduction. Ridge ζ differed by **0.0019**. kNN error fell for both parameters, from 0.0602 to 0.0116 for α and from 0.0595 to 0.0291 for ζ.
+
+The paired validation bootstrap used 10,000 resamples of the same 24 whole validation trajectories with seed 42. Each difference is baseline minus V1, so a positive value favors V1. The intervals condition on the selected encoders and fitted probes.
+
+| Baseline | Difference in validation selection MSE | 95% paired interval |
+| --- | ---: | --- |
+| SIGReg | 0.01699 | [-0.00044, 0.03497] |
+| VICReg | 0.12197 | [0.08474, 0.16383] |
+| Prediction only | 0.67723 | [0.51085, 0.85233] |
+
+The combined validation interval for SIGReg includes zero. The Ridge-only interval was [0.00332, 0.03658] and the kNN-only interval was [−0.00703, 0.03532]. The held-out scores give the observed ranking on the official test split. The intervals characterize variation across validation trajectories within this seed. [Matched analysis data](../../../logs/v1-matched-baseline-analysis-seed42.json)
+
+### Collapse and redundancy on the matched architecture
+
+![Matched comparison of validation selection MSE, the context and immediate-target latent scale trajectories, and the correlation participation ratios of the selected validation latents.](v1_matched_baseline_diagnostics.png)
+
+The geometry table uses each selected encoder's raw, unshifted embeddings on the same 1,776 validation contexts. Sample standard deviation measures coordinate scale. Centered RankMe uses the entropy of normalized singular values. Correlation participation ratio uses the sample covariance divided by the product of coordinate standard deviations, with zero-variance rows and columns set to zero. Centered energy share measures the fraction of total embedding energy that varies across samples. [Matched geometry data](../../../logs/v1-matched-baseline-analysis-seed42.json)
+
+| Method | Coordinate std, min / median / max | Coords below 0.001 | Centered RankMe | Correlation PR | Top eigenvalue share | Centered energy share |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| V1 | 0.8473 / 1.012 / 1.165 | 0 / 64 | 17.27 | 6.99 | 24.7% | 91.9% |
+| SIGReg | 0.6702 / 1.048 / 1.532 | 0 / 64 | 19.29 | 10.05 | 19.9% | 97.8% |
+| VICReg | 0.8883 / 1.014 / 1.245 | 0 / 64 | 52.64 | 30.68 | 6.7% | 90.0% |
+| Prediction only | 0.0001854 / 0.001451 / 0.004074 | 5 / 64 | 52.69 | 33.36 | 10.6% | 0.000802% |
+
+**V1, SIGReg, and VICReg maintained similar median coordinate scale.** Their median standard deviations were between 1.012 and 1.048, and every coordinate cleared the low-variance threshold. VICReg distributed variation across the most effective directions among the three regularized models. Its correlation participation ratio was **30.68**, with **6.7%** of variance in its largest covariance direction. V1 had participation ratio **6.99**, with **24.7%** in its largest direction, and achieved the lowest parameter-recovery errors. Latent diversity and parameter recovery ranked the objectives differently.
+
+**Prediction-only lost scale despite a high normalized rank.** Its selected checkpoint had a median coordinate standard deviation of **0.00145** and centered energy share of only **0.000802%**. Its correlation participation ratio of 33.36 describes the relative spread of the small residual variations after normalizing coordinates. The low standard deviation and centered energy show how little variation remained at the exported scale.
+
+The last training snapshot at update **3,025** gives a common-time comparison of the context and h=4 branches across 128 trajectories. Each paired entry shows context / h4. The encoder checkpoints in the validation table were chosen at different updates.
+
+| Method | Median coordinate std | Coords below 0.001 | Correlation PR |
+| --- | --- | --- | --- |
+| V1 | 1.0121 / 0.99351 | 0 / 0 | 8.71 / 7.87 |
+| SIGReg | 1.0066 / 1.0086 | 0 / 0 | 15.35 / 15.52 |
+| VICReg | 1.0314 / 1.0394 | 0 / 0 | 48.54 / 47.62 |
+| Prediction only | 0.00084552 / 0.0008319 | 40 / 38 | 19.12 / 18.90 |
+
+Prediction-only first showed at least half of the coordinates below 0.001 in both branches at the **1,825** snapshot. At update 3,025 it had **40 low-variance context coordinates** and **38 immediate-target coordinates**. Its last-100-update median JEPA MSE was **2.54e-6**, compared with **0.00400** for V1. The low prediction-only loss therefore coexisted with severe shrinkage of its prediction targets.
+
+### Original course architecture
+
+The original course runs use a convolutional encoder, Gaussian input noise, and 1,530 updates across 30 epochs. VICReg and SIGReg regularize dense features during training. The downstream representation is a 128-dimensional spatial average. Their test scores below come from the same official scorer. Geometry uses the same validation sample IDs and raw exported embeddings. [Original course run audit](baseline_collapse_report_seed42.md) · [Original test results and receipts](../../../logs/v1-baseline-official-test-seed42.txt)
+
+| Original course method | Ridge test α / ζ / mean | kNN test α / ζ / mean | Median validation std | Coords below 0.001 | Centered RankMe | Correlation PR |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| VICReg | 0.1405 / 0.4403 / 0.2904 | 0.1856 / 0.6049 / 0.3952 | 0.0255 | 0 / 128 | 35.06 | 2.94 |
+| SIGReg | 0.2076 / 0.5598 / 0.3837 | 0.2893 / 0.6849 / 0.4871 | 1.403e-06 | 128 / 128 | 55.03 | 6.56 |
+| Prediction only | 0.2056 / 0.6966 / 0.4511 | 0.2150 / 0.6686 / 0.4418 | 1.093e-06 | 128 / 128 | 70.94 | 13.88 |
+
+The original SIGReg and prediction-only runs had all 128 pooled coordinates below the low-variance threshold. On the matched V1 architecture, SIGReg maintained near-unit scale and became the strongest course-regularizer baseline by both test probe means. Architecture, regularization placement, augmentation, and update budget all differ between the two SIGReg runs.
 
 ## Reproduction and artifacts
 
@@ -296,6 +375,8 @@ The export job writes a new archive once.
 | [W&B run](https://forge.coreweave.com/wandb/colinzhao-new-york-university/active-matter-v1/runs/525a2e3b2590) | Metrics and covariance and correlation heatmaps |
 | [Anchor validation distributions](../../../logs/v1-anchor-validation.json) | Training and validation quantiles and fixed-statistic probe scores |
 | [Report analysis metrics](../../../logs/v1-report-seed42-metrics.json) | Full-precision tables, artifact hashes, geometry, and per-trajectory statistics |
+| [Matched test output](../../../logs/v1-matched-baselines-official-test-seed42.txt) | Official scores and four receipts for the matched comparison |
+| [Baseline analysis metrics](../../../logs/v1-matched-baseline-analysis-seed42.json) | Matched checkpoint scores, matched and original collapse diagnostics, and paired validation bootstrap |
 
 ## Appendix A Channel normalization
 
