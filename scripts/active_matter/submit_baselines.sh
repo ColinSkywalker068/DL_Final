@@ -9,8 +9,8 @@ fi
 
 case "$variant" in
     all) array_options=(--array=0-2) ;;
-    vicreg|sigreg|no-reg) array_options=() ;;
-    *) printf 'Usage: %s [all|vicreg|sigreg|no-reg] [runner options]\n' "$0" >&2; exit 2 ;;
+    vicreg|sigreg|no-reg|prediction_only) array_options=() ;;
+    *) printf 'Usage: %s [all|vicreg|sigreg|prediction_only] [runner options]\n' "$0" >&2; exit 2 ;;
 esac
 
 mkdir -p "/scratch/$USER/fall26/logs"

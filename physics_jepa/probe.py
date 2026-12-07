@@ -1,10 +1,13 @@
-"""Frozen Active Matter regression probes."""
+"""Export and score frozen Active Matter representations."""
 
 import hashlib
 import json
+import os
+import runpy
 from pathlib import Path
 
 import numpy as np
+from omegaconf import OmegaConf
 import torch
 import torch.nn.functional as F
 from sklearn.neighbors import KNeighborsRegressor
@@ -12,11 +15,16 @@ from torch import nn
 from torch.utils.data import DataLoader, Subset, TensorDataset
 from tqdm import tqdm
 
+from instructions.score import MAX_DIM, SPLITS
+
 from .data import get_dataset
 from .utils.model_utils import ConvEncoder, CosineLRScheduler
 from .utils.train_utils import atomic_torch_save
 
 PARAMETERS = ("alpha", "zeta")
+SCORER = Path("instructions/score.py")
+SCORER_PATH = Path(__file__).resolve().parents[1] / SCORER
+POOLING = "spatial_mean"
 
 
 def fit_probes(train_x, train_y, val_x, val_y, protocol, seed):
@@ -74,23 +82,29 @@ def fit_probes(train_x, train_y, val_x, val_y, protocol, seed):
     return head, results, {"target": val_z, "linear": linear_pred, "knn": knn_pred}
 
 
+def window_indices(count, limit, seed):
+    if limit is None or limit >= count:
+        return torch.arange(count)
+    generator = torch.Generator().manual_seed(seed)
+    return torch.randperm(count, generator=generator)[:limit].sort().values
+
+
 @torch.inference_mode()
-def extract_embeddings(cfg, split, encoder, device):
+def extract_embeddings(cfg, split, encoder, device, *, max_windows=None):
     dataset = get_dataset(
         cfg.dataset.name, cfg.dataset.num_frames, split=split, include_labels=True,
         context_only=True, resolution=cfg.dataset.resolution, offset=cfg.dataset.offset,
     )
-    limit = cfg.ft.get("max_windows")
-    indices = torch.arange(len(dataset))
-    if limit is not None and limit < len(dataset):
-        generator = torch.Generator().manual_seed(cfg.seed)
-        indices = torch.randperm(len(dataset), generator=generator)[:limit].sort().values
-        dataset = Subset(dataset, indices.tolist())
+    indices = window_indices(len(dataset), max_windows, cfg.seed)
+    rows = indices.tolist()
+    ids = [f"{file}:{row}:{start}" for file, row, start in (dataset.index[i] for i in rows)]
+    if len(rows) < len(dataset):
+        dataset = Subset(dataset, rows)
 
     workers = cfg.ft.embedding_workers
     loader = DataLoader(
-        dataset, batch_size=cfg.ft.embedding_batch_size, num_workers=workers,
-        prefetch_factor=cfg.train.prefetch_factor if workers else None,
+        dataset, batch_size=cfg.ft.embedding_batch_size, shuffle=False, drop_last=False,
+        num_workers=workers, prefetch_factor=cfg.train.prefetch_factor if workers else None,
         pin_memory=device.type == "cuda",
     )
     features, labels = [], []
@@ -101,21 +115,131 @@ def extract_embeddings(cfg, split, encoder, device):
     embeddings, targets = torch.cat(features), torch.cat(labels)
     if not torch.isfinite(embeddings).all() or not torch.isfinite(targets).all():
         raise FloatingPointError(f"Non-finite embeddings or labels in {split}")
-    return {"embeddings": embeddings, "labels": targets, "indices": indices}
+    return {"embeddings": embeddings, "labels": targets, "indices": indices, "ids": ids}
 
 
-def evaluate_checkpoint(cfg, checkpoint, output_dir, device):
+def write_embedding_archive(path, num_frames, splits):
+    """Write row-aligned arrays in the official scorer's archive format."""
+    path = Path(path)
+    payload = {"num_frames": np.array(num_frames, dtype=np.int64)}
+    width = None
+    for split in SPLITS:
+        saved = splits[split]
+        features = saved["embeddings"].numpy()
+        labels = saved["labels"].numpy()
+        ids = np.asarray(saved["ids"], dtype=np.str_)
+        if features.ndim != 2 or not 1 <= features.shape[1] <= MAX_DIM:
+            raise ValueError(f"X_{split} must have shape (N, d) for 1 <= d <= {MAX_DIM}, got {features.shape}")
+        if width is None:
+            width = features.shape[1]
+        if features.shape[1] != width:
+            raise ValueError(f"X_{split} must have the same feature width as X_train ({width})")
+        if ids.shape != (len(features),) or labels.shape != (len(features), len(PARAMETERS)):
+            raise ValueError(f"Features, labels, and IDs have incompatible shapes in {split}")
+        payload[f"X_{split}"] = features
+        payload[f"y_{split}"] = labels
+        payload[f"ids_{split}"] = ids
+    temporary = path.with_suffix(".npz.tmp")
+    with temporary.open("wb") as handle:
+        np.savez(handle, **payload)
+    temporary.replace(path)
+
+
+def score_validation(path, data_root):
+    # A fresh scorer namespace keeps its reference cache local to this dataset.
+    score = runpy.run_path(str(SCORER_PATH))["score"]
+    (frames, width), (ridge_alpha, linear), (k, knn) = score(path, data_root, split="val")
+    results = {"num_frames": frames, "feature_dim": width}
+    for name, values, settings in (("linear", linear, {"ridge_alpha": ridge_alpha}), ("knn", knn, {"k": k})):
+        results[name] = dict(zip(PARAMETERS, values.tolist(), strict=True))
+        results[name].update(aggregate=float(values.mean()), **settings)
+    return results
+
+
+def save_report(path, report):
+    temporary = path.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+    temporary.replace(path)
+
+
+def save_diagnostics(cfg, output_dir, splits, metadata):
+    result_path = output_dir / "diagnostic_mse.json"
+    head_path = output_dir / "linear_head.pth"
+    prediction_path = output_dir / "validation_predictions.npz"
+    if head_path.is_file() and prediction_path.is_file() and result_path.is_file():
+        existing = json.loads(result_path.read_text())
+        if existing["encoder_sha256"] == metadata["encoder_sha256"]:
+            return existing
+
+    samples = {}
+    for split in ("train", "val"):
+        saved = splits[split]
+        take = window_indices(len(saved["indices"]), cfg.ft.get("max_windows"), cfg.seed)
+        samples[split] = (
+            saved["embeddings"][take].clone(), saved["labels"][take].clone(), saved["indices"][take],
+        )
+
+    train_x, train_y, _ = samples["train"]
+    val_x, val_y, val_indices = samples["val"]
+    head, scores, predictions = fit_probes(train_x, train_y, val_x, val_y, cfg.ft, cfg.seed)
+    atomic_torch_save(head.state_dict(), head_path)
+    temporary = prediction_path.with_suffix(".npz.tmp")
+    with temporary.open("wb") as handle:
+        np.savez(
+            handle, indices=val_indices.numpy(), parameters=PARAMETERS,
+            **{name: values.numpy() for name, values in predictions.items()},
+        )
+    temporary.replace(prediction_path)
+    diagnostics = {
+        **metadata, "train_windows": len(train_y), "validation_windows": len(val_y),
+        "knn_distance": "euclidean", "knn_weights": "uniform", "knn_k": cfg.ft.knn_k, **scores,
+    }
+    save_report(result_path, diagnostics)
+    return diagnostics
+
+
+def evaluate_checkpoint(cfg, checkpoint, output_dir, device, *, diagnostic_only=False):
     checkpoint = Path(checkpoint)
     output_dir = Path(output_dir)
+    if diagnostic_only:
+        output_dir /= "diagnostics_only"
     output_dir.mkdir(parents=True, exist_ok=True)
-    digest = hashlib.sha256(checkpoint.read_bytes()).hexdigest()
-    result_path = output_dir / "validation_mse.json"
-    if result_path.exists():
-        results = json.loads(result_path.read_text())
-        if results["encoder_sha256"] != digest:
-            raise ValueError(f"Encoder changed for existing probe results in {output_dir}")
-        print(json.dumps(results, indent=2), flush=True)
-        return results
+    data_root = Path(os.environ["THE_WELL_DATA_DIR"]).resolve() / cfg.dataset.name
+    metadata = {
+        "variant": cfg.variant, "seed": cfg.seed, "pooling": POOLING,
+        "encoder_checkpoint": str(checkpoint),
+        "encoder_sha256": hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
+    }
+    limit = cfg.ft.get("max_windows") if diagnostic_only else None
+    embedding_source = {
+        "encoder_sha256": metadata["encoder_sha256"], "pooling": POOLING,
+        "data_root": str(data_root), "window_limit": limit, "sampling_seed": cfg.seed if limit else None,
+        "dataset": OmegaConf.to_container(cfg.dataset, resolve=True),
+    }
+    archive_path = output_dir / "frozen_embeddings.npz"
+    result_path = output_dir / ("diagnostic_mse.json" if diagnostic_only else "validation_mse.json")
+    previous = json.loads(result_path.read_text()) if result_path.exists() else None
+    scorer_sha = hashlib.sha256(SCORER_PATH.read_bytes()).hexdigest()
+    if previous and previous["encoder_sha256"] != metadata["encoder_sha256"]:
+        raise ValueError(f"Encoder changed for existing probe results in {output_dir}")
+    diagnostic_path = output_dir / "diagnostic_mse.json"
+    diagnostic_artifacts = (output_dir / "linear_head.pth", output_dir / "validation_predictions.npz")
+    diagnostic_artifacts_exist = all(path.is_file() for path in diagnostic_artifacts)
+    if (
+        not diagnostic_only and previous and "scorer" not in previous
+        and diagnostic_artifacts_exist and not diagnostic_path.exists()
+    ):
+        save_report(diagnostic_path, previous)
+
+    archive_current = (
+        not diagnostic_only and previous and archive_path.is_file()
+        and previous.get("embedding_source") == embedding_source
+        and previous.get("scorer_sha256") == scorer_sha
+        and previous.get("archive_sha256") == hashlib.sha256(archive_path.read_bytes()).hexdigest()
+    )
+    if archive_current and diagnostic_path.is_file() and diagnostic_artifacts_exist:
+        print("Official Stage 2 validation", json.dumps(previous, indent=2), flush=True)
+        return previous
 
     encoder = ConvEncoder(
         in_chans=cfg.dataset.num_chans, dims=cfg.model.dims,
@@ -125,39 +249,38 @@ def evaluate_checkpoint(cfg, checkpoint, output_dir, device):
     encoder.requires_grad_(False).eval().to(device)
 
     splits = {}
-    for split in ("train", "val"):
+    for split in (("train", "val") if diagnostic_only else SPLITS):
         embedding_path = output_dir / f"{split}_embeddings.pth"
         saved = torch.load(embedding_path, map_location="cpu", weights_only=True) if embedding_path.exists() else None
-        if saved is None or saved["encoder_sha256"] != digest:
-            saved = extract_embeddings(cfg, split, encoder, device)
-            saved["encoder_sha256"] = digest
+        if saved is None or saved.get("embedding_source") != embedding_source:
+            saved = extract_embeddings(cfg, split, encoder, device, max_windows=limit)
+            saved["embedding_source"] = embedding_source
             atomic_torch_save(saved, embedding_path)
-        # Leave inference mode before fitting the linear layer.
-        splits[split] = (saved["embeddings"].clone(), saved["labels"].clone(), saved["indices"])
+        splits[split] = saved
 
-    train_x, train_y, _ = splits["train"]
-    val_x, val_y, val_indices = splits["val"]
-    head, scores, predictions = fit_probes(train_x, train_y, val_x, val_y, cfg.ft, cfg.seed)
-    atomic_torch_save(head.state_dict(), output_dir / "linear_head.pth")
-    np.savez(
-        output_dir / "validation_predictions.npz", indices=val_indices.numpy(), parameters=PARAMETERS,
-        **{name: values.numpy() for name, values in predictions.items()},
-    )
-    results = {
-        "variant": cfg.variant,
-        "seed": cfg.seed,
-        "encoder_checkpoint": str(checkpoint),
-        "encoder_sha256": digest,
-        "train_windows": len(train_y),
-        "validation_windows": len(val_y),
-        "pooling": "spatial_mean",
-        "knn_distance": "euclidean",
-        "knn_weights": "uniform",
-        "knn_k": cfg.ft.knn_k,
-        **scores,
-    }
-    temporary = result_path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(results, indent=2) + "\n")
-    temporary.replace(result_path)
-    print(json.dumps(results, indent=2), flush=True)
+    if diagnostic_only:
+        diagnostics = save_diagnostics(cfg, output_dir, splits, metadata)
+        print("Stage 2 diagnostics", json.dumps(diagnostics, indent=2), flush=True)
+        return diagnostics
+
+    results = previous
+    if not archive_current:
+        write_embedding_archive(archive_path, cfg.dataset.num_frames, splits)
+        results = {
+            **metadata, "scorer": str(SCORER), "scorer_sha256": scorer_sha,
+            "archive": str(archive_path), "archive_sha256": hashlib.sha256(archive_path.read_bytes()).hexdigest(),
+            "embedding_source": embedding_source,
+            "train_windows": len(splits["train"]["ids"]),
+            "validation_windows": len(splits["val"]["ids"]),
+            "test_windows": len(splits["test"]["ids"]),
+            **score_validation(archive_path, data_root),
+        }
+        save_report(result_path, results)
+    print("Official Stage 2 validation", json.dumps(results, indent=2), flush=True)
+    try:
+        diagnostics = save_diagnostics(cfg, output_dir, splits, metadata)
+    except (ValueError, FloatingPointError) as error:
+        print(f"Stage 2 diagnostics unavailable: {error}", flush=True)
+    else:
+        print("Stage 2 diagnostics", json.dumps(diagnostics, indent=2), flush=True)
     return results
