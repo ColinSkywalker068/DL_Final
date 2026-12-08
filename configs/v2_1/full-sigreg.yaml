@@ -1,0 +1,4 @@
+name: active-matter-v2.2-full-sigreg
+criterion:
+  kind: full
+  hybrid_sigreg: 0.5

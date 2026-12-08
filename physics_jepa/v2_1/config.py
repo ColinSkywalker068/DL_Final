@@ -21,6 +21,9 @@ def read_config(variant, overrides=()):
     cli = OmegaConf.from_dotlist(list(overrides))
     if "augmentation" in overlay.keys() or "augmentation" in cli.keys():
         base["augmentation"] = {"group": "shift"}
+    # Opt-in V2.2 hybrid: SIGReg on (a, y) added on top of the relational criterion.
+    if any("hybrid_sigreg" in (source.get("criterion") or {}) for source in (overlay, cli)):
+        base.criterion["hybrid_sigreg"] = 0.0
     OmegaConf.set_struct(base, True)
     cfg = OmegaConf.to_container(
         OmegaConf.merge(base, overlay, cli), resolve=True,
@@ -32,6 +35,11 @@ def read_config(variant, overrides=()):
     criterion = cfg["criterion"]
     if criterion["kind"] not in KINDS or not 0 <= criterion["lam"] < float("inf"):
         raise ValueError("Invalid criterion kind or lambda")
+    hybrid = criterion.get("hybrid_sigreg", 0.0)
+    if not isinstance(hybrid, (int, float)) or not 0 <= hybrid < float("inf"):
+        raise ValueError("criterion.hybrid_sigreg must be a nonnegative finite number")
+    if hybrid and criterion["kind"] in ("none", "vicreg", "sigreg"):
+        raise ValueError("criterion.hybrid_sigreg applies only to relational criteria")
     for key in ("updates", "batch_size", "checkpoint_every", "validation_every", "eval_batch"):
         if not positive_int(train[key]):
             raise ValueError(f"train.{key} must be a positive integer")

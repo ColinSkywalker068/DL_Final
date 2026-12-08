@@ -65,7 +65,8 @@ class Objective:
     def __init__(self, config):
         self.config = config
         self.kind = config["kind"]
-        self.sigreg = BCS(config["sig_slices"]) if self.kind == "sigreg" else None
+        self.hybrid = float(config.get("hybrid_sigreg", 0.0))
+        self.sigreg = BCS(config["sig_slices"]) if self.kind == "sigreg" or self.hybrid else None
 
     def __call__(self, model, z, h_idx, update):
         a, b, c, y, yp = z.float().chunk(5)
@@ -107,5 +108,10 @@ class Objective:
             std = z.std(0)
             metrics.update(latent_std_mean=std.mean(), latent_std_min=std.min(), latent_std_max=std.max())
         weighted = self.config["lam"] * regularizer
+        if self.hybrid:
+            self.sigreg.step = 2 * update
+            anchor = self.sigreg(a, y)
+            metrics["hybrid_sigreg"] = anchor.detach()
+            weighted = weighted + self.hybrid * anchor
         return {**metrics, "jepa": prediction, "geometry": regularizer, "weighted_geometry": weighted,
                 "total": prediction + weighted}

@@ -1,0 +1,4 @@
+name: active-matter-v2.2-view-traj-sigreg
+criterion:
+  kind: view-traj
+  hybrid_sigreg: 0.5

@@ -148,7 +148,7 @@ class TrainingLoopTests(unittest.TestCase):
             with self.subTest(variant=path.stem):
                 config = read_config(path.stem)
                 self.assertEqual(config["criterion"]["kind"], "full" if path.stem in ("default", "smoke")
-                                 else "none" if path.stem == "jepa-only" else path.stem.removesuffix("-d4"))
+                                 else "none" if path.stem == "jepa-only" else path.stem.removesuffix("-d4").removesuffix("-sigreg"))
                 if path.stem != "smoke":
                     self.assertEqual(config["train"]["warmup"], 346)
                     self.assertEqual(config["train"]["updates"], 2100)
