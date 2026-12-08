@@ -1,0 +1,21 @@
+name: active-matter-v3-strict-obs
+augmentation:
+  group: d4
+sampling:
+  replica_mining:
+    every: 250
+    k: 1
+    min_start: 20
+    metric: cosine
+    mutual: true
+    fallback: own
+    start: 500
+    ramp: 500
+    control: false
+criterion:
+  weights: [0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0]
+  weights_end: [0.3333333333333333, 0, 0.3333333333333333, 0.3333333333333333]
+observation:
+  path: /scratch/yz11445/fall26/data/v2_4_obs/train-observations.npz
+  weight: 0.25
+  future: 0.5
