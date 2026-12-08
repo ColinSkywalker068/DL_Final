@@ -89,6 +89,25 @@ class ReplicaSamplingTests(unittest.TestCase):
         self.assertTrue(outside_batch)
         self.assertEqual(selected, {0, 1})
 
+    def test_empty_partner_uses_other_context_with_fresh_augmentations(self):
+        for sampler_type in (TrajectorySampler, D4Sampler):
+            settings = dict(min_traj_gap=25)
+            legacy = sampler_type(3, 3, 42, **settings)
+            strict = sampler_type(3, 3, 42, replica_partners=((1,), (0,), ()), **settings)
+            jittered = sampler_type(3, 3, 42, replica_partners=((1,), (0,), ()), replica_jitter=4, **settings)
+            aug_matches = []
+            for update in range(12):
+                plan = strict.plan(update)
+                np.testing.assert_array_equal(plan.clips[:15], legacy.plan(update).clips)
+                anchors, context, replicas = plan.clips[:3], plan.clips[6:9], plan.clips[-3:]
+                own = anchors[:, 0] == 2
+                np.testing.assert_array_equal(replicas[own, :2], context[own, :2])
+                np.testing.assert_array_equal(jittered.plan(update).clips[-3:][own, :2], context[own, :2])
+                np.testing.assert_array_equal(replicas[~own, 0], 1 - anchors[~own, 0])
+                np.testing.assert_array_equal(replicas[~own, 1], anchors[~own, 1])
+                aug_matches.append(replicas[own, 2:] == context[own, 2:])
+            self.assertFalse(np.concatenate(aug_matches).all(axis=0).any())
+
     def test_jitter_clips_to_valid_clip_bounds(self):
         partners = [(1,), (0,)]
         for jitter in (4, TRAJECTORY_FRAMES):
@@ -249,15 +268,17 @@ class ReplicaMiningTests(unittest.TestCase):
 class OnlineReplicaTests(unittest.TestCase):
     def test_config_and_weight_schedule(self):
         defaults = {"every": 250, "k": 3, "min_start": 20, "metric": "cosine",
-                    "mutual": False, "start": 500, "ramp": 500, "control": False}
-        for variant, end, control in (
-            ("replace", [1 / 3, 0, 1 / 3, 1 / 3], False),
-            ("add", [1 / 4] * 4, False),
-            ("control", [1 / 3, 0, 1 / 3, 1 / 3], True),
+                    "mutual": False, "fallback": "top1", "start": 500, "ramp": 500, "control": False}
+        for variant, end, mining_overrides in (
+            ("replace", [1 / 3, 0, 1 / 3, 1 / 3], {}),
+            ("add", [1 / 4] * 4, {}),
+            ("control", [1 / 3, 0, 1 / 3, 1 / 3], {"control": True}),
+            ("half", [2 / 7, 1 / 7, 2 / 7, 2 / 7], {}),
+            ("strict", [1 / 3, 0, 1 / 3, 1 / 3], {"k": 1, "mutual": True, "fallback": "own"}),
         ):
             cfg = read_config(f"full-d4-v3{variant}")
             self.assertEqual(cfg["augmentation"]["group"], "d4")
-            self.assertEqual(cfg["sampling"]["replica_mining"], {**defaults, "control": control})
+            self.assertEqual(cfg["sampling"]["replica_mining"], {**defaults, **mining_overrides})
             initial = [1 / 3, 1 / 3, 1 / 3, 0]
             self.assertEqual(cfg["criterion"]["weights"], initial)
             self.assertEqual(cfg["criterion"]["weights_end"], end)
@@ -271,6 +292,7 @@ class OnlineReplicaTests(unittest.TestCase):
             "sampling.replica_mining.start=-1", "sampling.replica_mining.ramp=0",
             "sampling.replica_mining.min_start=100", "sampling.replica_mining.metric=l1",
             "sampling.replica_mining.mutual='yes'", "sampling.replica_mining.control=1",
+            "sampling.replica_mining.fallback=nearest",
             "sampling.replica_partners=/test/partners.json", "criterion.weights=[1,1,1]",
             "criterion.weights_end=[0,0,0,0]", "criterion.weights_end=[1,1,1,-1]",
             "criterion.weights_end=[1,1,1]", "criterion.weights_end=[1,1,.inf,0]",
@@ -305,10 +327,20 @@ class OnlineReplicaTests(unittest.TestCase):
                                **{**settings, "metric": "cosine", "k": 1})
         self.assertEqual(result, ((1,), (0,), (3,), (2,), (5,), (4,)))
 
+    def test_mutual_one_neighbor_leaves_unmatched_trajectory_empty(self):
+        from physics_jepa.v2_1.replicas import mine_partners
+
+        ids, starts = np.arange(3), np.full(3, 20)
+        features = np.array([[0, 0], [1, 0], [10, 10]])
+        settings = dict(k=1, min_start=20, metric="cosine", mutual=True, control=False, seed=44)
+        self.assertEqual(mine_partners(ids, starts, features, fallback="own", **settings), ((1,), (0,), ()))
+        self.assertEqual(mine_partners(ids, starts, features, fallback="top1", **settings), ((1,), (0,), (1,)))
+        self.assertEqual(mine_partners(ids, starts, features, **settings), ((1,), (0,), (1,)))
+
     def test_broadcast_and_single_rank_fallback(self):
         from physics_jepa.v2_1.replicas import broadcast_partners
 
-        partners = ((1,), (0,))
+        partners = ((1,), (0,), ())
 
         def receive(payload, src):
             self.assertEqual(src, 0)
@@ -322,16 +354,24 @@ class OnlineReplicaTests(unittest.TestCase):
             broadcast.assert_called_once()
 
     def test_online_smoke_and_exact_resume(self):
-        from physics_jepa.v2_1.replicas import mine_partners
+        self.check_online_smoke_and_exact_resume("replace", 2)
+
+    def test_strict_smoke_and_exact_resume_with_empty_partners(self):
+        self.check_online_smoke_and_exact_resume("strict", 3)
+
+    def check_online_smoke_and_exact_resume(self, variant, trajectories):
+        from physics_jepa.v2_1.replicas import mine_partners, train_trajectory_ids
 
         torch.set_num_threads(1)
-        cfg = online_smoke_config()
+        cfg = online_smoke_config(variant=variant)
         with TemporaryDirectory() as temp, patch.dict("os.environ", {"WANDB_MODE": "disabled"}), \
                 patch("physics_jepa.v2_1.run.signal.signal"), patch("physics_jepa.v2_1.run.Encoder", TinyEncoder):
             root = Path(temp)
             pack = root / "pack"
-            write_pack(pack)
-            expected_windows = Pack(pack).meta["splits"]["train"]["ids"]
+            write_pack(pack, trajectories=trajectories)
+            train_pack = Pack(pack)
+            opaque_ids = train_trajectory_ids(train_pack)
+            expected_windows = train_pack.meta["splits"]["train"]["ids"]
             windows = np.array([(int(obj), int(start)) for _, obj, start in
                                 (window.rsplit(":", 2) for window in expected_windows)])
             # The dedicated refreshes must work with no access to any probe label file.
@@ -365,19 +405,30 @@ class OnlineReplicaTests(unittest.TestCase):
             self.assertEqual([row["clips"] for row in rows if row["event"] == "train"], [10, 10, 12, 12, 12])
             refreshes = [row for row in rows if row["event"] == "replica_refresh"]
             self.assertEqual([row["update"] for row in refreshes], [2, 4])
-            self.assertEqual([row["mean_partner_overlap"] for row in refreshes], [None, 1.0])
+            self.assertEqual([row["pairs"] for row in refreshes], [2, 2])
+            self.assertEqual([row["coverage"] for row in refreshes], [2 / trajectories] * 2)
+            self.assertIsNone(refreshes[0]["mean_partner_overlap"])
+            self.assertLessEqual(refreshes[1]["mean_partner_overlap"], 2 / trajectories)
+            tables = {}
             for update in (2, 4):
                 snapshot = json.loads((args.output / "replicas" / f"partners_u{update}.json").read_text())
-                self.assertEqual(snapshot["partners"], table_for(Pack(pack))["partners"])
-            print([{"update": row["update"], "clips": row["clips"], "clip_blocks": row["clip_blocks"]}
-                   for row in rows if row["event"] == "train"], flush=True)
+                self.assertEqual(set(snapshot["partners"]), set(opaque_ids))
+                tables[update] = tuple(tuple(opaque_ids.index(other) for other in snapshot["partners"][source])
+                                       for source in opaque_ids)
+                self.assertEqual(sorted(map(len, tables[update])), [0] * (trajectories - 2) + [1, 1])
 
             args.output, args.stop_after = root / "resume", 3
             args.output.mkdir()
             self.assertEqual(train(args, cfg, DEVICE, 0, 1), 0)
-            saved = torch.load(args.output / "latest.pth", weights_only=False)["run_state"]
-            self.assertEqual(saved["replica_table"], ((1,), (0,)))
+            latest = args.output / "latest.pth"
+            checkpoint = torch.load(latest, weights_only=False)
+            saved = checkpoint["run_state"]
+            self.assertEqual(saved["replica_table"], tables[2])
             self.assertEqual(saved["replica_table_update"], 2)
+            if variant == "replace":
+                # Round 1 checkpoints record the settings before fallback was configurable.
+                del checkpoint["config"]["sampling"]["replica_mining"]["fallback"]
+                torch.save(checkpoint, latest)
             # The resume path must read the checkpoint rather than the JSON artifact.
             (args.output / "replicas" / "partners_u2.json").rename(args.output / "archived-partners.json")
             args.stop_after = 5
@@ -414,8 +465,8 @@ class OnlineReplicaTests(unittest.TestCase):
             self.assertTrue((output / "replicas" / "partners_u2.json").is_file())
 
 
-def online_smoke_config(*overrides):
-    return read_config("full-d4-v3replace", [
+def online_smoke_config(*overrides, variant="replace"):
+    return read_config(f"full-d4-v3{variant}", [
         "model.latent_dim=4", "train.batch_size=2", "train.updates=6", "train.microbatch=3",
         "train.panel=false", "train.validation_every=6", "train.eval_batch=16",
         "sampling.replica_mining.every=2", "sampling.replica_mining.start=2", "sampling.replica_mining.ramp=2",

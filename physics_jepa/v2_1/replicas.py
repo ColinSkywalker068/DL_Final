@@ -23,7 +23,7 @@ def train_trajectory_ids(pack):
     return ids
 
 
-def mine_partners(trajectory_ids, starts, embeddings, *, k, min_start, metric, mutual, control, seed):
+def mine_partners(trajectory_ids, starts, embeddings, *, k, min_start, metric, mutual, control, seed, fallback="top1"):
     """Find distinct partners in train pack order using only unlabeled window encodings."""
     features = np.asarray(embeddings, dtype=np.float64)
     if (features.ndim != 2 or not features.size or not np.isfinite(features).all()
@@ -54,7 +54,10 @@ def mine_partners(trajectory_ids, starts, embeddings, *, k, min_start, metric, m
     order = rng.permutation(n)
     top = order[np.argsort(-scores[:, order], axis=1, kind="stable")[:, :min(k, n - 1)]].tolist()
     if mutual:
-        top = [[j for j in neighbors if i in top[j]] or neighbors[:1] for i, neighbors in enumerate(top)]
+        reciprocal = [[j for j in neighbors if i in top[j]] for i, neighbors in enumerate(top)]
+        if fallback == "top1":
+            reciprocal = [matches or neighbors[:1] for matches, neighbors in zip(reciprocal, top, strict=True)]
+        top = reciprocal
     if control:
         choices = [rng.choice(n - 1, len(neighbors), replace=False) for neighbors in top]
         top = [(row + (row >= i)).tolist() for i, row in enumerate(choices)]

@@ -62,17 +62,17 @@ def worker(rank, address, output):
         dist.destroy_process_group()
 
 
-def write_pack(root):
+def write_pack(root, trajectories=2):
     root.mkdir()
     rng = np.random.default_rng(8)
     meta = {"version": PACK_VERSION, "channel_mean": [0.] * 11, "channel_scale": [1.] * 11,
             "dtype": "float32", "splits": {}}
     for split in ("train", "valid"):
-        frames = rng.standard_normal((2, 81, 11, 3, 3), dtype=np.float32)
-        ids = [f"fixture:{obj}:{t}" for obj in range(2) for t in range(74)]
-        labels = np.repeat([[1., 2.], [3., 4.]], 74, axis=0)
+        frames = rng.standard_normal((trajectories, 81, 11, 3, 3), dtype=np.float32)
+        ids = [f"fixture:{obj}:{t}" for obj in range(trajectories) for t in range(74)]
+        labels = np.repeat(np.arange(1., 2 * trajectories + 1).reshape(-1, 2), 74, axis=0)
         meta["splits"][split] = {"ids": ids, "shape": list(frames.shape),
-                                 "trajectories": [["fixture", 0], ["fixture", 1]]}
+                                 "trajectories": [["fixture", obj] for obj in range(trajectories)]}
         np.save(root / f"{split}.npy", frames)
         np.savez(root / f"{split}-labels.npz", labels=labels, ids=ids)
     (root / "meta.json").write_text(json.dumps(meta))

@@ -22,6 +22,9 @@ class GapConfigTests(unittest.TestCase):
                     OmegaConf.load(CONFIG_DIR / "default.yaml"), OmegaConf.load(path),
                 ), resolve=True)
                 expected["train"]["warmup"] = 0 if path.stem == "smoke" else 346
+                mining = expected.get("sampling", {}).get("replica_mining")
+                if mining is not None:
+                    mining.setdefault("fallback", "top1")
                 self.assertEqual(read_config(path.stem), expected)
 
     def test_gap_overlays_and_cli_override(self):

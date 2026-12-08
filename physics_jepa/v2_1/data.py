@@ -81,19 +81,23 @@ class TrajectorySampler:
         clips = np.column_stack((np.tile(trajectory, 5), np.concatenate((t, t, s, t + h, s + h)), shifts))
         return Plan(clips, h_idx), rng
 
-    def _replica_rows(self, anchors, rng):
-        partners = [rng.choice(self.replica_partners[index]) for index in anchors[:, 0]]
+    def _replica_rows(self, clips, rng):
+        G = self.batch_size
+        anchors, contexts = clips[:G], clips[2 * G:3 * G]
+        neighbors = [self.replica_partners[index] for index in anchors[:, 0]]
+        partners = [rng.choice(row) if row else index for row, index in zip(neighbors, anchors[:, 0], strict=True)]
         starts = anchors[:, 1]
         if self.replica_jitter:
             offsets = rng.integers(-self.replica_jitter, self.replica_jitter, size=len(anchors), endpoint=True)
             starts = starts + np.clip(offsets, -starts, MAX_CLIP_START - starts)
+        starts = np.where([bool(row) for row in neighbors], starts, contexts[:, 1])
         shifts = rng.integers(0, self.resolution, size=(len(anchors), 2))
         return np.column_stack((partners, starts, shifts))
 
     def plan(self, update):
         plan, rng = self._legacy_plan(update)
         if self.replica_partners is not None:
-            replicas = self._replica_rows(plan.clips[:self.batch_size], rng)
+            replicas = self._replica_rows(plan.clips, rng)
             return Plan(np.concatenate((plan.clips, replicas)), plan.h_idx)
         return plan
 

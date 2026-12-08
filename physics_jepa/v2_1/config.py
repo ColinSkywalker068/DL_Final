@@ -9,7 +9,7 @@ from .data import FRAMES, TRAJECTORY_FRAMES, validate_replica_jitter, validate_s
 
 CONFIG_DIR = Path(__file__).resolve().parents[2] / "configs" / "v2_1"
 KINDS = ("full", "view-only", "view-traj", "no-control", "identity-readers", "none", "vicreg", "sigreg")
-MINING_DEFAULTS = dict(every=250, k=3, min_start=20, metric="cosine", mutual=False,
+MINING_DEFAULTS = dict(every=250, k=3, min_start=20, metric="cosine", mutual=False, fallback="top1",
                        start=500, ramp=500, control=False)
 
 
@@ -39,6 +39,8 @@ def validate_replica_mining(mining):
         raise ValueError(f"{prefix}.min_start must be an integer between 0 and {latest}")
     if mining["metric"] not in ("cosine", "euclidean"):
         raise ValueError(f"{prefix}.metric must be cosine or euclidean")
+    if mining["fallback"] not in ("top1", "own"):
+        raise ValueError(f"{prefix}.fallback must be top1 or own")
     for key in ("mutual", "control"):
         if type(mining[key]) is not bool:
             raise ValueError(f"{prefix}.{key} must be a boolean")

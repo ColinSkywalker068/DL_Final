@@ -214,6 +214,7 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
             trajectory_ids, starts = train_data.windows[:, :2].T
             partners = mine_partners(
                 trajectory_ids, starts, train_features, seed=cfg["seed"] + update,
+                fallback=mining.get("fallback", "top1"),
                 **{key: mining[key] for key in ("k", "min_start", "metric", "mutual", "control")},
             )
         partners = broadcast_partners(partners, world_size)
@@ -227,12 +228,13 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
             })
             old = state.get("replica_table")
             overlap = None if old is None else sum(
-                len(set(before).intersection(after)) / len(after)
+                len(set(before).intersection(after)) / len(after) if after else 0.0
                 for before, after in zip(old, partners, strict=True)
             ) / len(partners)
             tick()
             report("replica_refresh", {
-                "trajectories": len(partners), "pairs": sum(map(len, partners)), "mean_partner_overlap": overlap,
+                "trajectories": len(partners), "pairs": sum(map(len, partners)),
+                "coverage": sum(map(bool, partners)) / len(partners), "mean_partner_overlap": overlap,
                 "weights": dict(zip(("w_V", "w_P", "w_F", "w_X"), trainer.objective.weights_at(update), strict=True)),
                 "source": "validation_train" if reused_validation else "train",
                 "broadcast": world_size > 1, "world_size": world_size,

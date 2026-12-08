@@ -28,7 +28,7 @@ class D4Sampler(TrajectorySampler):
         groups = d4_rng.integers(D4_ORDER, size=len(plan.clips))
         clips = np.column_stack((plan.clips, groups))
         if self.replica_partners is not None:
-            replicas = self._replica_rows(plan.clips[:self.batch_size], sampler_rng)
+            replicas = self._replica_rows(plan.clips, sampler_rng)
             replica_groups = d4_rng.integers(D4_ORDER, size=len(replicas))
             clips = np.concatenate((clips, np.column_stack((replicas, replica_groups))))
         return D4Plan(clips, plan.h_idx)

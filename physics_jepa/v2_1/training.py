@@ -222,6 +222,14 @@ class Trainer:
         # Existing checkpoints predate this validation-only setting.
         if "panel" not in saved_config["train"] and "panel" in self.config["train"]:
             saved_config = {**saved_config, "train": {**saved_config["train"], "panel": self.config["train"]["panel"]}}
+        saved_sampling = saved_config.get("sampling", {})
+        saved_mining = saved_sampling.get("replica_mining")
+        current_mining = self.config.get("sampling", {}).get("replica_mining", {})
+        if saved_mining is not None and "fallback" not in saved_mining and "fallback" in current_mining:
+            # Round 1 implicitly kept the top neighbor for unmatched trajectories.
+            saved_config = {**saved_config, "sampling": {
+                **saved_sampling, "replica_mining": {**saved_mining, "fallback": "top1"},
+            }}
         if state["manifest"] != manifest or saved_config != self.config:
             raise ValueError("Checkpoint configuration and pack identity must match to resume")
         self.model.load_state_dict(state["model"])
