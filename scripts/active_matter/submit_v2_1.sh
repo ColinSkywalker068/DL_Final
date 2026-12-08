@@ -168,8 +168,23 @@ if [[ -n "$resume" ]]; then
     gpus=$(jq -r '.gpus' <<< "$entry")
     commit=$(jq -r '.git_commit' <<< "$entry")
     deployed_commit=$(git_commit "$repo_root")
-    [[ -z "$deployed_commit" || "$commit" == "$deployed_commit" ]] ||
-        die "Recorded commit $commit differs from checkout $deployed_commit in $repo_root"
+    commit_problem=
+    if [[ -n "$deployed_commit" && "$commit" != "$deployed_commit" ]]; then
+        # Resume across commits only if the checkout descends from the recorded commit and
+        # nothing that shapes training or checkpoint selection changed (panel/report/eval
+        # tooling may differ). The new history entry records both commits.
+        training_paths=(physics_jepa/v1 physics_jepa/v2_1/training.py physics_jepa/v2_1/run.py
+            physics_jepa/v2_1/objective.py physics_jepa/v2_1/data.py physics_jepa/v2_1/pack.py
+            physics_jepa/v2_1/config.py physics_jepa/v2_1/evaluation.py physics_jepa/v2_1/d4.py
+            configs/v2_1 scripts/active_matter/v2_1.sbatch scripts/env_setup.sh)
+        if git -C "$repo_root" merge-base --is-ancestor "$commit" "$deployed_commit" 2>/dev/null &&
+                git -C "$repo_root" diff --quiet "$commit" "$deployed_commit" -- "${training_paths[@]}"; then
+            entry=$(jq -c --arg deployed "$deployed_commit" \
+                '.resumed_from_commit = (.resumed_from_commit // .git_commit) | .git_commit = $deployed' <<< "$entry")
+        else
+            commit_problem="Recorded commit $commit differs from checkout $deployed_commit in $repo_root (training code changed)"
+        fi
+    fi
     mapfile -d '' -t slurm_args < <(jq -j '.slurm_args[] | . + "\u0000"' <<< "$entry")
     mapfile -d '' -t run_args < <(jq -j '.run_args[] | . + "\u0000"' <<< "$entry")
 fi
@@ -185,6 +200,7 @@ if [[ -z "$mode" || ( -n "$resume" && "$mode" == --dry-run ) ]]; then
         fi
     done <<< "$queued"
 fi
+[[ -z "${commit_problem:-}" ]] || die "$commit_problem"
 
 batch_script="$repo_root/scripts/active_matter/v2_1.sbatch"
 [[ -r "$batch_script" ]] || die "Missing batch script: $batch_script"
