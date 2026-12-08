@@ -1,0 +1,134 @@
+"""Stateless clip plans and indexed clips from a resident frame pack."""
+
+from dataclasses import dataclass
+from hashlib import sha256
+import json
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from physics_jepa.v1.data import FRAMES, RESOLUTION
+from physics_jepa.v1.model import HORIZONS
+
+
+PACK_VERSION = 1
+TRAJECTORY_FRAMES = 81
+SPLITS = ("train", "valid")
+
+
+@dataclass(frozen=True)
+class Plan:
+    clips: np.ndarray  # [5G, 4], columns trajectory, start, dx, dy
+    h_idx: np.ndarray  # [G], index into HORIZONS
+
+
+def rank_slice(count, rank, world_size):
+    return slice(count * rank // world_size, count * (rank + 1) // world_size)
+
+
+class TrajectorySampler:
+    def __init__(self, trajectories, batch_size, seed, resolution=RESOLUTION):
+        if not 2 <= batch_size <= trajectories:
+            raise ValueError(f"Need 2–{trajectories} distinct trajectories per update, got {batch_size}")
+        self.trajectories, self.batch_size, self.seed = trajectories, batch_size, seed
+        self.resolution = resolution
+
+    def plan(self, update):
+        rng = np.random.default_rng(np.random.SeedSequence([self.seed, update]))
+        G = self.batch_size
+        trajectory = rng.choice(self.trajectories, G, replace=False)
+        base, extra = divmod(G, len(HORIZONS))
+        counts = np.full(len(HORIZONS), base)
+        counts[(update + np.arange(extra)) % len(HORIZONS)] += 1
+        h_idx = rng.permutation(np.repeat(np.arange(len(HORIZONS)), counts))
+        h = np.asarray(HORIZONS)[h_idx]
+        t, s = rng.integers(0, TRAJECTORY_FRAMES - max(HORIZONS) - FRAMES + 1, size=(2, G))
+        shifts = rng.integers(0, self.resolution, size=(5 * G, 2))
+        clips = np.column_stack((np.tile(trajectory, 5), np.concatenate((t, t, s, t + h, s + h)), shifts))
+        return Plan(clips, h_idx)
+
+
+class Pack:
+    def __init__(self, root):
+        self.root = Path(root)
+        raw = (self.root / "meta.json").read_bytes()
+        self.meta = json.loads(raw)
+        if self.meta["version"] != PACK_VERSION:
+            raise ValueError(f"Unsupported V2.1 pack version: {self.meta['version']}")
+        self.identity = sha256(raw).hexdigest()
+        self.stats = {key: torch.tensor(self.meta[key], dtype=torch.float32)
+                      for key in ("channel_mean", "channel_scale")}
+        if (any(val.shape != (11,) or not val.isfinite().all() for val in self.stats.values())
+                or not self.stats["channel_scale"].gt(0).all()):
+            raise ValueError("Invalid pack normalization")
+
+    def memmap(self, split):
+        entry = self.meta["splits"][split]
+        frames = np.load(self.root / f"{split}.npy", mmap_mode="r", allow_pickle=False)
+        if (list(frames.shape) != entry["shape"] or frames.dtype != np.dtype(self.meta["dtype"])
+                or not frames.flags.c_contiguous or frames.shape[1:3] != (TRAJECTORY_FRAMES, 11)):
+            raise ValueError(f"Incompatible frame array for {split}")
+        return frames
+
+    def labels(self, split):
+        """Probe-only I/O. PackedSplit and TrajectorySampler do not open this file."""
+        with np.load(self.root / f"{split}-labels.npz", allow_pickle=False) as rows:
+            labels = rows["labels"]
+            ids = self.meta["splits"][split]["ids"]
+            if rows["ids"].tolist() != ids or labels.shape != (len(ids), 2) or not np.isfinite(labels).all():
+                raise ValueError(f"Invalid probe labels for {split}")
+        return labels
+
+
+class PackedSplit:
+    def __init__(self, pack, split, device, *, chunk_frames=64, stopped=None):
+        entry = pack.meta["splits"][split]
+        mapped = pack.memmap(split)
+        shape = mapped.shape
+        flat = mapped.reshape(-1, *shape[2:])
+        dtype = torch.float16 if mapped.dtype == np.float16 else torch.float32
+        frames = torch.empty((len(flat), *shape[2:]), dtype=dtype, device=device)
+        for start in range(0, len(flat), chunk_frames):
+            if stopped and start % (8 * chunk_frames) == 0 and stopped():
+                raise InterruptedError(f"Signal while loading the {split} pack")
+            source = torch.from_numpy(np.array(flat[start:start + chunk_frames], copy=True))
+            frames[start:start + chunk_frames].copy_(source)
+        self._set_frames(frames.view(shape))
+
+        self.ids = entry["ids"]
+        trajectories = {tuple(pair): index for index, pair in enumerate(entry["trajectories"])}
+        rows = [sample.rsplit(":", 2) for sample in self.ids]
+        self.windows = np.array([(trajectories[(f, int(o))], int(t), 0, 0) for f, o, t in rows], dtype=np.int64)
+        if len(trajectories) != len(frames) // TRAJECTORY_FRAMES or len(set(self.ids)) != len(self.ids):
+            raise ValueError(f"Invalid trajectory or window index for {split}")
+
+    @classmethod
+    def from_tensor(cls, frames):
+        """Use normalized [trajectory, time, channel, height, width] data already in memory."""
+        split = cls.__new__(cls)
+        split._set_frames(frames)
+        return split
+
+    def _set_frames(self, frames):
+        self.frames = frames
+        self.offsets = torch.arange(FRAMES, device=frames.device)
+        self.x = torch.arange(frames.shape[-2], device=frames.device)
+        self.y = torch.arange(frames.shape[-1], device=frames.device)
+
+    def clips(self, rows, *, shifted=True):
+        if not len(rows):
+            return self.frames.new_empty((0, self.frames.shape[2], FRAMES, *self.frames.shape[-2:]),
+                                         dtype=torch.float32)
+        indices = torch.as_tensor(rows, dtype=torch.long, device=self.frames.device)
+        trajectory, start, dx, dy = indices.unbind(1)
+        clip = self.frames[trajectory[:, None], start[:, None] + self.offsets]
+        if shifted:
+            height, width = clip.shape[-2:]
+            x = (self.x - dx[:, None]).remainder(height)
+            y = (self.y - dy[:, None]).remainder(width)
+            # Each row uses the same roll on every frame and channel of its own clip.
+            spatial = (x[:, :, None] * width + y[:, None, :]).flatten(1)
+            index = spatial[:, None, None, :].expand(-1, FRAMES, clip.shape[2], -1)
+            clip = clip.flatten(-2).gather(-1, index).view_as(clip)
+        return clip.transpose(1, 2).float()

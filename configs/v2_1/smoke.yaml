@@ -1,0 +1,7 @@
+name: active-matter-v2.1-smoke
+train:
+  batch_size: 8
+  updates: 3
+  microbatch: 4
+  checkpoint_every: 1
+  validation_every: 1

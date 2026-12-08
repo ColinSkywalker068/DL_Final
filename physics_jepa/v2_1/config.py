@@ -1,0 +1,43 @@
+"""Resolve the V2.1 defaults, variant overlay and command-line overrides."""
+
+from pathlib import Path
+
+from omegaconf import OmegaConf
+
+
+CONFIG_DIR = Path(__file__).resolve().parents[2] / "configs" / "v2_1"
+KINDS = ("full", "view-only", "view-traj", "no-control", "identity-readers", "none", "vicreg", "sigreg")
+
+
+def positive_int(value):
+    return type(value) is int and value > 0
+
+
+def read_config(variant, overrides=()):
+    if variant not in {path.stem for path in CONFIG_DIR.glob("*.yaml")}:
+        raise ValueError(f"Unknown V2.1 variant: {variant}")
+    base = OmegaConf.load(CONFIG_DIR / "default.yaml")
+    OmegaConf.set_struct(base, True)
+    overlay = OmegaConf.load(CONFIG_DIR / f"{variant}.yaml")
+    cfg = OmegaConf.to_container(
+        OmegaConf.merge(base, overlay, OmegaConf.from_dotlist(list(overrides))), resolve=True,
+    )
+    train = cfg["train"]
+    criterion = cfg["criterion"]
+    if criterion["kind"] not in KINDS or not 0 <= criterion["lam"] < float("inf"):
+        raise ValueError("Invalid criterion kind or lambda")
+    for key in ("updates", "batch_size", "checkpoint_every", "validation_every", "eval_batch"):
+        if not positive_int(train[key]):
+            raise ValueError(f"train.{key} must be a positive integer")
+    if train["microbatch"] != "auto" and not positive_int(train["microbatch"]):
+        raise ValueError("train.microbatch must be a positive integer or auto")
+    if train["batch_size"] < 2 or not 0 < train["max_train_gpu_hours"] < float("inf"):
+        raise ValueError("Need at least two trajectories and a positive, finite training budget")
+    if train["attention"] not in ("math", "efficient"):
+        raise ValueError("train.attention must be math or efficient")
+    if not positive_int(cfg["model"]["latent_dim"]) or cfg["model"]["latent_dim"] > 1024:
+        raise ValueError("model.latent_dim must be between 1 and 1024")
+    if type(cfg["seed"]) is not int or cfg["seed"] < 0:
+        raise ValueError("seed must be a nonnegative integer")
+    train["warmup"] = round(500 * train["updates"] / 3036)
+    return cfg
