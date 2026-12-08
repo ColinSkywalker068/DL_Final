@@ -13,7 +13,7 @@ D4_ORDER = 8
 
 @dataclass(frozen=True)
 class D4Plan(Plan):
-    clips: np.ndarray  # [5G, 5], legacy clip columns followed by the D4 ID
+    clips: np.ndarray  # [5G, 5] or [6G, 5], clip columns followed by the D4 ID
 
     def group_counts(self):
         counts = np.bincount(self.clips[:, 4], minlength=D4_ORDER)
@@ -22,11 +22,16 @@ class D4Plan(Plan):
 
 class D4Sampler(TrajectorySampler):
     def plan(self, update):
-        plan = super().plan(update)
+        plan, sampler_rng = self._legacy_plan(update)
         # Reserve a separate stream so enabling D4 preserves the legacy draws.
-        rng = np.random.default_rng(np.random.SeedSequence([self.seed, update], spawn_key=(1,)))
-        groups = rng.integers(D4_ORDER, size=len(plan.clips))
-        return D4Plan(np.column_stack((plan.clips, groups)), plan.h_idx)
+        d4_rng = np.random.default_rng(np.random.SeedSequence([self.seed, update], spawn_key=(1,)))
+        groups = d4_rng.integers(D4_ORDER, size=len(plan.clips))
+        clips = np.column_stack((plan.clips, groups))
+        if self.replica_partners is not None:
+            replicas = self._replica_rows(plan.clips[:self.batch_size], sampler_rng)
+            replica_groups = d4_rng.integers(D4_ORDER, size=len(replicas))
+            clips = np.concatenate((clips, np.column_stack((replicas, replica_groups))))
+        return D4Plan(clips, plan.h_idx)
 
 
 def channel_action(k, reflected):

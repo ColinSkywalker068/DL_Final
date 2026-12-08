@@ -7,8 +7,11 @@ from torch.nn.utils import parametrizations
 from physics_jepa.model import BCS, vicreg_loss
 from physics_jepa.v1.model import HORIZONS, Predictor
 
+from .config import validate_relation_weights
+
 
 FULL_WEIGHTS = (1 / 3, 1 / 3, 1 / 3)
+REPLICA_WEIGHTS = (1 / 4, 1 / 4, 1 / 4, 1 / 4)
 WEIGHTS = {"view-only": (1., 0., 0.), "view-traj": (0.5, 0.5, 0.)}
 BASELINES = ("none", "vicreg", "sigreg")
 
@@ -30,12 +33,16 @@ def paired_trace(a, b):
     return (a * b).sum() / (len(a) - 1)
 
 
-def relational_geometry(a, b, c, y, yp, h_idx, readers, w=FULL_WEIGHTS, *, no_control=False):
-    """Proposal §6.4. All five blocks are in trajectory order and statistics are FP32."""
+def relational_geometry(a, b, c, y, yp, h_idx, readers, w=FULL_WEIGHTS, *, no_control=False, replica=None):
+    """Proposal §6.4 with an optional paired replica block. Statistics are FP32."""
     with torch.autocast(a.device.type, enabled=False):
         a, b, c, y, yp = (z.float() for z in (a, b, c, y, yp))
         _, d = a.shape
-        Zc = centered(torch.cat([a, b, c, y, yp]))
+        blocks = [a, b, c, y, yp]
+        if replica is not None:
+            replica = replica.float()
+            blocks.append(replica)
+        Zc = centered(torch.cat(blocks))
         C = Zc.T @ Zc / (len(Zc) - 1)
         ac, bc, cc = map(centered, (a, b, c))
         s_view, s_traj = paired_trace(ac, bc), paired_trace(ac, cc)
@@ -49,8 +56,12 @@ def relational_geometry(a, b, c, y, yp, h_idx, readers, w=FULL_WEIGHTS, *, no_co
         else:
             s_fut = 0.5 * ((a - c) * align(y - yp)).sum(1).mean()
         reward = w[0] * s_view + w[1] * s_traj + w[2] * s_fut
+        metrics = {"cost": C.square().sum() / d, "view": s_view, "traj": s_traj, "fut": s_fut}
+        if replica is not None:
+            metrics["replica"] = paired_trace(ac, centered(replica))
+            reward = reward + w[3] * metrics["replica"]
         loss = (C.square().sum() - 2 * reward) / d
-        return loss, {"cost": C.square().sum() / d, "view": s_view, "traj": s_traj, "fut": s_fut}
+        return loss, metrics
 
 
 class Model(nn.Module):
@@ -62,14 +73,45 @@ class Model(nn.Module):
 
 
 class Objective:
-    def __init__(self, config):
+    def __init__(self, config, *, replicas=False, mining=None):
         self.config = config
         self.kind = config["kind"]
+        self.mining = mining
+        if (replicas or mining is not None) and self.kind in BASELINES:
+            raise ValueError("Replica pairs apply only to relational criteria")
+        self.block_count = 6 if replicas else 5
+        if "weights" in config:
+            validate_relation_weights(config["weights"], replicas or mining is not None)
+        default_weights = WEIGHTS.get(self.kind, FULL_WEIGHTS)
+        if replicas or mining is not None:
+            default_weights = REPLICA_WEIGHTS
+        self.weights = config.get("weights", default_weights)
+        self.weights_end = config.get("weights_end")
+        if "weights_end" in config:
+            if mining is None or "weights" not in config:
+                raise ValueError("criterion.weights_end requires replica mining and initial weights")
+            validate_relation_weights(self.weights_end, True, key="weights_end")
         self.hybrid = float(config.get("hybrid_sigreg", 0.0))
         self.sigreg = BCS(config["sig_slices"]) if self.kind == "sigreg" or self.hybrid else None
 
+    def weights_at(self, update):
+        if self.weights_end is None or update <= self.mining["start"]:
+            return self.weights
+        elapsed = update - self.mining["start"]
+        if elapsed >= self.mining["ramp"]:
+            return self.weights_end
+        fraction = elapsed / self.mining["ramp"]
+        return [start + fraction * (end - start)
+                for start, end in zip(self.weights, self.weights_end, strict=True)]
+
     def __call__(self, model, z, h_idx, update):
-        a, b, c, y, yp = z.float().chunk(5)
+        block_count, remainder = divmod(len(z), len(h_idx))
+        allowed = (5, 6) if self.mining is not None else (self.block_count,)
+        if remainder or block_count not in allowed:
+            counts = " or ".join(map(str, allowed))
+            raise ValueError(f"Expected {counts} clip blocks with {len(h_idx)} rows each")
+        a, b, c, y, yp, *replicas = z.float().chunk(block_count)
+        replica = replicas[0] if replicas else None
         # Use V1's horizon embedding and residual MLP with one lookup per example.
         contexts = torch.stack((a, c))
         horizon_vectors = model.predictor.horizons(h_idx).expand(2, -1, -1)
@@ -88,10 +130,9 @@ class Objective:
             self.sigreg.step = 2 * update
             regularizer = self.config["sig_weight"] * self.sigreg(a, y)
         elif self.kind != "none":
-            weights = self.config.get("weights", WEIGHTS.get(self.kind, FULL_WEIGHTS))
             regularizer, metrics = relational_geometry(
-                a, b, c, y, yp, h_idx, model.readers, weights,
-                no_control=self.kind == "no-control",
+                a, b, c, y, yp, h_idx, model.readers, self.weights_at(update),
+                no_control=self.kind == "no-control", replica=replica,
             )
 
         with torch.no_grad():

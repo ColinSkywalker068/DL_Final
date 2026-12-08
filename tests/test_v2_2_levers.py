@@ -15,8 +15,12 @@ from physics_jepa.v2_1.objective import Model, Objective
 class LeverConfigTests(unittest.TestCase):
     def test_legacy_configs_omit_both_keys(self):
         for variant in CONFIG_DIR.glob("*.yaml"):
+            if variant.stem == "full-d4-replica":
+                continue
             with self.subTest(variant=variant.stem):
                 cfg = read_config(variant.stem)
+                if "replica_mining" in cfg.get("sampling", {}):
+                    continue
                 self.assertNotIn("weights", cfg["criterion"])
                 self.assertNotIn("min_start", cfg.get("sampling", {}))
 

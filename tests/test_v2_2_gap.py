@@ -15,7 +15,7 @@ MAX_START = TRAJECTORY_FRAMES - max(HORIZONS) - FRAMES
 class GapConfigTests(unittest.TestCase):
     def test_legacy_variants_keep_their_resolved_config(self):
         for path in CONFIG_DIR.glob("*.yaml"):
-            if path.stem in ("full-gap40", "full-d4-gap40"):
+            if path.stem in ("full-gap40", "full-d4-gap40", "full-d4-replica"):
                 continue
             with self.subTest(variant=path.stem):
                 expected = OmegaConf.to_container(OmegaConf.merge(

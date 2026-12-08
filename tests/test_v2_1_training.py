@@ -146,8 +146,10 @@ class TrainingLoopTests(unittest.TestCase):
     def test_variants_and_default_schedule(self):
         for path in CONFIG_DIR.glob("*.yaml"):
             with self.subTest(variant=path.stem):
-                config = read_config(path.stem)
-                kind = path.stem.removesuffix("-gap40").removesuffix("-d4").removesuffix("-sigreg")
+                overrides = ["sampling.replica_partners=/test/partners.json"] if path.stem.endswith("-replica") else []
+                config = read_config(path.stem, overrides)
+                stem = path.stem.split("-v3", 1)[0].removesuffix("-replica").removesuffix("-gap40")
+                kind = stem.removesuffix("-d4").removesuffix("-sigreg")
                 self.assertEqual(config["criterion"]["kind"], "full" if path.stem in ("default", "smoke")
                                  else "none" if path.stem == "jepa-only" else kind)
                 if path.stem != "smoke":

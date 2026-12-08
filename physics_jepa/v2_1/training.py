@@ -165,7 +165,9 @@ class Trainer:
         self.bf16 = train["bf16"] and device.type == "cuda" and torch.cuda.is_bf16_supported()
         self.verify_replay = verify_replay
         self.model = Model(encoder, config["model"]["latent_dim"], config["criterion"]["kind"]).to(device)
-        self.objective = Objective(config["criterion"])
+        sampling = config.get("sampling", {})
+        self.objective = Objective(config["criterion"], replicas="replica_partners" in sampling,
+                                   mining=sampling.get("replica_mining"))
         self.optimizer, self.scheduler = make_optimizer(self.model, train)
         decay, exempt = self.optimizer.param_groups
         reader_ids = {id(p) for p in self.model.readers.parameters()}

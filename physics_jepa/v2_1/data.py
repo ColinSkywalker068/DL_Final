@@ -14,13 +14,14 @@ from physics_jepa.v1.model import HORIZONS
 
 PACK_VERSION = 1
 TRAJECTORY_FRAMES = 81
-MAX_START = TRAJECTORY_FRAMES - max(HORIZONS) - FRAMES
+MAX_CLIP_START = TRAJECTORY_FRAMES - FRAMES
+MAX_START = MAX_CLIP_START - max(HORIZONS)
 SPLITS = ("train", "valid")
 
 
 @dataclass(frozen=True)
 class Plan:
-    clips: np.ndarray  # [5G, 4], columns trajectory, start, dx, dy
+    clips: np.ndarray  # [5G, 4] or [6G, 4], columns trajectory, start, dx, dy
     h_idx: np.ndarray  # [G], index into HORIZONS
 
 
@@ -41,20 +42,29 @@ def validate_start_sampling(min_traj_gap, min_start):
         raise ValueError(f"sampling.min_start + sampling.min_traj_gap must be at most {MAX_START}")
 
 
+def validate_replica_jitter(jitter):
+    if type(jitter) is not int or not 0 <= jitter <= np.iinfo(np.int64).max:
+        raise ValueError("sampling.replica_jitter must be a nonnegative int64 integer")
+
+
 class TrajectorySampler:
-    def __init__(self, trajectories, batch_size, seed, resolution=RESOLUTION, *, min_traj_gap=0, min_start=0):
+    def __init__(self, trajectories, batch_size, seed, resolution=RESOLUTION, *, min_traj_gap=0, min_start=0,
+                 replica_partners=None, replica_jitter=0):
         if not 2 <= batch_size <= trajectories:
             raise ValueError(f"Need 2–{trajectories} distinct trajectories per update, got {batch_size}")
         validate_start_sampling(min_traj_gap, min_start)
+        validate_replica_jitter(replica_jitter)
         self.trajectories, self.batch_size, self.seed = trajectories, batch_size, seed
         self.resolution = resolution
+        self.replica_partners = replica_partners  # Validated train pack indices, in pack order.
+        self.replica_jitter = replica_jitter
         self._start_pairs = None
         if min_traj_gap or min_start:
             starts = np.arange(min_start, MAX_START + 1)
             allowed = np.abs(starts[:, None] - starts[None, :]) >= min_traj_gap
             self._start_pairs = min_start + np.argwhere(allowed)
 
-    def plan(self, update):
+    def _legacy_plan(self, update):
         rng = np.random.default_rng(np.random.SeedSequence([self.seed, update]))
         G = self.batch_size
         trajectory = rng.choice(self.trajectories, G, replace=False)
@@ -69,7 +79,23 @@ class TrajectorySampler:
             # Draw after the legacy starts and shifts to preserve all other plan columns.
             t, s = self._start_pairs[rng.choice(len(self._start_pairs), size=G)].T
         clips = np.column_stack((np.tile(trajectory, 5), np.concatenate((t, t, s, t + h, s + h)), shifts))
-        return Plan(clips, h_idx)
+        return Plan(clips, h_idx), rng
+
+    def _replica_rows(self, anchors, rng):
+        partners = [rng.choice(self.replica_partners[index]) for index in anchors[:, 0]]
+        starts = anchors[:, 1]
+        if self.replica_jitter:
+            offsets = rng.integers(-self.replica_jitter, self.replica_jitter, size=len(anchors), endpoint=True)
+            starts = starts + np.clip(offsets, -starts, MAX_CLIP_START - starts)
+        shifts = rng.integers(0, self.resolution, size=(len(anchors), 2))
+        return np.column_stack((partners, starts, shifts))
+
+    def plan(self, update):
+        plan, rng = self._legacy_plan(update)
+        if self.replica_partners is not None:
+            replicas = self._replica_rows(plan.clips[:self.batch_size], rng)
+            return Plan(np.concatenate((plan.clips, replicas)), plan.h_idx)
+        return plan
 
 
 class Pack:

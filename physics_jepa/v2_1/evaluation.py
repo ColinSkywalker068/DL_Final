@@ -39,26 +39,40 @@ def validation_report(features, labels):
 
 
 @torch.no_grad()
-def validate_packed(encoder, pack, datasets, *, latent_dim, batch_size, bf16, rank, world_size, stopped):
+def encode_packed_windows(encoder, packed, *, latent_dim, batch_size, bf16, rank, world_size, stopped):
+    """Return unaugmented window embeddings in pack order on rank 0."""
+    encoder.eval()
+    count = len(packed.ids)
+    rows = packed.windows[rank_slice(count, rank, world_size)]
+    # All ranks reach the signal checks even when the last shard is shorter.
+    rounds = (count + world_size - 1) // world_size
+    batches = []
+    for start in range(0, rounds, batch_size):
+        if start % (batch_size * 16) == 0 and stopped():
+            raise InterruptedError("Signal during packed encoding")
+        chunk = rows[start:start + batch_size]
+        if len(chunk):
+            batches.append(encode(encoder, packed.clips(chunk, shifted=False), bf16))
+    local = torch.cat(batches) if batches else packed.frames.new_empty((0, latent_dim), dtype=torch.float32)
+    gathered = gather_rows(local, count, world_size)
+    return gathered.cpu() if rank == 0 else None
+
+
+@torch.no_grad()
+def validate_packed(encoder, pack, datasets, *, latent_dim, batch_size, bf16, rank, world_size, stopped,
+                    on_train_features=None):
     encoder.eval()
     features, labels = {}, {}
     for split, packed in datasets.items():
-        part = rank_slice(len(packed.ids), rank, world_size)
-        rows = packed.windows[part]
-        # All ranks reach the signal checks even when the last shard is shorter.
-        rounds = (len(packed.ids) + world_size - 1) // world_size
-        batches = []
-        for start in range(0, rounds, batch_size):
-            if start % (batch_size * 16) == 0 and stopped():
-                raise InterruptedError("Signal during packed validation")
-            chunk = rows[start:start + batch_size]
-            if len(chunk):
-                batches.append(encode(encoder, packed.clips(chunk, shifted=False), bf16))
-        local = torch.cat(batches) if batches else packed.frames.new_empty((0, latent_dim), dtype=torch.float32)
-        gathered = gather_rows(local, len(packed.ids), world_size)
+        embeddings = encode_packed_windows(
+            encoder, packed, latent_dim=latent_dim, batch_size=batch_size, bf16=bf16,
+            rank=rank, world_size=world_size, stopped=stopped,
+        )
         if rank == 0:
             key = "val" if split == "valid" else split
-            features[key] = gathered.cpu()
+            features[key] = embeddings
+            if split == "train" and on_train_features is not None:
+                on_train_features(embeddings)
             labels[key] = pack.labels(split)
     if rank == 0:
         return validation_report(features, labels)

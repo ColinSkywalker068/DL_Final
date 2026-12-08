@@ -24,7 +24,8 @@ from . import pack as packing
 from .config import read_config
 from .d4 import D4Clips, D4Sampler
 from .data import Pack, PackedSplit, TrajectorySampler
-from .evaluation import evaluate_saved, validate_packed, validate_panel
+from .evaluation import encode_packed_windows, evaluate_saved, validate_packed, validate_panel
+from .replicas import broadcast_partners, load_replica_partners, mine_partners, train_trajectory_ids
 from .training import Trainer, profile_microbatch
 
 
@@ -57,9 +58,12 @@ def record(output, wandb_run, kind, update, metrics, *, panel_metrics=None):
     wandb_run.log({"update": update, **dict(flatten(metrics, kind)),
                    **{key: value for key, value in panel_metrics.items() if value is not None}})
     if kind == "train":
-        print(json.dumps({key: row[key] for key in (
+        summary = {key: row[key] for key in (
             "update", "total", "jepa", "geometry", "lr", "seconds", "clips_per_second", "train_gpu_hours",
-        )}), flush=True)
+        )}
+        if "clip_blocks" in row:
+            summary["clip_blocks"] = row["clip_blocks"]
+        print(json.dumps(summary), flush=True)
     else:
         print(line, flush=True)
 
@@ -98,6 +102,7 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
     settings = cfg["train"]
     d4_enabled = cfg.get("augmentation", {}).get("group") == "d4"
     sampling = cfg.get("sampling", {})
+    mining = sampling.get("replica_mining")
     min_traj_gap = sampling.get("min_traj_gap", 0)
     min_start = sampling.get("min_start", 0)
     if args.stop_after is not None and not 1 <= args.stop_after <= settings["updates"]:
@@ -107,6 +112,9 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
     pack = Pack(args.pack)
     if not {"train", "valid"} <= pack.meta["splits"].keys():
         raise ValueError("Training requires both train and valid in the pack")
+    replica_partners, replica_hash = None, None
+    if "replica_partners" in sampling:
+        replica_partners, replica_hash = load_replica_partners(sampling["replica_partners"], pack)
     trainer = Trainer(cfg, encoder if encoder is not None else Encoder(**cfg["model"]), device,
                       verify_replay=args.verify_replay)
     params = sum(p.numel() for p in trainer.model.parameters())
@@ -117,9 +125,15 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
     if latest.is_file():
         saved = trainer.load(latest, manifest=pack.identity)
         update, state = saved["update"], saved["run_state"]
+        if replica_hash != state.get("replica_partners_sha256"):
+            raise ValueError("Replica partner table must match to resume")
         del saved
+    if replica_hash is not None:
+        state["replica_partners_sha256"] = replica_hash
     if state["stop_reason"] in ("completed", "gpu_hour_budget"):
         return 0
+    if mining is not None:
+        replica_partners = state.get("replica_table") if update >= mining["start"] else None
 
     gpu = torch.cuda.get_device_properties(device) if device.type == "cuda" else None
     signature = [world_size, gpu.name if gpu else "cpu", gpu.total_memory if gpu else None,
@@ -143,8 +157,17 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
         if rank == 0:
             record(args.output, run, kind, update, {**metrics, **accounting(state)}, panel_metrics=panel_metrics)
 
-    def validate():
+    encoding = dict(latent_dim=cfg["model"]["latent_dim"], batch_size=settings["eval_batch"], bf16=trainer.bf16,
+                    rank=rank, world_size=world_size, stopped=stopped)
+
+    def validate(reuse_train_features):
         nonlocal last_tick
+        train_features = None
+
+        def keep_train_features(embeddings):
+            nonlocal train_features
+            train_features = embeddings
+
         tick()
         checkpoint()
         tick()
@@ -152,9 +175,8 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
         panel_metrics = None
         try:
             result = validate_packed(
-                trainer.model.encoder, pack, datasets, latent_dim=cfg["model"]["latent_dim"],
-                batch_size=settings["eval_batch"], bf16=trainer.bf16, rank=rank, world_size=world_size,
-                stopped=stopped,
+                trainer.model.encoder, pack, datasets, **encoding,
+                on_train_features=keep_train_features if reuse_train_features else None,
             )
             if rank == 0:
                 if settings.get("panel", True):
@@ -181,6 +203,42 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
             last_tick = perf_counter()
         report("validation", result, panel_metrics=panel_metrics)
         checkpoint()
+        return train_features
+
+    def refresh_replicas(train_features, reused_validation):
+        train_data = datasets["train"]
+        if not reused_validation:
+            train_features = encode_packed_windows(trainer.model.encoder, train_data, **encoding)
+        partners = None
+        if rank == 0:
+            trajectory_ids, starts = train_data.windows[:, :2].T
+            partners = mine_partners(
+                trajectory_ids, starts, train_features, seed=cfg["seed"] + update,
+                **{key: mining[key] for key in ("k", "min_start", "metric", "mutual", "control")},
+            )
+        partners = broadcast_partners(partners, world_size)
+        if rank == 0:
+            ids = train_trajectory_ids(pack)
+            table = {source: [ids[j] for j in neighbors] for source, neighbors in zip(ids, partners, strict=True)}
+            directory = args.output / "replicas"
+            directory.mkdir(exist_ok=True)
+            save_report(directory / f"partners_u{update}.json", {
+                "meta": {"pack_identity": pack.identity, "update": update}, "partners": table,
+            })
+            old = state.get("replica_table")
+            overlap = None if old is None else sum(
+                len(set(before).intersection(after)) / len(after)
+                for before, after in zip(old, partners, strict=True)
+            ) / len(partners)
+            tick()
+            report("replica_refresh", {
+                "trajectories": len(partners), "pairs": sum(map(len, partners)), "mean_partner_overlap": overlap,
+                "weights": dict(zip(("w_V", "w_P", "w_F", "w_X"), trainer.objective.weights_at(update), strict=True)),
+                "source": "validation_train" if reused_validation else "train",
+                "broadcast": world_size > 1, "world_size": world_size,
+            })
+        state.update(replica_table=partners, replica_table_update=update)
+        checkpoint()
 
     def terminal_reason():
         if update >= settings["updates"]:
@@ -200,6 +258,7 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
         sampler = sampler_type(
             len(packed.frames), settings["batch_size"], cfg["seed"], packed.frames.shape[-1],
             min_traj_gap=min_traj_gap, min_start=min_start,
+            replica_partners=replica_partners, replica_jitter=sampling.get("replica_jitter", 0),
         )
         if rank == 0:
             run = initialize_wandb(args.output, cfg, state, trainer.bf16, world_size)
@@ -208,6 +267,7 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
                 "config": cfg, "pack": str(args.pack), "pack_identity": pack.identity,
                 "parameters": params, "world_size": world_size, "gpu": gpu.name if gpu else None,
                 "bf16": trainer.bf16, "verify_replay": trainer.verify_replay or trainer.attention == "efficient",
+                **({"replica_partners_sha256": replica_hash} if replica_hash is not None else {}),
             })
         if world_size > 1:
             dist.barrier()
@@ -239,32 +299,48 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
                 raise InterruptedError("Signal between updates")
             reason = terminal_reason()
             due = (update > 0 and update % settings["validation_every"] == 0) or reason is not None
-            last_validation = state["best"]["last_validation"]
-            if due and last_validation != update:
-                validate()
+            refresh = (mining is not None and update > 0 and update % mining["every"] == 0
+                       and state.get("replica_table_update") != update)
+            ran_validation = due and state["best"]["last_validation"] != update
+            train_features = None
+            if ran_validation:
+                train_features = validate(reuse_train_features=refresh)
                 if stopped():
                     raise InterruptedError("Signal after packed validation")
+            if refresh:
+                refresh_replicas(train_features, reused_validation=ran_validation)
+                del train_features
+                if stopped():
+                    raise InterruptedError("Signal after replica refresh")
             if reason or update >= stop_at:
                 state["stop_reason"] = reason or "stop_after"
                 tick()
                 report("stop", {"reason": state["stop_reason"]})
                 checkpoint()
                 return 0
+            if mining is not None and update >= mining["start"]:
+                sampler.replica_partners = state.get("replica_table")
             plan = sampler.plan(update)
             metrics = trainer.step(packed, plan, update, microbatch, rank=rank, world_size=world_size)
             if rank == 0:
                 if d4_enabled:
                     metrics["d4_counts"] = plan.group_counts()
                 if min_traj_gap or min_start:
-                    t, _, s, _, _ = plan.clips[:, 1].reshape(5, -1)
+                    starts = plan.clips[:, 1].reshape(-1, len(plan.h_idx))
+                    t, s = starts[0], starts[2]
                     if min_traj_gap:
                         metrics["mean_traj_gap"] = float(abs(t - s).mean())
                     if min_start:
                         metrics["mean_start"] = float((t + s).mean() / 2)
             update += 1
             tick()
+            encoded_clips_total = update * len(plan.clips)
+            if mining is not None:
+                encoded_clips_total = state.get("encoded_clips_total", 0) + len(plan.clips)
+                state["encoded_clips_total"] = encoded_clips_total
+                metrics["clip_blocks"] = len(plan.clips) // len(plan.h_idx)
             report("train", {**metrics, "microbatch": microbatch, "world_size": world_size,
-                             "encoded_clips_total": update * 5 * settings["batch_size"]})
+                             "encoded_clips_total": encoded_clips_total})
             if update % settings["checkpoint_every"] == 0:
                 checkpoint()
             tick()

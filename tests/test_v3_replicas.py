@@ -1,0 +1,423 @@
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+import torch
+
+from physics_jepa.v2_1.config import read_config
+from physics_jepa.v2_1.d4 import D4Sampler
+from physics_jepa.v2_1.data import FRAMES, HORIZONS, MAX_START, TRAJECTORY_FRAMES, Pack, TrajectorySampler
+from physics_jepa.v2_1.objective import Model, Objective
+from physics_jepa.v2_1.run import train
+from test_v2_1_training import DEVICE, TinyEncoder, write_pack
+
+
+def table_for(pack):
+    from physics_jepa.v2_1.replicas import trajectory_id
+
+    ids = [trajectory_id(file, obj) for file, obj in pack.meta["splits"]["train"]["trajectories"]]
+    return {"meta": {"pack_identity": pack.identity}, "partners": {ids[0]: [ids[1]], ids[1]: [ids[0]]}}
+
+
+class ReplicaConfigTests(unittest.TestCase):
+    def test_opt_in_resolution(self):
+        legacy = read_config("full-d4")
+        self.assertNotIn("sampling", legacy)
+        self.assertNotIn("weights", legacy["criterion"])
+        cfg = read_config("full-d4", ["sampling.replica_partners=/test/partners.json"])
+        self.assertEqual(cfg, {**legacy, "sampling": {"replica_partners": "/test/partners.json"}})
+        cfg = read_config("full-d4-replica", ["sampling.replica_partners=/test/partners.json",
+                                               "sampling.replica_jitter=3"])
+        self.assertEqual(cfg["sampling"], {"replica_partners": "/test/partners.json", "replica_jitter": 3})
+        self.assertEqual(cfg["criterion"]["weights"], [1 / 3, 0, 1 / 3, 1 / 3])
+
+    def test_config_rejects_invalid_weights_and_sampling(self):
+        enabled = ["sampling.replica_partners=/test/partners.json"]
+        for overrides in (
+            enabled + ["criterion.weights=[1, 1, 1]"],
+            enabled + ["criterion.weights=[1, 1, 1, .inf]"],
+            ["criterion.weights=[1, 1, 1, 1]"],
+        ):
+            with self.subTest(overrides=overrides), self.assertRaisesRegex(ValueError, r"criterion\.weights"):
+                read_config("default", overrides)
+        for overrides in (
+            ["sampling.replica_partners=null"],
+            ["sampling.replica_partners=123"],
+            ["sampling.replica_jitter=1"],
+            enabled + ["sampling.replica_jitter=-1"],
+            enabled + ["sampling.replica_jitter=1.5"],
+        ):
+            with self.subTest(overrides=overrides), self.assertRaisesRegex(ValueError, r"sampling\.replica"):
+                read_config("default", overrides)
+        with self.assertRaisesRegex(ValueError, "relational criteria"):
+            read_config("sigreg", enabled)
+        with self.assertRaisesRegex(ValueError, "sampling.replica_partners"):
+            read_config("full-d4-replica")
+
+
+class ReplicaSamplingTests(unittest.TestCase):
+    def test_matched_starts_table_draws_and_legacy_prefix_with_d4(self):
+        n, batch, seed = 9, 4, 42
+        partners = [((i + 1) % n, (i + 2) % n) for i in range(n)]
+        outside_batch, selected = False, set()
+        for sampler_type in (TrajectorySampler, D4Sampler):
+            settings = {"min_start": 10, "min_traj_gap": 25}
+            legacy = sampler_type(n, batch, seed, **settings)
+            replicas = sampler_type(n, batch, seed, replica_partners=partners, **settings)
+            for update in range(12):
+                base, plan = legacy.plan(update), replicas.plan(update)
+                self.assertEqual(plan.clips.shape, (6 * batch, base.clips.shape[1]))
+                self.assertEqual(plan.clips[:5 * batch].tobytes(), base.clips.tobytes())
+                self.assertEqual(plan.h_idx.tobytes(), base.h_idx.tobytes())
+                self.assertEqual(plan.clips.tobytes(), replicas.plan(update).clips.tobytes())
+                anchor, replica = plan.clips[:batch], plan.clips[-batch:]
+                np.testing.assert_array_equal(anchor[:, 1], replica[:, 1])
+                for i, j in zip(anchor[:, 0], replica[:, 0], strict=True):
+                    self.assertNotEqual(i, j)
+                    self.assertIn(j, partners[i])
+                    outside_batch |= j not in anchor[:, 0]
+                    selected.add(partners[i].index(j))
+                if sampler_type is D4Sampler:
+                    self.assertEqual(sum(plan.group_counts().values()), 6 * batch)
+                    self.assertTrue(np.all((0 <= replica[:, 4]) & (replica[:, 4] < 8)))
+        self.assertTrue(outside_batch)
+        self.assertEqual(selected, {0, 1})
+
+    def test_jitter_clips_to_valid_clip_bounds(self):
+        partners = [(1,), (0,)]
+        for jitter in (4, TRAJECTORY_FRAMES):
+            sampler = TrajectorySampler(2, 2, 42, replica_partners=partners, replica_jitter=jitter)
+            anchors, replicas = zip(*[(plan.clips[:2, 1], plan.clips[-2:, 1])
+                                      for plan in (sampler.plan(i) for i in range(64))])
+            a, r = np.concatenate(anchors), np.concatenate(replicas)
+            self.assertTrue(np.all(np.abs(a - r) <= jitter))
+            self.assertTrue(np.any(a != r))
+            self.assertGreaterEqual(r.min(), 0)
+            self.assertLessEqual(r.max(), TRAJECTORY_FRAMES - FRAMES)
+            if jitter == TRAJECTORY_FRAMES:
+                self.assertEqual(r.min(), 0)
+                self.assertEqual(r.max(), TRAJECTORY_FRAMES - FRAMES)
+            self.assertLessEqual(a.max(), MAX_START)
+
+    def test_table_requires_full_train_coverage_and_valid_nonself_edges(self):
+        from physics_jepa.v2_1.replicas import load_replica_partners
+
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            write_pack(root / "pack")
+            pack = Pack(root / "pack")
+            table = table_for(pack)
+            a, b = table["partners"]
+            path = root / "partners.json"
+            for reason, partners in (
+                ("missing", {a: [b]}),
+                ("unknown", {**table["partners"], "alien": [a]}),
+                ("unknown", {a: ["alien"], b: [a]}),
+                ("self", {a: [a], b: [a]}),
+                ("non-empty", {a: [], b: [a]}),
+                ("distinct", {a: [b, b], b: [a]}),
+            ):
+                with self.subTest(reason=reason, partners=partners):
+                    path.write_text(json.dumps({**table, "partners": partners}))
+                    with self.assertRaisesRegex(ValueError, reason):
+                        load_replica_partners(path, pack)
+            path.write_text(json.dumps({**table, "meta": {"pack_identity": "wrong"}}))
+            with self.assertRaisesRegex(ValueError, "pack identity"):
+                load_replica_partners(path, pack)
+            path.write_text(json.dumps(table))
+            indices, checksum = load_replica_partners(path, pack)
+            self.assertEqual(indices, ((1,), (0,)))
+            self.assertEqual(len(checksum), 64)
+
+
+class ReplicaObjectiveTests(unittest.TestCase):
+    def test_geometry_and_default_weights_with_unchanged_jepa(self):
+        torch.manual_seed(8)
+        batch, d = 6, 4
+        z = torch.randn(6 * batch, d, requires_grad=True)
+        horizons = torch.arange(batch) % len(HORIZONS)
+        cfg = read_config("default")["criterion"]
+        model = Model(torch.nn.Identity(), d, "full")
+        original = Objective(cfg)(model, z[:5 * batch], horizons, 0)
+        default = Objective(cfg, replicas=True)(model, z, horizons, 0)
+        actual = Objective({**cfg, "weights": [1 / 3, 0, 1 / 3, 1 / 3]}, replicas=True)(
+            model, z, horizons, 0,
+        )
+        a, _, _, _, _, r = z.split(batch)
+        trace = ((a - a.mean(0)) * (r - r.mean(0))).sum() / (batch - 1)
+        cost = z.T.cov().square().sum() / d
+        torch.testing.assert_close(default["replica"], trace)
+        torch.testing.assert_close(default["cost"], cost)
+        torch.testing.assert_close(default["geometry"], cost - (original["view"] + original["traj"]
+                                    + original["fut"] + trace) / (2 * d))
+        torch.testing.assert_close(actual["geometry"], cost - 2 * (original["view"] + original["fut"]
+                                    + trace) / (3 * d))
+        for key in ("jepa", "view", "traj", "fut"):
+            torch.testing.assert_close(actual[key], original[key], atol=0, rtol=0)
+        actual["total"].backward()
+        self.assertTrue(torch.isfinite(z.grad).all())
+        self.assertGreater(torch.count_nonzero(z.grad[-batch:]).item(), 0)
+        self.assertNotIn("replica", original)
+        with self.assertRaisesRegex(ValueError, "5 clip blocks"):
+            Objective(cfg)(model, z, horizons, 0)
+        with self.assertRaisesRegex(ValueError, "6 clip blocks"):
+            Objective(cfg, replicas=True)(model, z[:5 * batch], horizons, 0)
+
+    def test_d4_training_microbatches_and_resume_with_table_validation(self):
+        torch.set_num_threads(1)
+        with TemporaryDirectory() as temp, patch.dict("os.environ", {"WANDB_MODE": "disabled"}), \
+                patch("physics_jepa.v2_1.run.signal.signal"):
+            root = Path(temp)
+            write_pack(root / "pack")
+            table = table_for(Pack(root / "pack"))
+            path, output = root / "partners.json", root / "output"
+            path.write_text(json.dumps(table))
+            output.mkdir()
+            cfg = read_config("smoke", [
+                "model.latent_dim=4", "train.batch_size=2", "train.updates=2", "train.panel=false", "train.validation_every=2",
+                "train.microbatch=5", "augmentation.group=d4", "sampling.min_start=10",
+                "sampling.min_traj_gap=25", f"sampling.replica_partners={path}",
+            ])
+            args = SimpleNamespace(pack=root / "pack", output=output, stop_after=1, verify_replay=True,
+                                   profile_attention=False)
+            self.assertEqual(train(args, cfg, DEVICE, 0, 1, encoder=TinyEncoder()), 0)
+            args.stop_after = None
+            path.write_text(json.dumps(table) + "\n")
+            with self.assertRaisesRegex(ValueError, "Replica partner table.*resume"):
+                train(args, cfg, DEVICE, 0, 1, encoder=TinyEncoder())
+            path.write_text(json.dumps(table))
+            self.assertEqual(train(args, cfg, DEVICE, 0, 1, encoder=TinyEncoder()), 0)
+            rows = [json.loads(line) for line in (output / "training.jsonl").read_text().splitlines()]
+            updates = [row for row in rows if row["event"] == "train"]
+            self.assertEqual([row["encoded_clips_total"] for row in updates], [12, 24])
+            for row in updates:
+                self.assertTrue(np.isfinite(row["replica"]))
+                self.assertEqual(sum(row["d4_counts"].values()), 12)
+                self.assertGreaterEqual(row["mean_traj_gap"], 25)
+            validation, = [row for row in rows if row["event"] == "validation"]
+            self.assertEqual(validation["windows"], {"train": 148, "val": 148})
+
+
+class ReplicaMiningTests(unittest.TestCase):
+    def test_cli_writes_train_only_label_independent_tables(self):
+        from physics_jepa.v2_1.replicas import trajectory_id
+
+        script = Path(__file__).resolve().parents[1] / "scripts/active_matter/mine_replicas.py"
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "eval").mkdir()
+            (root / "run.json").write_text(json.dumps({"pack_identity": "fixture"}))
+            files = ["shard:label-parameter-A"] * 2 + ["shard:label-parameter-B"] * 2
+            samples = [f"{file}:{i}:{t}" for i, file in enumerate(files) for t in (0, 20, 21)]
+            features = np.array([[-10, -9], [1, 2], [1, 2], [-10, -9], [2, 2], [2, 2],
+                                 [10, 9], [-1, -2], [-1, -2], [10, 9], [-2, -2], [-2, -2]])
+            labels = np.repeat([[1, 4], [1, 4], [2, 6], [2, 6]], 3, axis=0)
+            archive = root / "eval/development.npz"
+            ids = [trajectory_id(file, i) for i, file in enumerate(files)]
+            expected = {ids[i]: [ids[i ^ 1]] for i in range(4)}
+            mined, control = root / "mined.json", root / "control.json"
+
+            def run(output, *flags):
+                result = subprocess.run([sys.executable, str(script), str(root), "--out", str(output),
+                                         "--k", "1", *flags], text=True, capture_output=True, check=True)
+                return json.loads(output.read_text()), result.stdout
+
+            np.savez(archive, X_train=features, y_train=labels, ids_train=samples,
+                     X_val=np.array([None], dtype=object))
+            table, stdout = run(mined)
+            self.assertEqual(table["partners"], expected)
+            self.assertEqual(table["meta"]["pack_identity"], "fixture")
+            self.assertIn("same_group_rate=1.000000", stdout)
+            self.assertNotIn("label-parameter", mined.read_text())
+            self.assertNotIn("same_group_rate", mined.read_text())
+            random, _ = run(control, "--shuffle-control", "--seed", "3")
+            self.assertEqual(random["partners"], run(control, "--shuffle-control", "--seed", "3")[0]["partners"])
+            self.assertEqual(set(random["partners"]), set(expected))
+            for key, (other,) in random["partners"].items():
+                self.assertIn(other, expected)
+                self.assertNotEqual(key, other)
+            np.savez(archive, X_train=features, y_train=labels[::-1], ids_train=samples)
+            self.assertEqual(run(mined)[0]["partners"], expected)
+
+
+class OnlineReplicaTests(unittest.TestCase):
+    def test_config_and_weight_schedule(self):
+        defaults = {"every": 250, "k": 3, "min_start": 20, "metric": "cosine",
+                    "mutual": False, "start": 500, "ramp": 500, "control": False}
+        for variant, end, control in (
+            ("replace", [1 / 3, 0, 1 / 3, 1 / 3], False),
+            ("add", [1 / 4] * 4, False),
+            ("control", [1 / 3, 0, 1 / 3, 1 / 3], True),
+        ):
+            cfg = read_config(f"full-d4-v3{variant}")
+            self.assertEqual(cfg["augmentation"]["group"], "d4")
+            self.assertEqual(cfg["sampling"]["replica_mining"], {**defaults, "control": control})
+            initial = [1 / 3, 1 / 3, 1 / 3, 0]
+            self.assertEqual(cfg["criterion"]["weights"], initial)
+            self.assertEqual(cfg["criterion"]["weights_end"], end)
+            objective = Objective(cfg["criterion"], mining=defaults)
+            for update, expected in ((0, initial), (500, initial), (750, np.mean([initial, end], axis=0)),
+                                     (1000, end), (2000, end)):
+                np.testing.assert_allclose(objective.weights_at(update), expected, rtol=0, atol=1e-15)
+
+        for override in (
+            "sampling.replica_mining.every=0", "sampling.replica_mining.k=-1",
+            "sampling.replica_mining.start=-1", "sampling.replica_mining.ramp=0",
+            "sampling.replica_mining.min_start=100", "sampling.replica_mining.metric=l1",
+            "sampling.replica_mining.mutual='yes'", "sampling.replica_mining.control=1",
+            "sampling.replica_partners=/test/partners.json", "criterion.weights=[1,1,1]",
+            "criterion.weights_end=[0,0,0,0]", "criterion.weights_end=[1,1,1,-1]",
+            "criterion.weights_end=[1,1,1]", "criterion.weights_end=[1,1,.inf,0]",
+        ):
+            with self.subTest(override=override), self.assertRaises(ValueError):
+                read_config("full-d4-v3replace", [override])
+        with self.assertRaisesRegex(ValueError, "weights_end"):
+            read_config("full-d4", ["criterion.weights_end=[1,1,1,0]"])
+
+    def test_top_k_mutual_fallback_and_shuffled_degree(self):
+        from physics_jepa.v2_1.replicas import mine_partners
+
+        ids = np.repeat(np.arange(5), 2)
+        starts = np.tile([0, 20], 5)
+        embeddings = np.column_stack((np.ravel([[900, n] for n in (0, 1, 3, 9, 20)]), np.ones(10)))
+        settings = dict(k=2, min_start=20, metric="euclidean", mutual=False, control=False, seed=44)
+        self.assertEqual(mine_partners(ids, starts, embeddings, **settings),
+                         ((1, 2), (0, 2), (1, 0), (2, 1), (3, 2)))
+        mutual = {**settings, "mutual": True}
+        nearest = ((1, 2), (0, 2), (1, 0), (2,), (3,))
+        self.assertEqual(mine_partners(ids, starts, embeddings, **mutual), nearest)
+        shuffled = {**mutual, "control": True}
+        control = mine_partners(ids, starts, embeddings, **shuffled)
+        self.assertEqual(control, mine_partners(ids, starts, embeddings, **shuffled))
+        self.assertNotEqual(control, mine_partners(ids, starts, embeddings, **{**shuffled, "seed": 46}))
+        for i, neighbors in enumerate(control):
+            self.assertEqual(len(set(neighbors)), len(nearest[i]))
+            self.assertNotIn(i, neighbors)
+
+        directions = np.array([[-3, 0], [-2, 0], [0, 3], [0, 2], [1, -2], [1, -3]])
+        result = mine_partners(np.arange(6), np.full(6, 20), directions,
+                               **{**settings, "metric": "cosine", "k": 1})
+        self.assertEqual(result, ((1,), (0,), (3,), (2,), (5,), (4,)))
+
+    def test_broadcast_and_single_rank_fallback(self):
+        from physics_jepa.v2_1.replicas import broadcast_partners
+
+        partners = ((1,), (0,))
+
+        def receive(payload, src):
+            self.assertEqual(src, 0)
+            self.assertEqual(payload, [None])
+            payload[0] = partners
+
+        with patch("physics_jepa.v2_1.replicas.dist.broadcast_object_list", side_effect=receive) as broadcast:
+            self.assertEqual(broadcast_partners(partners, 1), partners)
+            broadcast.assert_not_called()
+            self.assertEqual(broadcast_partners(None, 2), partners)
+            broadcast.assert_called_once()
+
+    def test_online_smoke_and_exact_resume(self):
+        from physics_jepa.v2_1.replicas import mine_partners
+
+        torch.set_num_threads(1)
+        cfg = online_smoke_config()
+        with TemporaryDirectory() as temp, patch.dict("os.environ", {"WANDB_MODE": "disabled"}), \
+                patch("physics_jepa.v2_1.run.signal.signal"), patch("physics_jepa.v2_1.run.Encoder", TinyEncoder):
+            root = Path(temp)
+            pack = root / "pack"
+            write_pack(pack)
+            expected_windows = Pack(pack).meta["splits"]["train"]["ids"]
+            windows = np.array([(int(obj), int(start)) for _, obj, start in
+                                (window.rsplit(":", 2) for window in expected_windows)])
+            # The dedicated refreshes must work with no access to any probe label file.
+            args = SimpleNamespace(pack=pack, output=root / "continuous", stop_after=5,
+                                   verify_replay=True, profile_attention=False)
+            args.output.mkdir()
+            initial_plans = []
+            plan = D4Sampler.plan
+
+            def capture(plans):
+                def record_plan(sampler, update):
+                    result = plan(sampler, update)
+                    plans.append((update, result.clips.copy(), result.h_idx.copy()))
+                    return result
+                return record_plan
+
+            def check_inputs(trajectory_ids, starts, embeddings, **settings):
+                np.testing.assert_array_equal(trajectory_ids, windows[:, 0])
+                np.testing.assert_array_equal(starts, windows[:, 1])
+                self.assertEqual(tuple(embeddings.shape), (len(windows), 4))
+                self.assertFalse(embeddings.requires_grad)
+                return mine_partners(trajectory_ids, starts, embeddings, **settings)
+
+            with patch.object(Pack, "labels", side_effect=AssertionError("Mining read probe labels")), \
+                    patch("physics_jepa.v2_1.run.mine_partners", side_effect=check_inputs) as miner, \
+                    patch.object(D4Sampler, "plan", capture(initial_plans)):
+                self.assertEqual(train(args, cfg, DEVICE, 0, 1), 0)
+                self.assertEqual(miner.call_count, 2)
+            continuous = torch.load(args.output / "latest.pth", weights_only=False)
+            rows = [json.loads(line) for line in (args.output / "training.jsonl").read_text().splitlines()]
+            self.assertEqual([row["clips"] for row in rows if row["event"] == "train"], [10, 10, 12, 12, 12])
+            refreshes = [row for row in rows if row["event"] == "replica_refresh"]
+            self.assertEqual([row["update"] for row in refreshes], [2, 4])
+            self.assertEqual([row["mean_partner_overlap"] for row in refreshes], [None, 1.0])
+            for update in (2, 4):
+                snapshot = json.loads((args.output / "replicas" / f"partners_u{update}.json").read_text())
+                self.assertEqual(snapshot["partners"], table_for(Pack(pack))["partners"])
+            print([{"update": row["update"], "clips": row["clips"], "clip_blocks": row["clip_blocks"]}
+                   for row in rows if row["event"] == "train"], flush=True)
+
+            args.output, args.stop_after = root / "resume", 3
+            args.output.mkdir()
+            self.assertEqual(train(args, cfg, DEVICE, 0, 1), 0)
+            saved = torch.load(args.output / "latest.pth", weights_only=False)["run_state"]
+            self.assertEqual(saved["replica_table"], ((1,), (0,)))
+            self.assertEqual(saved["replica_table_update"], 2)
+            # The resume path must read the checkpoint rather than the JSON artifact.
+            (args.output / "replicas" / "partners_u2.json").rename(args.output / "archived-partners.json")
+            args.stop_after = 5
+            restored_plans = []
+            with patch.object(D4Sampler, "plan", capture(restored_plans)):
+                self.assertEqual(train(args, cfg, DEVICE, 0, 1), 0)
+            self.assertEqual(len(restored_plans), 2)
+            for (u, clips, horizons), (expected_u, expected_clips, expected_horizons) in zip(
+                    restored_plans, initial_plans[3:], strict=True):
+                self.assertEqual(u, expected_u)
+                np.testing.assert_array_equal(clips, expected_clips)
+                np.testing.assert_array_equal(horizons, expected_horizons)
+            resumed = torch.load(args.output / "latest.pth", weights_only=False)
+            for key in ("model", "optimizer", "scheduler"):
+                torch.testing.assert_close(resumed[key], continuous[key], atol=0, rtol=0)
+
+    def test_validation_encodings_are_reused(self):
+        from physics_jepa.v2_1.evaluation import encode_packed_windows
+
+        torch.set_num_threads(1)
+        cfg = online_smoke_config("train.validation_every=2")
+        with TemporaryDirectory() as temp, patch.dict("os.environ", {"WANDB_MODE": "disabled"}), \
+                patch("physics_jepa.v2_1.run.signal.signal"), \
+                patch("physics_jepa.v2_1.evaluation.encode_packed_windows", wraps=encode_packed_windows) as validation, \
+                patch("physics_jepa.v2_1.run.encode_packed_windows", side_effect=AssertionError("Duplicate pass")):
+            root = Path(temp)
+            write_pack(root / "pack")
+            output = root / "run"
+            output.mkdir()
+            args = SimpleNamespace(pack=root / "pack", output=output, stop_after=3,
+                                   verify_replay=True, profile_attention=False)
+            self.assertEqual(train(args, cfg, DEVICE, 0, 1, encoder=TinyEncoder()), 0)
+            self.assertEqual(validation.call_count, 2)  # Train and valid, each encoded once.
+            self.assertTrue((output / "replicas" / "partners_u2.json").is_file())
+
+
+def online_smoke_config(*overrides):
+    return read_config("full-d4-v3replace", [
+        "model.latent_dim=4", "train.batch_size=2", "train.updates=6", "train.microbatch=3",
+        "train.panel=false", "train.validation_every=6", "train.eval_batch=16",
+        "sampling.replica_mining.every=2", "sampling.replica_mining.start=2", "sampling.replica_mining.ramp=2",
+        *overrides,
+    ])

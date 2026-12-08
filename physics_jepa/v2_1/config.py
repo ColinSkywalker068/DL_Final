@@ -4,15 +4,44 @@ from pathlib import Path
 
 from omegaconf import OmegaConf
 
-from .data import validate_start_sampling
+from .data import FRAMES, TRAJECTORY_FRAMES, validate_replica_jitter, validate_start_sampling
 
 
 CONFIG_DIR = Path(__file__).resolve().parents[2] / "configs" / "v2_1"
 KINDS = ("full", "view-only", "view-traj", "no-control", "identity-readers", "none", "vicreg", "sigreg")
+MINING_DEFAULTS = dict(every=250, k=3, min_start=20, metric="cosine", mutual=False,
+                       start=500, ramp=500, control=False)
 
 
 def positive_int(value):
     return type(value) is int and value > 0
+
+
+def validate_relation_weights(weights, replicas, *, key="weights"):
+    count = 4 if replicas else 3
+    if (not isinstance(weights, list) or len(weights) != count
+            or not all(type(weight) in (int, float) and 0 <= weight < float("inf") for weight in weights)
+            or not any(weights)):
+        raise ValueError(f"criterion.{key} must have {count} nonnegative finite numbers with a positive sum")
+
+
+def validate_replica_mining(mining):
+    prefix = "sampling.replica_mining"
+    if not isinstance(mining, dict):
+        raise ValueError(f"{prefix} must be a mapping")
+    for key in ("every", "k", "ramp"):
+        if not positive_int(mining[key]):
+            raise ValueError(f"{prefix}.{key} must be a positive integer")
+    if type(mining["start"]) is not int or mining["start"] < 0:
+        raise ValueError(f"{prefix}.start must be a nonnegative integer")
+    latest = TRAJECTORY_FRAMES - 2 * FRAMES
+    if type(mining["min_start"]) is not int or not 0 <= mining["min_start"] <= latest:
+        raise ValueError(f"{prefix}.min_start must be an integer between 0 and {latest}")
+    if mining["metric"] not in ("cosine", "euclidean"):
+        raise ValueError(f"{prefix}.metric must be cosine or euclidean")
+    for key in ("mutual", "control"):
+        if type(mining[key]) is not bool:
+            raise ValueError(f"{prefix}.{key} must be a boolean")
 
 
 def read_config(variant, overrides=()):
@@ -26,10 +55,12 @@ def read_config(variant, overrides=()):
     # Opt-in V2.2 hybrid: SIGReg on (a, y) added on top of the relational criterion.
     if any("hybrid_sigreg" in (source.get("criterion") or {}) for source in (overlay, cli)):
         base.criterion["hybrid_sigreg"] = 0.0
-    if any("weights" in (source.get("criterion") or {}) for source in (overlay, cli)):
-        base.criterion["weights"] = None
+    for key in ("weights", "weights_end"):
+        if any(key in (source.get("criterion") or {}) for source in (overlay, cli)):
+            base.criterion[key] = None
     sampling_defaults = {
-        key: 0 for key in ("min_traj_gap", "min_start")
+        key: value for key, value in {"min_traj_gap": 0, "min_start": 0, "replica_jitter": 0,
+                                      "replica_partners": None, "replica_mining": MINING_DEFAULTS}.items()
         if any(OmegaConf.is_dict(sampling) and key in sampling
                for sampling in (overlay.get("sampling"), cli.get("sampling")))
     }
@@ -46,6 +77,19 @@ def read_config(variant, overrides=()):
     if not isinstance(sampling, dict):
         raise ValueError("sampling must be a mapping")
     validate_start_sampling(sampling.get("min_traj_gap", 0), sampling.get("min_start", 0))
+    file_mode = "replica_partners" in sampling
+    online = "replica_mining" in sampling
+    replicas = file_mode or online
+    if file_mode and (not isinstance(sampling["replica_partners"], str) or not sampling["replica_partners"].strip()):
+        raise ValueError("sampling.replica_partners must be a non-empty JSON path")
+    if online:
+        validate_replica_mining(sampling["replica_mining"])
+        if file_mode:
+            raise ValueError("sampling.replica_mining and sampling.replica_partners are mutually exclusive")
+    jitter = sampling.get("replica_jitter", 0)
+    validate_replica_jitter(jitter)
+    if (not replicas and jitter) or (variant == "full-d4-replica" and not file_mode):
+        raise ValueError("Set sampling.replica_partners to enable the replica variant or jitter")
     train = cfg["train"]
     criterion = cfg["criterion"]
     if criterion["kind"] not in KINDS or not 0 <= criterion["lam"] < float("inf"):
@@ -56,14 +100,16 @@ def read_config(variant, overrides=()):
     relational = criterion["kind"] not in ("none", "vicreg", "sigreg")
     if hybrid and not relational:
         raise ValueError("criterion.hybrid_sigreg applies only to relational criteria")
+    if replicas and not relational:
+        raise ValueError("Replica sampling applies only to relational criteria")
     if "weights" in criterion:
         if not relational:
             raise ValueError("criterion.weights applies only to relational criteria")
-        weights = criterion["weights"]
-        if (not isinstance(weights, list) or len(weights) != 3
-                or not all(type(weight) in (int, float) and 0 <= weight < float("inf") for weight in weights)
-                or not any(weights)):
-            raise ValueError("criterion.weights must have three nonnegative finite numbers with a positive sum")
+        validate_relation_weights(criterion["weights"], replicas)
+    if "weights_end" in criterion:
+        if not online or "weights" not in criterion:
+            raise ValueError("criterion.weights_end requires sampling.replica_mining and criterion.weights")
+        validate_relation_weights(criterion["weights_end"], True, key="weights_end")
     for key in ("updates", "batch_size", "checkpoint_every", "validation_every", "eval_batch"):
         if not positive_int(train[key]):
             raise ValueError(f"train.{key} must be a positive integer")
