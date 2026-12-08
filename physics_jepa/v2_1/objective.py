@@ -88,8 +88,9 @@ class Objective:
             self.sigreg.step = 2 * update
             regularizer = self.config["sig_weight"] * self.sigreg(a, y)
         elif self.kind != "none":
+            weights = self.config.get("weights", WEIGHTS.get(self.kind, FULL_WEIGHTS))
             regularizer, metrics = relational_geometry(
-                a, b, c, y, yp, h_idx, model.readers, WEIGHTS.get(self.kind, FULL_WEIGHTS),
+                a, b, c, y, yp, h_idx, model.readers, weights,
                 no_control=self.kind == "no-control",
             )
 

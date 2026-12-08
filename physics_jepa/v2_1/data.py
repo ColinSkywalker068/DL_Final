@@ -33,17 +33,26 @@ def validate_min_traj_gap(gap):
         raise ValueError(f"sampling.min_traj_gap must be an integer between 0 and {MAX_START}")
 
 
+def validate_start_sampling(min_traj_gap, min_start):
+    validate_min_traj_gap(min_traj_gap)
+    if type(min_start) is not int or not 0 <= min_start <= MAX_START:
+        raise ValueError(f"sampling.min_start must be an integer between 0 and {MAX_START}")
+    if min_start + min_traj_gap > MAX_START:
+        raise ValueError(f"sampling.min_start + sampling.min_traj_gap must be at most {MAX_START}")
+
+
 class TrajectorySampler:
-    def __init__(self, trajectories, batch_size, seed, resolution=RESOLUTION, *, min_traj_gap=0):
+    def __init__(self, trajectories, batch_size, seed, resolution=RESOLUTION, *, min_traj_gap=0, min_start=0):
         if not 2 <= batch_size <= trajectories:
             raise ValueError(f"Need 2–{trajectories} distinct trajectories per update, got {batch_size}")
-        validate_min_traj_gap(min_traj_gap)
+        validate_start_sampling(min_traj_gap, min_start)
         self.trajectories, self.batch_size, self.seed = trajectories, batch_size, seed
         self.resolution = resolution
         self._start_pairs = None
-        if min_traj_gap:
-            starts = np.arange(MAX_START + 1)
-            self._start_pairs = np.argwhere(np.abs(starts[:, None] - starts[None, :]) >= min_traj_gap)
+        if min_traj_gap or min_start:
+            starts = np.arange(min_start, MAX_START + 1)
+            allowed = np.abs(starts[:, None] - starts[None, :]) >= min_traj_gap
+            self._start_pairs = min_start + np.argwhere(allowed)
 
     def plan(self, update):
         rng = np.random.default_rng(np.random.SeedSequence([self.seed, update]))

@@ -173,7 +173,7 @@ class TrainingLoopTests(unittest.TestCase):
             with self.subTest(override=override), self.assertRaises(ConfigKeyError):
                 read_config("default", [override])
 
-    def test_d4_gap_training_logs_every_transform_count_and_mean_gap_and_replays(self):
+    def test_d4_training_logs_transform_counts_gap_and_start_and_replays(self):
         from physics_jepa.v2_1.d4 import D4Sampler
 
         torch.set_num_threads(1)
@@ -187,20 +187,25 @@ class TrainingLoopTests(unittest.TestCase):
                                    profile_attention=False)
             cfg = read_config("smoke", ["model.latent_dim=4", "train.batch_size=2", "train.updates=1",
                                         "train.microbatch=3", "train.panel=false", "augmentation.group=d4",
-                                        "sampling.min_traj_gap=40"])
+                                        "sampling.min_traj_gap=24", "sampling.min_start=16"])
             self.assertEqual(train(args, cfg, DEVICE, 0, 1, encoder=TinyEncoder()), 0)
             rows = [json.loads(line) for line in (output / "training.jsonl").read_text().splitlines()]
-            plan = D4Sampler(2, 2, cfg["seed"], resolution=3, min_traj_gap=40).plan(0)
+            plan = D4Sampler(2, 2, cfg["seed"], resolution=3, min_traj_gap=24, min_start=16).plan(0)
             expected = np.bincount(plan.clips[:, 4], minlength=8)
-            mean_gap = np.abs(plan.clips[:2, 1] - plan.clips[4:6, 1]).mean()
+            t, _, s, _, _ = plan.clips[:, 1].reshape(5, -1)
+            mean_gap = np.abs(t - s).mean()
+            mean_start = np.stack((t, s)).mean()
             row, = [row for row in rows if row["event"] == "train"]
             self.assertEqual(row["d4_counts"], {str(g): n for g, n in enumerate(expected.tolist())})
             self.assertEqual(sum(row["d4_counts"].values()), 10)
             self.assertEqual(row["mean_traj_gap"], mean_gap)
+            self.assertEqual(row["mean_start"], mean_start)
             self.assertTrue(all("mean_traj_gap" not in other for other in rows if other["event"] != "train"))
+            self.assertTrue(all("mean_start" not in other for other in rows if other["event"] != "train"))
             logged, = [call.args[0] for call in wandb_run.log.call_args_list if "train/d4_counts/0" in call.args[0]]
             self.assertEqual([logged[f"train/d4_counts/{g}"] for g in range(8)], expected.tolist())
             self.assertEqual(logged["train/mean_traj_gap"], mean_gap)
+            self.assertEqual(logged["train/mean_start"], mean_start)
             validation, = [row for row in rows if row["event"] == "validation"]
             self.assertEqual(validation["windows"], {"train": 148, "val": 148})
 
@@ -232,6 +237,7 @@ class TrainingLoopTests(unittest.TestCase):
             self.assertGreater(best["validation"]["geometry"]["total_variance"], 0)
             rows = [json.loads(line) for line in (output / "training.jsonl").read_text().splitlines()]
             self.assertTrue(all("mean_traj_gap" not in row for row in rows))
+            self.assertTrue(all("mean_start" not in row for row in rows))
             validation = [row for row in rows if row["event"] == "validation"]
             self.assertEqual([row["update"] for row in validation], [2, 3])
             self.assertTrue((output / "panel" / "update_2.json").is_file())

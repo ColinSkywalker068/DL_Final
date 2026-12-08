@@ -4,7 +4,7 @@ from pathlib import Path
 
 from omegaconf import OmegaConf
 
-from .data import validate_min_traj_gap
+from .data import validate_start_sampling
 
 
 CONFIG_DIR = Path(__file__).resolve().parents[2] / "configs" / "v2_1"
@@ -26,9 +26,15 @@ def read_config(variant, overrides=()):
     # Opt-in V2.2 hybrid: SIGReg on (a, y) added on top of the relational criterion.
     if any("hybrid_sigreg" in (source.get("criterion") or {}) for source in (overlay, cli)):
         base.criterion["hybrid_sigreg"] = 0.0
-    if any(OmegaConf.is_dict(sampling) and "min_traj_gap" in sampling
-           for sampling in (overlay.get("sampling"), cli.get("sampling"))):
-        base["sampling"] = {"min_traj_gap": 0}
+    if any("weights" in (source.get("criterion") or {}) for source in (overlay, cli)):
+        base.criterion["weights"] = None
+    sampling_defaults = {
+        key: 0 for key in ("min_traj_gap", "min_start")
+        if any(OmegaConf.is_dict(sampling) and key in sampling
+               for sampling in (overlay.get("sampling"), cli.get("sampling")))
+    }
+    if sampling_defaults:
+        base["sampling"] = sampling_defaults
     OmegaConf.set_struct(base, True)
     cfg = OmegaConf.to_container(
         OmegaConf.merge(base, overlay, cli), resolve=True,
@@ -39,7 +45,7 @@ def read_config(variant, overrides=()):
     sampling = cfg.get("sampling", {})
     if not isinstance(sampling, dict):
         raise ValueError("sampling must be a mapping")
-    validate_min_traj_gap(sampling.get("min_traj_gap", 0))
+    validate_start_sampling(sampling.get("min_traj_gap", 0), sampling.get("min_start", 0))
     train = cfg["train"]
     criterion = cfg["criterion"]
     if criterion["kind"] not in KINDS or not 0 <= criterion["lam"] < float("inf"):
@@ -47,8 +53,17 @@ def read_config(variant, overrides=()):
     hybrid = criterion.get("hybrid_sigreg", 0.0)
     if not isinstance(hybrid, (int, float)) or not 0 <= hybrid < float("inf"):
         raise ValueError("criterion.hybrid_sigreg must be a nonnegative finite number")
-    if hybrid and criterion["kind"] in ("none", "vicreg", "sigreg"):
+    relational = criterion["kind"] not in ("none", "vicreg", "sigreg")
+    if hybrid and not relational:
         raise ValueError("criterion.hybrid_sigreg applies only to relational criteria")
+    if "weights" in criterion:
+        if not relational:
+            raise ValueError("criterion.weights applies only to relational criteria")
+        weights = criterion["weights"]
+        if (not isinstance(weights, list) or len(weights) != 3
+                or not all(type(weight) in (int, float) and 0 <= weight < float("inf") for weight in weights)
+                or not any(weights)):
+            raise ValueError("criterion.weights must have three nonnegative finite numbers with a positive sum")
     for key in ("updates", "batch_size", "checkpoint_every", "validation_every", "eval_batch"):
         if not positive_int(train[key]):
             raise ValueError(f"train.{key} must be a positive integer")

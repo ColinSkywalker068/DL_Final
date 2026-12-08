@@ -97,7 +97,9 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
     seed_everything(cfg["seed"])
     settings = cfg["train"]
     d4_enabled = cfg.get("augmentation", {}).get("group") == "d4"
-    min_traj_gap = cfg.get("sampling", {}).get("min_traj_gap", 0)
+    sampling = cfg.get("sampling", {})
+    min_traj_gap = sampling.get("min_traj_gap", 0)
+    min_start = sampling.get("min_start", 0)
     if args.stop_after is not None and not 1 <= args.stop_after <= settings["updates"]:
         raise ValueError("--stop-after must be within train.updates")
     stop_at = args.stop_after or settings["updates"]
@@ -197,7 +199,7 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
             packed = D4Clips(packed, pack.stats)
         sampler = sampler_type(
             len(packed.frames), settings["batch_size"], cfg["seed"], packed.frames.shape[-1],
-            min_traj_gap=min_traj_gap,
+            min_traj_gap=min_traj_gap, min_start=min_start,
         )
         if rank == 0:
             run = initialize_wandb(args.output, cfg, state, trainer.bf16, world_size)
@@ -253,9 +255,12 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
             if rank == 0:
                 if d4_enabled:
                     metrics["d4_counts"] = plan.group_counts()
-                if min_traj_gap > 0:
-                    starts = plan.clips[:, 1].reshape(5, -1)
-                    metrics["mean_traj_gap"] = float(abs(starts[0] - starts[2]).mean())
+                if min_traj_gap or min_start:
+                    t, _, s, _, _ = plan.clips[:, 1].reshape(5, -1)
+                    if min_traj_gap:
+                        metrics["mean_traj_gap"] = float(abs(t - s).mean())
+                    if min_start:
+                        metrics["mean_start"] = float((t + s).mean() / 2)
             update += 1
             tick()
             report("train", {**metrics, "microbatch": microbatch, "world_size": world_size,
