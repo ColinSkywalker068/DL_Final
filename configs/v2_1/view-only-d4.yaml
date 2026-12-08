@@ -1,0 +1,5 @@
+name: active-matter-v2.1-view-only-d4
+criterion:
+  kind: view-only
+augmentation:
+  group: d4

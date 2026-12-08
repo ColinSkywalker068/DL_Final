@@ -22,6 +22,7 @@ from physics_jepa.v1.training import atomic_torch_save, seed_everything
 
 from . import pack as packing
 from .config import read_config
+from .d4 import D4Clips, D4Sampler
 from .data import Pack, PackedSplit, TrajectorySampler
 from .evaluation import evaluate_saved, validate_packed, validate_panel
 from .training import Trainer, profile_microbatch
@@ -95,6 +96,7 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
     signal.signal(signal.SIGTERM, request_stop)
     seed_everything(cfg["seed"])
     settings = cfg["train"]
+    d4_enabled = cfg.get("augmentation", {}).get("group") == "d4"
     if args.stop_after is not None and not 1 <= args.stop_after <= settings["updates"]:
         raise ValueError("--stop-after must be within train.updates")
     stop_at = args.stop_after or settings["updates"]
@@ -189,7 +191,10 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
             raise InterruptedError("Signal before pack loading")
         datasets = {split: PackedSplit(pack, split, device, stopped=stopped) for split in ("train", "valid")}
         packed = datasets["train"]
-        sampler = TrajectorySampler(
+        sampler_type = D4Sampler if d4_enabled else TrajectorySampler
+        if d4_enabled:
+            packed = D4Clips(packed, pack.stats)
+        sampler = sampler_type(
             len(packed.frames), settings["batch_size"], cfg["seed"], packed.frames.shape[-1],
         )
         if rank == 0:
@@ -241,8 +246,10 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
                 report("stop", {"reason": state["stop_reason"]})
                 checkpoint()
                 return 0
-            metrics = trainer.step(packed, sampler.plan(update), update, microbatch,
-                                   rank=rank, world_size=world_size)
+            plan = sampler.plan(update)
+            metrics = trainer.step(packed, plan, update, microbatch, rank=rank, world_size=world_size)
+            if d4_enabled and rank == 0:
+                metrics["d4_counts"] = plan.group_counts()
             update += 1
             tick()
             report("train", {**metrics, "microbatch": microbatch, "world_size": world_size,

@@ -17,11 +17,17 @@ def read_config(variant, overrides=()):
     if variant not in {path.stem for path in CONFIG_DIR.glob("*.yaml")}:
         raise ValueError(f"Unknown V2.1 variant: {variant}")
     base = OmegaConf.load(CONFIG_DIR / "default.yaml")
-    OmegaConf.set_struct(base, True)
     overlay = OmegaConf.load(CONFIG_DIR / f"{variant}.yaml")
+    cli = OmegaConf.from_dotlist(list(overrides))
+    if "augmentation" in overlay.keys() or "augmentation" in cli.keys():
+        base["augmentation"] = {"group": "shift"}
+    OmegaConf.set_struct(base, True)
     cfg = OmegaConf.to_container(
-        OmegaConf.merge(base, overlay, OmegaConf.from_dotlist(list(overrides))), resolve=True,
+        OmegaConf.merge(base, overlay, cli), resolve=True,
     )
+    augmentation = cfg.get("augmentation", {})
+    if not isinstance(augmentation, dict) or augmentation.get("group", "shift") not in ("shift", "d4"):
+        raise ValueError("augmentation.group must be shift or d4")
     train = cfg["train"]
     criterion = cfg["criterion"]
     if criterion["kind"] not in KINDS or not 0 <= criterion["lam"] < float("inf"):

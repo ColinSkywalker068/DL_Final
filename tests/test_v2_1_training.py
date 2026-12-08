@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 import numpy as np
+from omegaconf.errors import ConfigKeyError
 import torch
 from torch import distributed as dist, multiprocessing as mp, nn
 
@@ -147,12 +148,54 @@ class TrainingLoopTests(unittest.TestCase):
             with self.subTest(variant=path.stem):
                 config = read_config(path.stem)
                 self.assertEqual(config["criterion"]["kind"], "full" if path.stem in ("default", "smoke")
-                                 else "none" if path.stem == "jepa-only" else path.stem)
+                                 else "none" if path.stem == "jepa-only" else path.stem.removesuffix("-d4"))
                 if path.stem != "smoke":
                     self.assertEqual(config["train"]["warmup"], 346)
                     self.assertEqual(config["train"]["updates"], 2100)
         config = read_config("default", ["criterion.lam=0.3", "seed=137", "name=pilot"])
         self.assertEqual((config["criterion"]["lam"], config["seed"], config["name"]), (0.3, 137, "pilot"))
+
+    def test_d4_variants_and_override_preserve_strict_config(self):
+        for variant, base in (("full-d4", "default"), ("view-traj-d4", "view-traj"), ("view-only-d4", "view-only")):
+            with self.subTest(variant=variant):
+                normal = read_config(base)
+                augmented = read_config(variant)
+                self.assertEqual(augmented, {**normal, "name": f"{normal['name']}-d4",
+                                             "augmentation": {"group": "d4"}})
+                self.assertNotIn("augmentation", normal)
+        config = read_config("sigreg", ["augmentation.group=d4"])
+        self.assertEqual(config, {**read_config("sigreg"), "augmentation": {"group": "d4"}})
+        self.assertEqual(read_config("full-d4", ["augmentation.group=shift"])["augmentation"], {"group": "shift"})
+        with self.assertRaisesRegex(ValueError, r"augmentation\.group"):
+            read_config("default", ["augmentation.group=rotations"])
+        for override in ("augmentation.extra=true", "train.extra=true"):
+            with self.subTest(override=override), self.assertRaises(ConfigKeyError):
+                read_config("default", [override])
+
+    def test_d4_training_logs_every_transform_count_and_replays(self):
+        from physics_jepa.v2_1.d4 import D4Sampler
+
+        torch.set_num_threads(1)
+        wandb_run = Mock()
+        with TemporaryDirectory() as temp, patch("physics_jepa.v2_1.run.initialize_wandb", return_value=wandb_run), \
+                patch("physics_jepa.v2_1.run.signal.signal"):
+            pack, output = Path(temp) / "pack", Path(temp) / "run"
+            write_pack(pack)
+            output.mkdir()
+            args = SimpleNamespace(pack=pack, output=output, stop_after=None, verify_replay=True,
+                                   profile_attention=False)
+            cfg = read_config("smoke", ["model.latent_dim=4", "train.batch_size=2", "train.updates=1",
+                                        "train.microbatch=3", "train.panel=false", "augmentation.group=d4"])
+            self.assertEqual(train(args, cfg, DEVICE, 0, 1, encoder=TinyEncoder()), 0)
+            rows = [json.loads(line) for line in (output / "training.jsonl").read_text().splitlines()]
+            expected = np.bincount(D4Sampler(2, 2, cfg["seed"], resolution=3).plan(0).clips[:, 4], minlength=8)
+            row, = [row for row in rows if row["event"] == "train"]
+            self.assertEqual(row["d4_counts"], {str(g): n for g, n in enumerate(expected.tolist())})
+            self.assertEqual(sum(row["d4_counts"].values()), 10)
+            logged, = [call.args[0] for call in wandb_run.log.call_args_list if "train/d4_counts/0" in call.args[0]]
+            self.assertEqual([logged[f"train/d4_counts/{g}"] for g in range(8)], expected.tolist())
+            validation, = [row for row in rows if row["event"] == "validation"]
+            self.assertEqual(validation["windows"], {"train": 148, "val": 148})
 
     def test_stop_resume_and_best_selection_with_packed_validation(self):
         torch.set_num_threads(1)
