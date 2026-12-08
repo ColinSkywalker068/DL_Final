@@ -3,7 +3,10 @@ import contextlib
 import io
 import json
 import math
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import torch
 
@@ -159,6 +162,22 @@ class PanelTests(unittest.TestCase):
             panel.main(["--checkpoint", "missing.pth", "--split", "test", "--output", "unused.json"])
         self.assertEqual(exc.exception.code, 2)
         self.assertIn("--final", stderr.getvalue())
+
+    def test_cli_records_requested_pairs_and_seed(self):
+        frame = torch.arange(16, dtype=torch.float32).reshape(1, 1, 4, 4)
+
+        def encode(batch):
+            return batch[:, 0, 0, 0, :2]
+
+        inputs = encode, lambda traj, start: frame + traj + start, [("tiny", 0), ("tiny", 1)], 8, 12
+        with TemporaryDirectory() as temp, patch.object(panel, "_checkpoint_adapter", return_value=inputs):
+            output = Path(temp) / "panel.json"
+            panel.main(["--checkpoint", "tiny.pth", "--output", str(output), "--device", "cpu",
+                        "--pairs", "3", "--seed", "17", "--threads", "1"])
+            report = json.loads(output.read_text())
+        self.assertEqual(report["sampling"]["pairs_per_trajectory"], 3)
+        self.assertEqual(report["sampling"]["seed"], 17)
+        self.assertEqual(report["update"], 12)
 
 
 if __name__ == "__main__":

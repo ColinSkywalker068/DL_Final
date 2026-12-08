@@ -253,6 +253,7 @@ def _checkpoint_adapter(checkpoint, root, split, device, frame_cache, pack_path)
     encoder.load_state_dict(weights)
     del weights
     stats = saved["stats"]
+    update = saved.get("update")
     del saved
     bf16 = config["train"]["bf16"] and device.type == "cuda" and torch.cuda.is_bf16_supported()
     default_batch = config["train"]["eval_batch"]
@@ -264,7 +265,7 @@ def _checkpoint_adapter(checkpoint, root, split, device, frame_cache, pack_path)
             raise ValueError("Pack normalization must match the checkpoint")
         packed = PackedSplit(pack, split, device)
         encode, frames = packed_panel_inputs(encoder, packed, bf16)
-        return encode, frames, pack.meta["splits"][split]["trajectories"], default_batch
+        return encode, frames, pack.meta["splits"][split]["trajectories"], default_batch, update
 
     normalize = ChannelNormalization(stats, torch.device("cpu"))
     observations = Observations(root, split, labels=False, frame_cache=frame_cache if split == "valid" else None)
@@ -280,7 +281,7 @@ def _checkpoint_adapter(checkpoint, root, split, device, frame_cache, pack_path)
         with torch.autocast(device.type, enabled=bf16, dtype=torch.bfloat16):
             return encoder(batch.to(device)).float()
 
-    return encode, frames, trajectories, default_batch
+    return encode, frames, trajectories, default_batch, update
 
 
 def main(argv=None):
@@ -299,8 +300,11 @@ def main(argv=None):
     parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--batch-size", type=int, help="Defaults to the checkpoint's evaluation batch size")
+    parser.add_argument("--pairs", type=int, default=4, help="Pairs of starts per trajectory (default: 4)")
     parser.add_argument("--seed", type=int, default=PANEL_SEED)
     args = parser.parse_args(argv)
+    if args.pairs < 1:
+        parser.error("--pairs must be positive")
     if args.split == "test" and not args.final:
         parser.error("--split test requires --final")
     if args.pack is not None and args.split != "valid":
@@ -311,12 +315,14 @@ def main(argv=None):
 
     from physics_jepa.v1.evaluation import save_report
 
-    encode, frames, trajectories, default_batch = _checkpoint_adapter(
+    encode, frames, trajectories, default_batch, update = _checkpoint_adapter(
         args.checkpoint, args.data, args.split, torch.device(args.device), args.frame_cache, args.pack,
     )
     batch_size = default_batch if args.batch_size is None else args.batch_size
-    report = run_panel(encode, frames, len(trajectories), seed=args.seed, batch_size=batch_size)
+    report = run_panel(encode, frames, len(trajectories), seed=args.seed, J=args.pairs, batch_size=batch_size)
     report.update(split=args.split, checkpoint=str(args.checkpoint), trajectories=trajectories)
+    if update is not None:
+        report["update"] = update
     args.output.parent.mkdir(parents=True, exist_ok=True)
     save_report(args.output, report)
 
