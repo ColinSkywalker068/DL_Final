@@ -4,6 +4,8 @@ from pathlib import Path
 
 from omegaconf import OmegaConf
 
+from .data import validate_min_traj_gap
+
 
 CONFIG_DIR = Path(__file__).resolve().parents[2] / "configs" / "v2_1"
 KINDS = ("full", "view-only", "view-traj", "no-control", "identity-readers", "none", "vicreg", "sigreg")
@@ -24,6 +26,9 @@ def read_config(variant, overrides=()):
     # Opt-in V2.2 hybrid: SIGReg on (a, y) added on top of the relational criterion.
     if any("hybrid_sigreg" in (source.get("criterion") or {}) for source in (overlay, cli)):
         base.criterion["hybrid_sigreg"] = 0.0
+    if any(OmegaConf.is_dict(sampling) and "min_traj_gap" in sampling
+           for sampling in (overlay.get("sampling"), cli.get("sampling"))):
+        base["sampling"] = {"min_traj_gap": 0}
     OmegaConf.set_struct(base, True)
     cfg = OmegaConf.to_container(
         OmegaConf.merge(base, overlay, cli), resolve=True,
@@ -31,6 +36,10 @@ def read_config(variant, overrides=()):
     augmentation = cfg.get("augmentation", {})
     if not isinstance(augmentation, dict) or augmentation.get("group", "shift") not in ("shift", "d4"):
         raise ValueError("augmentation.group must be shift or d4")
+    sampling = cfg.get("sampling", {})
+    if not isinstance(sampling, dict):
+        raise ValueError("sampling must be a mapping")
+    validate_min_traj_gap(sampling.get("min_traj_gap", 0))
     train = cfg["train"]
     criterion = cfg["criterion"]
     if criterion["kind"] not in KINDS or not 0 <= criterion["lam"] < float("inf"):

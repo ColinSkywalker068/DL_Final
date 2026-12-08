@@ -1,0 +1,5 @@
+name: active-matter-v2.2-full-gap40
+criterion:
+  kind: full
+sampling:
+  min_traj_gap: 40

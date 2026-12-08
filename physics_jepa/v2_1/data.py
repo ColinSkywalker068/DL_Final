@@ -14,6 +14,7 @@ from physics_jepa.v1.model import HORIZONS
 
 PACK_VERSION = 1
 TRAJECTORY_FRAMES = 81
+MAX_START = TRAJECTORY_FRAMES - max(HORIZONS) - FRAMES
 SPLITS = ("train", "valid")
 
 
@@ -27,12 +28,22 @@ def rank_slice(count, rank, world_size):
     return slice(count * rank // world_size, count * (rank + 1) // world_size)
 
 
+def validate_min_traj_gap(gap):
+    if type(gap) is not int or not 0 <= gap <= MAX_START:
+        raise ValueError(f"sampling.min_traj_gap must be an integer between 0 and {MAX_START}")
+
+
 class TrajectorySampler:
-    def __init__(self, trajectories, batch_size, seed, resolution=RESOLUTION):
+    def __init__(self, trajectories, batch_size, seed, resolution=RESOLUTION, *, min_traj_gap=0):
         if not 2 <= batch_size <= trajectories:
             raise ValueError(f"Need 2–{trajectories} distinct trajectories per update, got {batch_size}")
+        validate_min_traj_gap(min_traj_gap)
         self.trajectories, self.batch_size, self.seed = trajectories, batch_size, seed
         self.resolution = resolution
+        self._start_pairs = None
+        if min_traj_gap:
+            starts = np.arange(MAX_START + 1)
+            self._start_pairs = np.argwhere(np.abs(starts[:, None] - starts[None, :]) >= min_traj_gap)
 
     def plan(self, update):
         rng = np.random.default_rng(np.random.SeedSequence([self.seed, update]))
@@ -43,8 +54,11 @@ class TrajectorySampler:
         counts[(update + np.arange(extra)) % len(HORIZONS)] += 1
         h_idx = rng.permutation(np.repeat(np.arange(len(HORIZONS)), counts))
         h = np.asarray(HORIZONS)[h_idx]
-        t, s = rng.integers(0, TRAJECTORY_FRAMES - max(HORIZONS) - FRAMES + 1, size=(2, G))
+        t, s = rng.integers(0, MAX_START + 1, size=(2, G))
         shifts = rng.integers(0, self.resolution, size=(5 * G, 2))
+        if self._start_pairs is not None:
+            # Draw after the legacy starts and shifts to preserve all other plan columns.
+            t, s = self._start_pairs[rng.choice(len(self._start_pairs), size=G)].T
         clips = np.column_stack((np.tile(trajectory, 5), np.concatenate((t, t, s, t + h, s + h)), shifts))
         return Plan(clips, h_idx)
 

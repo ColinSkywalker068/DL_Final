@@ -147,8 +147,9 @@ class TrainingLoopTests(unittest.TestCase):
         for path in CONFIG_DIR.glob("*.yaml"):
             with self.subTest(variant=path.stem):
                 config = read_config(path.stem)
+                kind = path.stem.removesuffix("-gap40").removesuffix("-d4").removesuffix("-sigreg")
                 self.assertEqual(config["criterion"]["kind"], "full" if path.stem in ("default", "smoke")
-                                 else "none" if path.stem == "jepa-only" else path.stem.removesuffix("-d4").removesuffix("-sigreg"))
+                                 else "none" if path.stem == "jepa-only" else kind)
                 if path.stem != "smoke":
                     self.assertEqual(config["train"]["warmup"], 346)
                     self.assertEqual(config["train"]["updates"], 2100)
@@ -172,7 +173,7 @@ class TrainingLoopTests(unittest.TestCase):
             with self.subTest(override=override), self.assertRaises(ConfigKeyError):
                 read_config("default", [override])
 
-    def test_d4_training_logs_every_transform_count_and_replays(self):
+    def test_d4_gap_training_logs_every_transform_count_and_mean_gap_and_replays(self):
         from physics_jepa.v2_1.d4 import D4Sampler
 
         torch.set_num_threads(1)
@@ -185,15 +186,21 @@ class TrainingLoopTests(unittest.TestCase):
             args = SimpleNamespace(pack=pack, output=output, stop_after=None, verify_replay=True,
                                    profile_attention=False)
             cfg = read_config("smoke", ["model.latent_dim=4", "train.batch_size=2", "train.updates=1",
-                                        "train.microbatch=3", "train.panel=false", "augmentation.group=d4"])
+                                        "train.microbatch=3", "train.panel=false", "augmentation.group=d4",
+                                        "sampling.min_traj_gap=40"])
             self.assertEqual(train(args, cfg, DEVICE, 0, 1, encoder=TinyEncoder()), 0)
             rows = [json.loads(line) for line in (output / "training.jsonl").read_text().splitlines()]
-            expected = np.bincount(D4Sampler(2, 2, cfg["seed"], resolution=3).plan(0).clips[:, 4], minlength=8)
+            plan = D4Sampler(2, 2, cfg["seed"], resolution=3, min_traj_gap=40).plan(0)
+            expected = np.bincount(plan.clips[:, 4], minlength=8)
+            mean_gap = np.abs(plan.clips[:2, 1] - plan.clips[4:6, 1]).mean()
             row, = [row for row in rows if row["event"] == "train"]
             self.assertEqual(row["d4_counts"], {str(g): n for g, n in enumerate(expected.tolist())})
             self.assertEqual(sum(row["d4_counts"].values()), 10)
+            self.assertEqual(row["mean_traj_gap"], mean_gap)
+            self.assertTrue(all("mean_traj_gap" not in other for other in rows if other["event"] != "train"))
             logged, = [call.args[0] for call in wandb_run.log.call_args_list if "train/d4_counts/0" in call.args[0]]
             self.assertEqual([logged[f"train/d4_counts/{g}"] for g in range(8)], expected.tolist())
+            self.assertEqual(logged["train/mean_traj_gap"], mean_gap)
             validation, = [row for row in rows if row["event"] == "validation"]
             self.assertEqual(validation["windows"], {"train": 148, "val": 148})
 
@@ -224,6 +231,7 @@ class TrainingLoopTests(unittest.TestCase):
             self.assertEqual(best["validation"]["windows"], {"train": 148, "val": 148})
             self.assertGreater(best["validation"]["geometry"]["total_variance"], 0)
             rows = [json.loads(line) for line in (output / "training.jsonl").read_text().splitlines()]
+            self.assertTrue(all("mean_traj_gap" not in row for row in rows))
             validation = [row for row in rows if row["event"] == "validation"]
             self.assertEqual([row["update"] for row in validation], [2, 3])
             self.assertTrue((output / "panel" / "update_2.json").is_file())

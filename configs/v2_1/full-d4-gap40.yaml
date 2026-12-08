@@ -1,0 +1,7 @@
+name: active-matter-v2.2-full-d4-gap40
+criterion:
+  kind: full
+augmentation:
+  group: d4
+sampling:
+  min_traj_gap: 40
