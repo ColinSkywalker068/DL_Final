@@ -1,0 +1,5 @@
+name: active-matter-v2.4-full-obs
+observation:
+  path: /scratch/yz11445/fall26/data/v2_4_obs/train-observations.npz
+  weight: 0.25
+  future: 0.5

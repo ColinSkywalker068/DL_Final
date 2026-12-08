@@ -63,6 +63,8 @@ def record(output, wandb_run, kind, update, metrics, *, panel_metrics=None):
         )}
         if "clip_blocks" in row:
             summary["clip_blocks"] = row["clip_blocks"]
+        if "observation" in row:
+            summary.update({key: row[key] for key in ("observation", "present", "future")})
         print(json.dumps(summary), flush=True)
     else:
         print(line, flush=True)
@@ -116,7 +118,7 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
     if "replica_partners" in sampling:
         replica_partners, replica_hash = load_replica_partners(sampling["replica_partners"], pack)
     trainer = Trainer(cfg, encoder if encoder is not None else Encoder(**cfg["model"]), device,
-                      verify_replay=args.verify_replay)
+                      verify_replay=args.verify_replay, pack=pack)
     params = sum(p.numel() for p in trainer.model.parameters())
     if params >= 100_000_000:
         raise ValueError("V2.1 exceeds the course parameter limit")
