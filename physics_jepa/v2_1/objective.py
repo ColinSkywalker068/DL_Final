@@ -5,6 +5,7 @@ from torch import nn
 from torch.nn.utils import parametrizations
 
 from physics_jepa.model import BCS, vicreg_loss
+from physics_jepa.v1.anchors import NAMES
 from physics_jepa.v1.model import HORIZONS, Predictor
 
 
@@ -54,22 +55,28 @@ def relational_geometry(a, b, c, y, yp, h_idx, readers, w=FULL_WEIGHTS, *, no_co
 
 
 class Model(nn.Module):
-    def __init__(self, encoder, latent_dim, kind):
+    def __init__(self, encoder, latent_dim, kind, *, observation=False):
         super().__init__()
         self.encoder = encoder
         self.predictor = Predictor(latent_dim)
         self.readers = nn.ModuleList() if kind in (*BASELINES, "identity-readers") else make_readers(latent_dim)
+        self.heads = None
+        if observation:
+            self.heads = nn.ModuleDict({str(h): nn.Linear(latent_dim, len(NAMES)) for h in (0, *HORIZONS)})
 
 
 class Objective:
-    def __init__(self, config):
+    def __init__(self, config, *, observation=None):
         self.config = config
+        self.observation = observation
         self.kind = config["kind"]
         self.hybrid = float(config.get("hybrid_sigreg", 0.0))
         self.sigreg = BCS(config["sig_slices"]) if self.kind == "sigreg" or self.hybrid else None
 
-    def __call__(self, model, z, h_idx, update):
-        a, b, c, y, yp = z.float().chunk(5)
+    def __call__(self, model, z, h_idx, update, *, clips=None):
+        z = z.float()
+        base_clips = z[:5 * len(h_idx)] if self.observation is not None else z
+        a, b, c, y, yp = base_clips.chunk(5)
         # Use V1's horizon embedding and residual MLP with one lookup per example.
         contexts = torch.stack((a, c))
         horizon_vectors = model.predictor.horizons(h_idx).expand(2, -1, -1)
@@ -114,5 +121,10 @@ class Objective:
             anchor = self.sigreg(a, y)
             metrics["hybrid_sigreg"] = anchor.detach()
             weighted = weighted + self.hybrid * anchor
+        total = prediction + weighted
+        if self.observation is not None:
+            obs = self.observation(model.heads, z, clips, h_idx)
+            metrics.update(obs)
+            total = total + self.observation.weight * obs["observation"]
         return {**metrics, "jepa": prediction, "geometry": regularizer, "weighted_geometry": weighted,
-                "total": prediction + weighted}
+                "total": total}

@@ -57,9 +57,12 @@ def record(output, wandb_run, kind, update, metrics, *, panel_metrics=None):
     wandb_run.log({"update": update, **dict(flatten(metrics, kind)),
                    **{key: value for key, value in panel_metrics.items() if value is not None}})
     if kind == "train":
-        print(json.dumps({key: row[key] for key in (
+        summary = {key: row[key] for key in (
             "update", "total", "jepa", "geometry", "lr", "seconds", "clips_per_second", "train_gpu_hours",
-        )}), flush=True)
+        )}
+        if "observation" in row:
+            summary.update({key: row[key] for key in ("observation", "present", "future")})
+        print(json.dumps(summary), flush=True)
     else:
         print(line, flush=True)
 
@@ -108,7 +111,7 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
     if not {"train", "valid"} <= pack.meta["splits"].keys():
         raise ValueError("Training requires both train and valid in the pack")
     trainer = Trainer(cfg, encoder if encoder is not None else Encoder(**cfg["model"]), device,
-                      verify_replay=args.verify_replay)
+                      verify_replay=args.verify_replay, pack=pack)
     params = sum(p.numel() for p in trainer.model.parameters())
     if params >= 100_000_000:
         raise ValueError("V2.1 exceeds the course parameter limit")
