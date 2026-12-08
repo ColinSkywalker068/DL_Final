@@ -85,11 +85,21 @@ class EvalTests(unittest.TestCase):
             self.assertIn("Reusing", run_batch().stdout)
             self.assertTrue((run / "eval/development.npz").is_file())
             self.assertTrue((run / "eval/development.json").is_file())
+            self.assertTrue((run / "eval/fingerprint.json").is_file())
             self.assertIn("raw_validation complete", (run / "eval/EVAL_DONE").read_text())
-            run_batch()
-            self.assertEqual(len(calls.read_text().splitlines()), 2)
+            self.assertIn("Reusing " + str(run / "eval/fingerprint.json"), run_batch().stdout)
+            self.assertEqual(len(calls.read_text().splitlines()), 3)
             self.assertIn("run validate", calls.read_text())
+            self.assertIn("-m physics_jepa.v2_1.fingerprint", calls.read_text())
             self.assertNotIn("--test", calls.read_text())
+
+            replacement = run / "next-encoder.pth"
+            replacement.write_text("new encoder")
+            replacement.replace(run / "best-encoder.pth")
+            run_batch()
+            self.assertEqual(len(calls.read_text().splitlines()), 6)
+            self.assertEqual((run / "eval/.fingerprint.encoder").read_text(),
+                             (run / "eval/.development.encoder").read_text())
 
     def test_validate_writes_only_raw_train_and_valid_windows(self):
         class TinyEncoder(nn.Module):

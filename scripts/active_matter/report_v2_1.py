@@ -19,6 +19,12 @@ PANEL_FIELDS = tuple(f"{source}_{metric}{bounds}" for source in SOURCES
                      for metric in ("trace", "fraction") for bounds in ("", "_ci95_low", "_ci95_high"))
 LAG_FIELDS = tuple(f"tau{h}{suffix}" for h in HORIZONS
                    for suffix in ("", "_null", "_null_std", "_minus_null", "_unreliable"))
+FINGERPRINT_SPLITS = ("train", "val")
+FINGERPRINT_FRACTIONS = ("between_parameter_group", "within_group_between_trajectory", "within_trajectory")
+FINGERPRINT_METRICS = (*(f"{component}_fraction" for component in FINGERPRINT_FRACTIONS),
+                       "index", "group_purity_k20")
+FINGERPRINT_FIELDS = tuple(f"fingerprint_{split}_{metric}" for split in FINGERPRINT_SPLITS
+                           for metric in FINGERPRINT_METRICS)
 GPU_HOUR_FIELDS = ("train_gpu_hours", "validation_gpu_hours", "startup_gpu_hours",
                    "profiling_gpu_hours", "total_gpu_hours")
 MEMORY_FIELDS = ("peak_gpu_allocated_mib", "peak_gpu_reserved_mib")
@@ -27,7 +33,7 @@ FIELDS = (
     "completed_updates", "best_update", "selection_mse", *PROBE_FIELDS,
     *(f"official_{key}" for key in PROBE_FIELDS), *(f"raw_{key}" for key in PROBE_FIELDS),
     "panel_source", "panel_pairs", "panel_seed", "geometry_source", "total_variance",
-    "centered_effective_rank", *PANEL_FIELDS, *LAG_FIELDS, *GPU_HOUR_FIELDS,
+    "centered_effective_rank", *PANEL_FIELDS, *LAG_FIELDS, *FINGERPRINT_FIELDS, *GPU_HOUR_FIELDS,
     "mean_seconds_per_update", "clips_per_second", *MEMORY_FIELDS, "microbatch", "attention", "torch_version",
 )
 BASELINES = ("jepa-only", "vicreg", "sigreg")
@@ -146,6 +152,18 @@ def panel_fields(document):
     return fields
 
 
+def fingerprint_fields(document):
+    fields = {}
+    for split in FINGERPRINT_SPLITS:
+        row = document.get(split, {})
+        standardized = row.get("z_scored", {})
+        values = [standardized.get("fractions", {}).get(component) for component in FINGERPRINT_FRACTIONS]
+        values.extend((standardized.get("fingerprint_index"),
+                       row.get("neighbors", {}).get("20", {}).get("group_purity")))
+        fields.update((f"fingerprint_{split}_{metric}", value) for metric, value in zip(FINGERPRINT_METRICS, values))
+    return fields
+
+
 def compute_fields(records, state, train):
     updates = {row["update"]: row for row in records if row.get("event") == "train"}
     train_rows = list(updates.values())
@@ -240,6 +258,7 @@ def read_run(run):
                     max(validations, default=0))
     status = "done" if (run / "DONE").exists() else "failed" if (run / "FAILED").exists() else "in progress"
     raw = read_json(run / "eval/development.json")
+    fingerprint = read_json(run / "eval/fingerprint.json")
     row = {
         "exp": submitted.get("experiment") or cfg.get("name") or run.name,
         "variant": variant, "method": method, "lambda": numeric(lam), "seed": int(seed) if seed is not None else None,
@@ -254,6 +273,7 @@ def read_run(run):
         "centered_effective_rank": geometry.get("effective_rank", geometry.get("centered_effective_rank")),
         "torch_version": recorded_torch or (signature[3] if len(signature) > 3 else None),
         **probe_fields(selected), **probe_fields(raw, "raw_"),
+        **fingerprint_fields(fingerprint),
         **read_official(run / "eval/official_val.txt"), **panel_fields(panel), **compute_fields(records, state, train),
     }
     return row, validations, training_panels
@@ -293,6 +313,22 @@ def run_table(rows):
           metric_triplet(row, (f"tau{h}_minus_null" for h in HORIZONS)),
           row["panel_source"], metric_triplet(row, ("train_gpu_hours", "validation_gpu_hours", "total_gpu_hours")))
          for row in rows),
+    )
+
+
+def fingerprint_table(rows):
+    measurements = []
+    for row in rows:
+        for split in FINGERPRINT_SPLITS:
+            values = [row[f"fingerprint_{split}_{metric}"] for metric in FINGERPRINT_METRICS]
+            if any(value is not None for value in values):
+                measurements.append((row["exp"], split, *values))
+    if not measurements:
+        return ["No fingerprint measurements available."]
+    return table(
+        ("Experiment", "Split", "Parameter fraction", "Fingerprint fraction", "Temporal fraction",
+         "Fingerprint index", "Group purity (k=20)"),
+        measurements,
     )
 
 
@@ -354,6 +390,11 @@ def write_markdown(path, rows):
                  for group in multi),
             ))
             lines.append("")
+    lines.extend(("## Trajectory fingerprint", "",
+                  "Fractions and neighborhoods use features standardized with training statistics. "
+                  "Train neighborhoods exclude the query's trajectory. Validation neighbors come from train.", ""))
+    lines.extend(fingerprint_table(rows))
+    lines.append("")
     path.write_text("\n".join(lines))
 
 

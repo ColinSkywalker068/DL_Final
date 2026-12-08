@@ -60,6 +60,14 @@ class ReportTests(unittest.TestCase):
                 write(run / "panel" / "update_2.json", panel(4, 2))
             write(first / "DONE", {"update": 3})
             write(first / "eval" / "panel_J32.json", panel(32, 2))
+            write(first / "eval" / "fingerprint.json", {
+                split: {"z_scored": {"fractions": {"between_parameter_group": 0.2,
+                                                  "within_group_between_trajectory": 0.6,
+                                                  "within_trajectory": 0.2},
+                                     "fingerprint_index": 0.75},
+                        "neighbors": {"20": {"group_purity": purity}}}
+                for split, purity in (("train", 0.45), ("val", 0.0))
+            })
             (first / "eval" / "official_val.txt").write_text(
                 "MSE on val\nfile F linear α linear ζ linear λ kNN α kNN ζ kNN k\n"
                 "a path/development.npz 4 0.1 0.2 0.15 1 0.3 0.4 0.35 10\n"
@@ -79,10 +87,17 @@ class ReportTests(unittest.TestCase):
             self.assertEqual(finished["panel_source"], "eval/panel_J32.json")
             self.assertEqual(finished["P_trace_ci95_low"], "0.7")
             self.assertAlmostEqual(float(finished["tau16_minus_null"]), 0.2)
+            self.assertEqual(finished["fingerprint_train_index"], "0.75")
+            self.assertEqual(finished["fingerprint_val_within_group_between_trajectory_fraction"], "0.6")
+            self.assertEqual(finished["fingerprint_train_group_purity_k20"], "0.45")
+            self.assertEqual(finished["fingerprint_val_group_purity_k20"], "0.0")
+            self.assertEqual(live["fingerprint_val_group_purity_k20"], "")
             self.assertEqual(live["official_ridge_mean"], "")
             self.assertEqual(live["panel_source"], "panel/update_2.json")
             report = (out / "results.md").read_text()
             self.assertIn("0.3 ± 0.1414", report)
+            self.assertIn("## Trajectory fingerprint", report)
+            self.assertIn("| full-s42 | val | 0.2 | 0.6 | 0.2 | 0.75 | 0 |", report)
             for name in ("selection_mse.png", "composition_fractions.png", "tau_minus_null.png"):
                 self.assertGreater((out / name).stat().st_size, 100)
 
