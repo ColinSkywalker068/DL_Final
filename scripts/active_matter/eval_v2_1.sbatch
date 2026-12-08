@@ -26,6 +26,7 @@ checkpoint="$stage/best-encoder.pth"
 digest=$(sha256sum < "$checkpoint")
 digest=${digest%% *}
 development="$eval_dir/development.npz"
+fingerprint="$eval_dir/fingerprint.json"
 panel="$eval_dir/panel_J$pairs.json"
 receipt_matches() {
     [[ -r "$1" && "$(< "$1")" == "$digest" ]]
@@ -57,6 +58,15 @@ elif raw_split_exists "$data/data/train" && raw_split_exists "$data/data/valid";
     raw_status=complete
 else
     printf 'Skipping raw validation: train/valid HDF5 shards are unavailable under %s/data.\n' "$data"
+fi
+if [[ "$raw_status" == complete ]]; then
+    if [[ -s "$fingerprint" ]] && receipt_matches "$eval_dir/.fingerprint.encoder"; then
+        printf 'Reusing %s\n' "$fingerprint"
+    else
+        python -u -m physics_jepa.v2_1.fingerprint "$development" --output "$stage/fingerprint.json"
+        mv -f -- "$stage/fingerprint.json" "$fingerprint"
+        write_receipt "$eval_dir/.fingerprint.encoder"
+    fi
 fi
 if [[ "$raw_status" == complete && ! -s "$eval_dir/official_val.txt" ]]; then
     printf '%s\n' 'Using development.json for validation MSE. The unmodified score.py CLI requires the test split even in validation mode.'
