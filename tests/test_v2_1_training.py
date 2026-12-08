@@ -4,16 +4,17 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 import torch
 from torch import distributed as dist, multiprocessing as mp, nn
 
 from physics_jepa.v1.training import seed_everything
+from physics_jepa.v2_1 import panel
 from physics_jepa.v2_1.config import CONFIG_DIR, read_config
-from physics_jepa.v2_1.data import PACK_VERSION, PackedSplit, TrajectorySampler
-from physics_jepa.v2_1.run import train
+from physics_jepa.v2_1.data import PACK_VERSION, Pack, PackedSplit, TrajectorySampler
+from physics_jepa.v2_1.run import default_run_state, train
 from physics_jepa.v2_1.training import Trainer, backward_batch
 
 
@@ -21,11 +22,13 @@ DEVICE = torch.device("cpu")
 
 
 class TinyEncoder(nn.Module):
-    def __init__(self):
+    def __init__(self, **_):
         super().__init__()
         self.body = nn.Sequential(nn.Flatten(), nn.Linear(11 * 4 * 3 * 3, 12), nn.GELU(), nn.Linear(12, 4))
 
     def forward(self, x):
+        if not self.training and torch.is_grad_enabled():
+            raise AssertionError("Frozen evaluation must disable gradients")
         return self.body(x)
 
 
@@ -54,6 +57,39 @@ def worker(rank, address, output):
         for kind in ("full", "sigreg"):
             state = run_updates(kind, rank, 2)
             torch.save(state, Path(output) / f"{kind}-{rank}.pth")
+    finally:
+        dist.destroy_process_group()
+
+
+def write_pack(root):
+    root.mkdir()
+    rng = np.random.default_rng(8)
+    meta = {"version": PACK_VERSION, "channel_mean": [0.] * 11, "channel_scale": [1.] * 11,
+            "dtype": "float32", "splits": {}}
+    for split in ("train", "valid"):
+        frames = rng.standard_normal((2, 81, 11, 3, 3), dtype=np.float32)
+        ids = [f"fixture:{obj}:{t}" for obj in range(2) for t in range(74)]
+        labels = np.repeat([[1., 2.], [3., 4.]], 74, axis=0)
+        meta["splits"][split] = {"ids": ids, "shape": list(frames.shape),
+                                 "trajectories": [["fixture", 0], ["fixture", 1]]}
+        np.save(root / f"{split}.npy", frames)
+        np.savez(root / f"{split}-labels.npz", labels=labels, ids=ids)
+    (root / "meta.json").write_text(json.dumps(meta))
+
+
+def validate_checkpoint(rank, world, pack, output, config):
+    torch.set_num_threads(1)
+    args = SimpleNamespace(pack=pack, output=output, stop_after=None, verify_replay=False,
+                           profile_attention=False)
+    with patch.dict("os.environ", {"WANDB_MODE": "disabled"}), patch("physics_jepa.v2_1.run.signal.signal"):
+        if train(args, config, DEVICE, rank, world, encoder=TinyEncoder()) != 0:
+            raise AssertionError("Training entry point failed to validate the checkpoint")
+
+
+def panel_worker(rank, address, pack, output, config):
+    dist.init_process_group("gloo", rank=rank, world_size=2, init_method=address)
+    try:
+        validate_checkpoint(rank, 2, pack, output, config)
     finally:
         dist.destroy_process_group()
 
@@ -120,27 +156,15 @@ class TrainingLoopTests(unittest.TestCase):
 
     def test_stop_resume_and_best_selection_with_packed_validation(self):
         torch.set_num_threads(1)
-        with TemporaryDirectory() as temp, patch.dict("os.environ", {"WANDB_MODE": "disabled"}), \
+        wandb_run = Mock()
+        with TemporaryDirectory() as temp, patch("physics_jepa.v2_1.run.initialize_wandb", return_value=wandb_run), \
                 patch("physics_jepa.v2_1.run.signal.signal"):
             pack, output = Path(temp) / "pack", Path(temp) / "run"
-            pack.mkdir()
+            write_pack(pack)
             output.mkdir()
-            rng = np.random.default_rng(8)
-            meta = {"version": PACK_VERSION, "channel_mean": [0.] * 11, "channel_scale": [1.] * 11,
-                    "dtype": "float32", "splits": {}}
-            for split in ("train", "valid"):
-                frames = rng.standard_normal((2, 81, 11, 3, 3), dtype=np.float32)
-                ids = [f"fixture:{obj}:{t}" for obj in range(2) for t in range(74)]
-                labels = np.repeat([[1., 2.], [3., 4.]], 74, axis=0)
-                meta["splits"][split] = {"ids": ids, "shape": list(frames.shape),
-                                         "trajectories": [["fixture", 0], ["fixture", 1]]}
-                np.save(pack / f"{split}.npy", frames)
-                np.savez(pack / f"{split}-labels.npz", labels=labels, ids=ids)
-            (pack / "meta.json").write_text(json.dumps(meta))
-
             args = SimpleNamespace(pack=pack, output=output, stop_after=1, verify_replay=True,
                                    profile_attention=False)
-            cfg = read_config("smoke", ["model.latent_dim=4", "train.batch_size=2", "train.updates=2",
+            cfg = read_config("smoke", ["model.latent_dim=4", "train.batch_size=2", "train.updates=3",
                                         "train.validation_every=2", "train.microbatch=auto"])
             self.assertEqual(train(args, cfg, DEVICE, 0, 1, encoder=TinyEncoder()), 0)
             first = torch.load(output / "latest.pth", weights_only=False)
@@ -149,10 +173,77 @@ class TrainingLoopTests(unittest.TestCase):
             args.stop_after = None
             self.assertEqual(train(args, cfg, DEVICE, 0, 1, encoder=TinyEncoder()), 0)
             final = torch.load(output / "latest.pth", weights_only=False)
-            self.assertEqual(final["update"], 2)
+            self.assertEqual(final["update"], 3)
             self.assertEqual(final["run_state"]["stop_reason"], "completed")
             self.assertEqual(first["run_state"]["wandb_id"], final["run_state"]["wandb_id"])
             best = torch.load(output / "best-encoder.pth", weights_only=False)
-            self.assertEqual(best["update"], 2)
+            self.assertIn(best["update"], (2, 3))
             self.assertEqual(best["validation"]["windows"], {"train": 148, "val": 148})
             self.assertGreater(best["validation"]["geometry"]["total_variance"], 0)
+            rows = [json.loads(line) for line in (output / "training.jsonl").read_text().splitlines()]
+            validation = [row for row in rows if row["event"] == "validation"]
+            self.assertEqual([row["update"] for row in validation], [2, 3])
+            self.assertTrue((output / "panel" / "update_2.json").is_file())
+            keys = {"panel/total_variance", "panel/centered_effective_rank"}
+            keys.update(f"panel/{source}/{metric}" for source in "PDA" for metric in (
+                "trace", "fraction", "trace_ci95_low", "trace_ci95_high", "fraction_ci95_low", "fraction_ci95_high",
+            ))
+            keys.update(f"panel/tau{h}{suffix}" for h in (4, 8, 16) for suffix in ("", "_null_mean"))
+            for row in validation:
+                report = json.loads((output / "panel" / f"update_{row['update']}.json").read_text())
+                self.assertEqual(report["split"], "valid")
+                self.assertEqual(report["sampling"]["seed"], 42)
+                self.assertEqual(report["sampling"]["n_traj"], 2)
+                self.assertGreater(report["geometry"]["total_variance"], 0.)
+                self.assertEqual(row["panel/total_variance"], report["geometry"]["total_variance"])
+                self.assertTrue(keys <= row.keys())
+                wandb_rows = [call.args[0] for call in wandb_run.log.call_args_list]
+                self.assertTrue(any(all(log.get(key) == row[key] for key in keys) for log in wandb_rows))
+
+            for name, update in (("best-encoder.pth", best["update"]), ("latest.pth", 3)):
+                destination = output / f"{name}.json"
+                with patch("physics_jepa.v1.model.Encoder", TinyEncoder):
+                    panel.main(["--checkpoint", str(output / name), "--pack", str(pack), "--device", "cpu",
+                                "--threads", "1", "--output", str(destination)])
+                report = json.loads(destination.read_text())
+                training_report = json.loads((output / "panel" / f"update_{update}.json").read_text())
+                for key in ("sampling", "geometry", "composition", "lag_curve", "trajectories"):
+                    self.assertEqual(report[key], training_report[key])
+
+    def test_panel_is_identical_for_one_and_two_gloo_ranks(self):
+        torch.set_num_threads(1)
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            write_pack(root / "pack")
+            pack = Pack(root / "pack")
+            config = read_config("smoke", ["model.latent_dim=4", "train.batch_size=2", "train.updates=1"])
+            trainer = Trainer(config, TinyEncoder(), DEVICE)
+            for world in (1, 2):
+                output = root / f"ranks-{world}"
+                output.mkdir()
+                trainer.save(output / "latest.pth", update=1, run_state=default_run_state(),
+                             stats=pack.stats, manifest=pack.identity)
+                if world == 1:
+                    validate_checkpoint(0, world, pack.root, output, config)
+                else:
+                    mp.spawn(panel_worker, ((root / "gloo").as_uri(), pack.root, output, config), nprocs=2)
+            self.assertEqual(*[(root / f"ranks-{world}" / "panel" / "update_1.json").read_text()
+                               for world in (1, 2)])
+
+    def test_panel_can_be_disabled_when_resuming_legacy_checkpoint(self):
+        torch.set_num_threads(1)
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            write_pack(root / "pack")
+            pack = Pack(root / "pack")
+            config = read_config("smoke", ["model.latent_dim=4", "train.batch_size=2", "train.updates=1",
+                                           "train.panel=false"])
+            legacy = deepcopy(config)
+            del legacy["train"]["panel"]
+            trainer = Trainer(legacy, TinyEncoder(), DEVICE)
+            trainer.save(root / "latest.pth", update=1, run_state=default_run_state(),
+                         stats=pack.stats, manifest=pack.identity)
+            validate_checkpoint(0, 1, pack.root, root, config)
+            self.assertTrue((root / "validation-000001.json").is_file())
+            self.assertFalse((root / "panel").exists())
+            self.assertNotIn("panel/", (root / "training.jsonl").read_text())

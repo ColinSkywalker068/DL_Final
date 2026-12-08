@@ -26,5 +26,6 @@ train:
   checkpoint_every: 25
   validation_every: 250
   eval_batch: 4
+  panel: true
   workers: 4
   shift_samples: 0

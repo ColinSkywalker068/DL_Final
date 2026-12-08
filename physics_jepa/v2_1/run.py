@@ -2,6 +2,7 @@
 
 import argparse
 from contextlib import ExitStack
+from datetime import timedelta
 import fcntl
 import json
 import os
@@ -22,7 +23,7 @@ from physics_jepa.v1.training import atomic_torch_save, seed_everything
 from . import pack as packing
 from .config import read_config
 from .data import Pack, PackedSplit, TrajectorySampler
-from .evaluation import evaluate_saved, validate_packed
+from .evaluation import evaluate_saved, validate_packed, validate_panel
 from .training import Trainer, profile_microbatch
 
 
@@ -46,12 +47,14 @@ def any_rank(flag, device, world_size):
     return bool(value)
 
 
-def record(output, wandb_run, kind, update, metrics):
-    row = {"event": kind, "update": update, **metrics}
+def record(output, wandb_run, kind, update, metrics, *, panel_metrics=None):
+    panel_metrics = panel_metrics or {}
+    row = {"event": kind, "update": update, **metrics, **panel_metrics}
     line = json.dumps(row, allow_nan=False)
     with (output / "training.jsonl").open("a") as handle:
         print(line, file=handle)
-    wandb_run.log({"update": update, **dict(flatten(metrics, kind))})
+    wandb_run.log({"update": update, **dict(flatten(metrics, kind)),
+                   **{key: value for key, value in panel_metrics.items() if value is not None}})
     if kind == "train":
         print(json.dumps({key: row[key] for key in (
             "update", "total", "jepa", "geometry", "lr", "seconds", "clips_per_second", "train_gpu_hours",
@@ -131,9 +134,9 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
             state["train_gpu_hours"] += (now - last_tick) * gpu_rate
         last_tick = now
 
-    def report(kind, metrics):
+    def report(kind, metrics, *, panel_metrics=None):
         if rank == 0:
-            record(args.output, run, kind, update, {**metrics, **accounting(state)})
+            record(args.output, run, kind, update, {**metrics, **accounting(state)}, panel_metrics=panel_metrics)
 
     def validate():
         nonlocal last_tick
@@ -141,6 +144,7 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
         checkpoint()
         tick()
         started = perf_counter()
+        panel_metrics = None
         try:
             result = validate_packed(
                 trainer.model.encoder, pack, datasets, latent_dim=cfg["model"]["latent_dim"],
@@ -148,6 +152,11 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
                 stopped=stopped,
             )
             if rank == 0:
+                if settings.get("panel", True):
+                    panel_metrics = validate_panel(
+                        trainer.model.encoder, pack, datasets["valid"], batch_size=settings["eval_batch"],
+                        bf16=trainer.bf16, output=args.output, update=update,
+                    )
                 selection = state["best"]
                 score = result["selection_mse"]
                 if selection["score"] is None or score < selection["score"]:
@@ -157,7 +166,7 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
                                        "manifest": pack.identity}, args.output / "best-encoder.pth")
                 selection["last_validation"] = update
                 save_report(args.output / f"validation-{update:06d}.json", result)
-            # Only rank 0 computes probes and writes results.
+            # Only rank 0 computes probes and the panel, and writes results.
             if world_size > 1:
                 last_validation = torch.tensor([update if rank == 0 else -1], device=device)
                 dist.broadcast(last_validation, src=0)
@@ -165,7 +174,7 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
         finally:
             state["validation_gpu_hours"] += (perf_counter() - started) * gpu_rate
             last_tick = perf_counter()
-        report("validation", result)
+        report("validation", result, panel_metrics=panel_metrics)
         checkpoint()
 
     def terminal_reason():
@@ -298,7 +307,8 @@ def main():
         device = torch.device("cpu")
 
     if world > 1:
-        dist.init_process_group("nccl" if device.type == "cuda" else "gloo")
+        # Rank 0 alone fits the probes and the panel at each validation while the others wait.
+        dist.init_process_group("nccl" if device.type == "cuda" else "gloo", timeout=timedelta(minutes=60))
     try:
         if args.stage != "train":
             evaluate_saved(args.data, args.checkpoint, device, args.output,

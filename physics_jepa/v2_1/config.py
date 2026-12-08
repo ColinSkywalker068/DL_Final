@@ -29,6 +29,8 @@ def read_config(variant, overrides=()):
     for key in ("updates", "batch_size", "checkpoint_every", "validation_every", "eval_batch"):
         if not positive_int(train[key]):
             raise ValueError(f"train.{key} must be a positive integer")
+    if type(train["panel"]) is not bool:
+        raise ValueError("train.panel must be a boolean")
     if train["microbatch"] != "auto" and not positive_int(train["microbatch"]):
         raise ValueError("train.microbatch must be a positive integer or auto")
     if train["batch_size"] < 2 or not 0 < train["max_train_gpu_hours"] < float("inf"):

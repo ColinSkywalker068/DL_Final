@@ -10,6 +10,7 @@ import torch
 
 RESOLUTION = 224
 HORIZONS = (4, 8, 16)
+PANEL_SEED = 42
 VARIANCE_FLOOR = 1e-12
 MIN_SUPPORT_FRACTION = 0.1
 SOURCES = ("A", "D", "P")
@@ -188,7 +189,7 @@ def lag_curve(du, dy, *, target_starts=None, n_permutations=200, seed=0, rtol=1e
 
 
 def run_panel(
-    encode_fn, frames_fn, n_traj, *, seed=42, J=4, horizons=HORIZONS,
+    encode_fn, frames_fn, n_traj, *, seed=PANEL_SEED, J=4, horizons=HORIZONS,
     max_start=61, batch_size=8, bootstrap_reps=1000, n_permutations=200,
     bootstrap_seed=0, null_seed=0,
 ):
@@ -220,18 +221,52 @@ def run_panel(
     }
 
 
-def _v1_adapter(checkpoint, root, split, device, frame_cache):
+def packed_panel_inputs(encoder, packed, bf16):
+    """Adapt resident normalized frames and a frozen encoder to the panel callbacks."""
+    from physics_jepa.v1.data import FRAMES
+
+    from .training import encode
+
+    encoder.eval()
+
+    def frames(traj, start):
+        return packed.frames[traj, start:start + FRAMES].transpose(0, 1)
+
+    def encode_batch(batch):
+        return encode(encoder, batch.float(), bf16)
+
+    return encode_batch, frames
+
+
+def _checkpoint_adapter(checkpoint, root, split, device, frame_cache, pack_path):
     from physics_jepa.v1.data import FRAMES, Observations
     from physics_jepa.v1.model import Encoder
     from physics_jepa.v1.training import ChannelNormalization
 
     saved = torch.load(checkpoint, map_location="cpu", weights_only=False)
     config = saved["config"]
-    encoder = Encoder(**config["model"]).to(device)
-    encoder.load_state_dict(saved["encoder"])
-    encoder.requires_grad_(False).eval()
-    normalize = ChannelNormalization(saved["stats"], torch.device("cpu"))
+    weights = saved.get("encoder")
+    if weights is None:
+        weights = {key.removeprefix("encoder."): value for key, value in saved["model"].items()
+                   if key.startswith("encoder.")}
+    encoder = Encoder(**config["model"]).to(device).requires_grad_(False).eval()
+    encoder.load_state_dict(weights)
+    del weights
+    stats = saved["stats"]
+    del saved
     bf16 = config["train"]["bf16"] and device.type == "cuda" and torch.cuda.is_bf16_supported()
+    default_batch = config["train"]["eval_batch"]
+    if pack_path is not None:
+        from .data import Pack, PackedSplit
+
+        pack = Pack(pack_path)
+        if any(not torch.equal(value, stats[key]) for key, value in pack.stats.items()):
+            raise ValueError("Pack normalization must match the checkpoint")
+        packed = PackedSplit(pack, split, device)
+        encode, frames = packed_panel_inputs(encoder, packed, bf16)
+        return encode, frames, pack.meta["splits"][split]["trajectories"], default_batch
+
+    normalize = ChannelNormalization(stats, torch.device("cpu"))
     observations = Observations(root, split, labels=False, frame_cache=frame_cache if split == "valid" else None)
     trajectories = sorted({(file, obj) for file, obj, _ in observations.index})
 
@@ -245,7 +280,7 @@ def _v1_adapter(checkpoint, root, split, device, frame_cache):
         with torch.autocast(device.type, enabled=bf16, dtype=torch.bfloat16):
             return encoder(batch.to(device)).float()
 
-    return encode, frames, trajectories, config["train"]["eval_batch"]
+    return encode, frames, trajectories, default_batch
 
 
 def main(argv=None):
@@ -258,22 +293,26 @@ def main(argv=None):
     parser.add_argument("--data", type=Path, default=Path(os.getenv(
         "THE_WELL_DATA_DIR", workspace / "data/the_well",
     )) / "active_matter")
-    parser.add_argument("--frame-cache", type=Path, help="Existing V1 frame cache for validation")
+    cache = parser.add_mutually_exclusive_group()
+    cache.add_argument("--frame-cache", type=Path, help="Existing V1 frame cache for validation")
+    cache.add_argument("--pack", type=Path, help="V2.1 pack containing pre-normalized validation frames")
     parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--batch-size", type=int, help="Defaults to the checkpoint's evaluation batch size")
-    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--seed", type=int, default=PANEL_SEED)
     args = parser.parse_args(argv)
     if args.split == "test" and not args.final:
         parser.error("--split test requires --final")
+    if args.pack is not None and args.split != "valid":
+        parser.error("--pack supplies validation frames; use --data for final test evaluation")
     if args.device == "cuda" and not torch.cuda.is_available():
         parser.error("CUDA is unavailable in this allocation")
     torch.set_num_threads(args.threads)
 
     from physics_jepa.v1.evaluation import save_report
 
-    encode, frames, trajectories, default_batch = _v1_adapter(
-        args.checkpoint, args.data, args.split, torch.device(args.device), args.frame_cache,
+    encode, frames, trajectories, default_batch = _checkpoint_adapter(
+        args.checkpoint, args.data, args.split, torch.device(args.device), args.frame_cache, args.pack,
     )
     batch_size = default_batch if args.batch_size is None else args.batch_size
     report = run_panel(encode, frames, len(trajectories), seed=args.seed, batch_size=batch_size)

@@ -216,7 +216,11 @@ class Trainer:
 
     def load(self, path, *, manifest):
         state = torch.load(path, map_location="cpu", weights_only=False)
-        if state["manifest"] != manifest or state["config"] != self.config:
+        saved_config = state["config"]
+        # Existing checkpoints predate this validation-only setting.
+        if "panel" not in saved_config["train"] and "panel" in self.config["train"]:
+            saved_config = {**saved_config, "train": {**saved_config["train"], "panel": self.config["train"]["panel"]}}
+        if state["manifest"] != manifest or saved_config != self.config:
             raise ValueError("Checkpoint configuration and pack identity must match to resume")
         self.model.load_state_dict(state["model"])
         self.optimizer.load_state_dict(state["optimizer"])

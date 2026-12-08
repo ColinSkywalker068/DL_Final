@@ -1,6 +1,7 @@
 """Frozen packed validation and official raw-window export."""
 
 from pathlib import Path
+from time import perf_counter
 
 import numpy as np
 import torch
@@ -13,6 +14,7 @@ from physics_jepa.v1.preprocess import atomic_npz
 from physics_jepa.v1.training import ChannelNormalization, seed_everything
 
 from .data import rank_slice
+from .panel import SOURCES, packed_panel_inputs, run_panel
 from .training import encode, gather_rows
 
 
@@ -61,6 +63,36 @@ def validate_packed(encoder, pack, datasets, *, latent_dim, batch_size, bf16, ra
     if rank == 0:
         return validation_report(features, labels)
     return None
+
+
+def validate_panel(encoder, pack, valid, *, batch_size, bf16, output, update):
+    """Run the fixed validation panel on rank 0 and return scalar logging metrics."""
+    started = perf_counter()
+    encode_batch, frames = packed_panel_inputs(encoder, valid, bf16)
+    result = run_panel(encode_batch, frames, len(valid.frames), batch_size=batch_size)
+    result.update(split="valid", update=update, trajectories=pack.meta["splits"]["valid"]["trajectories"])
+    directory = output / "panel"
+    directory.mkdir(exist_ok=True)
+    save_report(directory / f"update_{update}.json", result)
+
+    geometry = result["geometry"]
+    composition = result["composition"]
+    metrics = {"panel/total_variance": geometry["total_variance"],
+               "panel/centered_effective_rank": geometry["effective_rank"]}
+    for source in SOURCES:
+        prefix = f"panel/{source}"
+        for metric in ("trace", "fraction"):
+            metrics[f"{prefix}/{metric}"] = composition[f"{metric}s"][source]
+            bounds = composition[f"{metric}_ci95"][source]
+            low, high = bounds if bounds is not None else (None, None)
+            metrics[f"{prefix}/{metric}_ci95_low"] = low
+            metrics[f"{prefix}/{metric}_ci95_high"] = high
+    for point in result["lag_curve"]:
+        key = f"panel/tau{point['horizon']}"
+        metrics[key] = point["tau"]
+        metrics[f"{key}_null_mean"] = point["null_mean"]
+    metrics["panel/seconds"] = perf_counter() - started
+    return metrics
 
 
 class ObservationShard:
