@@ -1,0 +1,32 @@
+name: active-matter-v6
+augmentation:
+  group: d4
+sampling:
+  replica_mining:
+    every: 250
+    k: 1
+    min_start: 20
+    metric: cosine
+    mutual: false
+    fallback: top1
+    start: 500
+    ramp: 500
+    control: false
+    descriptor: lda
+    lda_dims: 8
+criterion:
+  kind: full
+  lam: 0.3
+  weights: [0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0]
+  weights_end: [0.25, 0.25, 0.25, 0.25]
+observation:
+  path: /scratch/yz11445/fall26/data/v2_4_obs/train-observations.npz
+  weight: 0.25
+  future: 0.5
+  select: [alignment]
+  schedule:
+    start: 0.25
+    end: 0.0
+    hold: 250
+    ramp: 750
+    shape: cosine
