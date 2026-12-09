@@ -7,6 +7,7 @@ from torch import nn
 from torch.nn.utils import parametrizations
 
 from physics_jepa.model import BCS, vicreg_loss
+from physics_jepa.v1.anchors import NAMES
 from physics_jepa.v1.model import HORIZONS, Predictor
 
 from .config import validate_relation_weights
@@ -67,16 +68,20 @@ def relational_geometry(a, b, c, y, yp, h_idx, readers, w=FULL_WEIGHTS, *, no_co
 
 
 class Model(nn.Module):
-    def __init__(self, encoder, latent_dim, kind):
+    def __init__(self, encoder, latent_dim, kind, *, observation=False):
         super().__init__()
         self.encoder = encoder
         self.predictor = Predictor(latent_dim)
         self.readers = nn.ModuleList() if kind in (*BASELINES, "identity-readers") else make_readers(latent_dim)
+        self.heads = None
+        if observation:
+            self.heads = nn.ModuleDict({str(h): nn.Linear(latent_dim, len(NAMES)) for h in (0, *HORIZONS)})
 
 
 class Objective:
-    def __init__(self, config, *, replicas=False, mining=None):
+    def __init__(self, config, *, replicas=False, mining=None, observation=None):
         self.config = config
+        self.observation = observation
         self.kind = config["kind"]
         self.mining = mining
         if (replicas or mining is not None) and self.kind in BASELINES:
@@ -121,12 +126,14 @@ class Objective:
         return [start + fraction * (end - start)
                 for start, end in zip(self.weights, self.weights_end, strict=True)]
 
-    def __call__(self, model, z, h_idx, update):
+    def __call__(self, model, z, h_idx, update, *, clips=None):
         block_count, remainder = divmod(len(z), len(h_idx))
         allowed = (5, 6) if self.mining is not None else (self.block_count,)
         if remainder or block_count not in allowed:
             counts = " or ".join(map(str, allowed))
             raise ValueError(f"Expected {counts} clip blocks with {len(h_idx)} rows each")
+        if self.observation is not None:
+            z = z.float()
         a, b, c, y, yp, *replicas = z.float().chunk(block_count)
         replica = replicas[0] if replicas else None
         # Use V1's horizon embedding and residual MLP with one lookup per example.
@@ -172,5 +179,10 @@ class Objective:
             anchor = self.sigreg(a, y)
             metrics["hybrid_sigreg"] = anchor.detach()
             weighted = weighted + self.hybrid * anchor
+        total = prediction + weighted
+        if self.observation is not None:
+            obs = self.observation(model.heads, z, clips, h_idx)
+            metrics.update(obs)
+            total = total + self.observation.weight * obs["observation"]
         return {**metrics, "jepa": prediction, "geometry": regularizer, "weighted_geometry": weighted,
-                "total": prediction + weighted}
+                "total": total}

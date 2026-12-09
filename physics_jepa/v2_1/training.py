@@ -16,6 +16,7 @@ from physics_jepa.v1.training import atomic_torch_save, make_optimizer
 
 from .data import rank_slice
 from .objective import Model, Objective
+from .observations import ObservationLoss
 
 
 class EfficientAttention(TorchFunctionMode):
@@ -138,7 +139,10 @@ def backward_batch(model, objective, packed, plan, microbatch, *, update=0, rank
         saved = local_forward(model.encoder, read, batches, bf16, model.predictor.mlp[-1].out_features, device)
     z = gather_rows(saved, len(plan.clips), world_size).detach().requires_grad_()
     horizons = torch.as_tensor(plan.h_idx, dtype=torch.long, device=device)
-    metrics = objective(model, z, horizons, update)
+    if model.heads is not None:
+        metrics = objective(model, z, horizons, update, clips=plan.clips)
+    else:
+        metrics = objective(model, z, horizons, update)
     if not metrics["total"].isfinite():
         raise FloatingPointError("Nonfinite V2.1 training objective")
     metrics["total"].backward()
@@ -152,22 +156,30 @@ def backward_batch(model, objective, packed, plan, microbatch, *, update=0, rank
         if not matches.item():
             raise AssertionError("Encoder replay differed from cached latents")
     sync_gradients(model.encoder.parameters(), world_size)
-    sync_gradients((*model.predictor.parameters(), *model.readers.parameters()), world_size, average=True)
+    head_parameters = model.heads.parameters() if model.heads is not None else ()
+    sync_gradients((*model.predictor.parameters(), *model.readers.parameters(), *head_parameters),
+                   world_size, average=True)
     keys, values = zip(*metrics.items(), strict=True)
     return dict(zip(keys, torch.stack([value.detach() for value in values]).tolist(), strict=True))
 
 
 class Trainer:
-    def __init__(self, config, encoder, device, *, verify_replay=False):
+    def __init__(self, config, encoder, device, *, verify_replay=False, pack=None):
         self.config, self.device = config, device
         train = config["train"]
         self.attention = train["attention"]
         self.bf16 = train["bf16"] and device.type == "cuda" and torch.cuda.is_bf16_supported()
         self.verify_replay = verify_replay
-        self.model = Model(encoder, config["model"]["latent_dim"], config["criterion"]["kind"]).to(device)
+        observation = None
+        if "observation" in config:
+            if pack is None:
+                raise ValueError("Observation training requires a train pack")
+            observation = ObservationLoss(config["observation"], pack, device)
+        self.model = Model(encoder, config["model"]["latent_dim"], config["criterion"]["kind"],
+                           observation=observation is not None).to(device)
         sampling = config.get("sampling", {})
         self.objective = Objective(config["criterion"], replicas="replica_partners" in sampling,
-                                   mining=sampling.get("replica_mining"))
+                                   mining=sampling.get("replica_mining"), observation=observation)
         self.optimizer, self.scheduler = make_optimizer(self.model, train)
         decay, exempt = self.optimizer.param_groups
         reader_ids = {id(p) for p in self.model.readers.parameters()}

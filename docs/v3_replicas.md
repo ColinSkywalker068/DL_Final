@@ -34,6 +34,10 @@ Weights follow `[w_V, w_P, w_F, w_X]`. With the supplied D4 overlays, they start
 
 Round 1's mined neighbors matched α more closely than ζ, and the replace run's ζ ridge error increased. Strict requires mutual 1-NN agreement for a cross-simulation pair and uses a V2.1 within-simulation pair for unmatched trajectories. Half uses partial replacement and keeps the trajectory relation at half the weight of each of the other three relations.
 
+## V3.1 = V3 + observation anchors
+
+Use `--variant full-d4-v3add-obs`, `full-d4-v3strict-obs`, or `full-d4-v3half-obs` to enable the [companion observation loss](v2.4_observations.md). Each preset uses its V3 mining and weight schedule and adds `0.25 × (present + 0.5 × future)` to the JEPA and relational objective. Present supervision covers every encoded block, including `r` at its own trajectory, start, and D4 element. Future supervision uses `a → y` and `c → yp`. Resume restores the observation heads and optimizer state together with the mined partner table.
+
 ## Course rules
 
 The submitted method initializes one JEPA from scratch and mines partners from that same model during training. It uses no pretrained weights, teacher, or precomputed partner file. The mining and optimizer paths use the fixed train split and have no access to α or ζ labels. Validation and test windows are reserved for evaluation on the prescribed splits.

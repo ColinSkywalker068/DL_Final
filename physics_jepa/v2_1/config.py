@@ -90,6 +90,8 @@ def read_config(variant, overrides=()):
     cli = OmegaConf.from_dotlist(list(overrides))
     if "augmentation" in overlay.keys() or "augmentation" in cli.keys():
         base["augmentation"] = {"group": "shift"}
+    if "observation" in overlay.keys() or "observation" in cli.keys():
+        base["observation"] = {"path": None, "weight": 0.25, "future": 0.5}
     # Opt-in V2.2 hybrid: SIGReg on (a, y) added on top of the relational criterion.
     if any("hybrid_sigreg" in (source.get("criterion") or {}) for source in (overlay, cli)):
         base.criterion["hybrid_sigreg"] = 0.0
@@ -116,6 +118,17 @@ def read_config(variant, overrides=()):
     augmentation = cfg.get("augmentation", {})
     if not isinstance(augmentation, dict) or augmentation.get("group", "shift") not in ("shift", "d4"):
         raise ValueError("augmentation.group must be shift or d4")
+    if "observation" in cfg:
+        observation = cfg["observation"]
+        if not isinstance(observation, dict):
+            raise ValueError("observation must be a mapping")
+        path = observation["path"]
+        if not isinstance(path, str) or not path.strip():
+            raise ValueError("observation.path must be a nonempty path")
+        for key in ("weight", "future"):
+            value = observation[key]
+            if type(value) not in (int, float) or not 0 <= value < float("inf"):
+                raise ValueError(f"observation.{key} must be a nonnegative finite number")
     sampling = cfg.get("sampling", {})
     if not isinstance(sampling, dict):
         raise ValueError("sampling must be a mapping")

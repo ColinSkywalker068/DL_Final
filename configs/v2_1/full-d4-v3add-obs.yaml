@@ -1,0 +1,20 @@
+name: active-matter-v3-add-obs
+augmentation:
+  group: d4
+sampling:
+  replica_mining:
+    every: 250
+    k: 3
+    min_start: 20
+    metric: cosine
+    mutual: false
+    start: 500
+    ramp: 500
+    control: false
+criterion:
+  weights: [0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0]
+  weights_end: [0.25, 0.25, 0.25, 0.25]
+observation:
+  path: /scratch/yz11445/fall26/data/v2_4_obs/train-observations.npz
+  weight: 0.25
+  future: 0.5
