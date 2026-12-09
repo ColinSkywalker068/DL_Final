@@ -7,6 +7,7 @@ import torch
 
 from physics_jepa.v1.anchors import ANCHOR_VERSION, CATEGORIES, NAMES
 
+from .config import observation_indices, scheduled_value
 from .d4 import D4_ORDER
 from .data import FRAMES, HORIZONS, TRAJECTORY_FRAMES
 
@@ -39,8 +40,8 @@ def load_targets(path, pack, device):
     return torch.from_numpy(values).to(device)
 
 
-def record_errors(metrics, label, errors):
-    metrics[label] = errors.mean()
+def record_errors(metrics, label, errors, selected):
+    metrics[label] = (errors if selected is None else errors.index_select(0, selected)).mean()
     for name, error in zip(NAMES, errors, strict=True):
         metrics[f"{label}/anchors/{name}"] = error
     for name, span in CATEGORIES.items():
@@ -52,6 +53,15 @@ class ObservationLoss:
         self.targets = load_targets(config["path"], pack, device)
         self.weight = config["weight"]
         self.future = config["future"]
+        self.schedule = config.get("schedule")
+        self.selected = None
+        if "select" in config:
+            self.selected = torch.tensor(observation_indices(config["select"]), device=device)
+
+    def weight_at(self, update):
+        if self.schedule is None:
+            return self.weight
+        return scheduled_value(self.schedule, update)
 
     def __call__(self, heads, z, clips, h_idx):
         rows = torch.as_tensor(clips, dtype=torch.long, device=z.device)
@@ -71,10 +81,10 @@ class ObservationLoss:
             if mask.any():
                 errors = (heads[str(h)](contexts[:, mask]) - future_targets[:, mask]).square().mean(0)
                 future_errors[mask] = errors
-                record_errors(metrics, f"future/h{h}", errors.mean(0))
+                record_errors(metrics, f"future/h{h}", errors.mean(0), self.selected)
 
         # Match JEPA's two-pair average and equal weight for each sampled row.
-        record_errors(metrics, "present", present_errors)
-        record_errors(metrics, "future", future_errors.mean(0))
+        record_errors(metrics, "present", present_errors, self.selected)
+        record_errors(metrics, "future", future_errors.mean(0), self.selected)
         metrics["observation"] = metrics["present"] + self.future * metrics["future"]
         return metrics

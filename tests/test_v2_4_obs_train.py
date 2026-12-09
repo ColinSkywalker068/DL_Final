@@ -1,7 +1,12 @@
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import json
+import os
+import subprocess
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -12,9 +17,11 @@ from torch import distributed as dist, multiprocessing as mp
 
 from physics_jepa.v1.anchors import ANCHOR_VERSION, CATEGORIES, NAMES
 from physics_jepa.v1.model import Encoder, HORIZONS
+from physics_jepa.v1.training import seed_everything
 from physics_jepa.v2_1.config import read_config
-from physics_jepa.v2_1.d4 import D4Sampler
-from physics_jepa.v2_1.data import Pack
+from physics_jepa.v2_1.d4 import D4Clips, D4Sampler
+from physics_jepa.v2_1.data import Pack, PackedSplit, TrajectorySampler
+from physics_jepa.v2_1.replicas import mine_partners
 from physics_jepa.v2_1.run import train
 from physics_jepa.v2_1.training import Trainer
 from test_v2_1_training import DEVICE, TinyEncoder, fixture, write_pack
@@ -32,6 +39,54 @@ def write_observations(path, pack, **changes):
         "pack_identity": pack.identity, "anchor_version": ANCHOR_VERSION, **changes,
     })
     return values
+
+
+def capture_default_artifacts(root, output):
+    """Run the same synthetic steps with the code from either source tree."""
+    torch.set_num_threads(1)
+    pack = Pack(root / "pack")
+    for variant in ("full-obs", "full-d4-v3add-obs", "full-d4-v3add"):
+        overrides = ["model.latent_dim=4", "train.batch_size=2", "train.microbatch=3", "train.updates=504"]
+        if variant.endswith("-obs"):
+            overrides.append(f"observation.path={root / 'targets.npz'}")
+        else:
+            overrides.extend(("sampling.replica_mining.descriptor=lda", "sampling.replica_mining.lda_dims=3"))
+        cfg = read_config(variant, overrides)
+        seed_everything(cfg["seed"])
+        trainer = Trainer(cfg, TinyEncoder(), DEVICE, pack=pack, verify_replay=True)
+        packed = PackedSplit(pack, "train", DEVICE)
+        sampler = TrajectorySampler(len(packed.frames), 2, cfg["seed"], resolution=3)
+        if cfg.get("augmentation", {}).get("group") == "d4":
+            packed = D4Clips(packed, pack.stats)
+            sampler = D4Sampler(len(packed.frames), 2, cfg["seed"], resolution=3)
+        folder = output / variant
+        folder.mkdir(parents=True)
+        (folder / "config.json").write_text(json.dumps(cfg))
+        mining = cfg.get("sampling", {}).get("replica_mining")
+        state = {}
+        for update in (0, 1, 500, 501, 502):
+            if mining is not None and update == mining["start"]:
+                rows = np.column_stack((np.repeat(np.arange(len(packed.frames)), 6),
+                                        np.tile(np.arange(20, 26), len(packed.frames)),
+                                        np.zeros((len(packed.frames) * 6, 3), dtype=int)))
+                with torch.no_grad():
+                    embeddings = trainer.model.encoder(packed.clips(rows)).numpy()
+                settings = {key: value for key, value in mining.items() if key not in ("every", "start", "ramp")}
+                sampler.replica_partners = mine_partners(rows[:, 0], rows[:, 1], embeddings,
+                                                         seed=cfg["seed"], **settings)
+                state["replica_table"] = sampler.replica_partners
+            plan = sampler.plan(update)
+            np.save(folder / f"clips-{update}.npy", plan.clips)
+            np.save(folder / f"horizons-{update}.npy", plan.h_idx)
+            with torch.no_grad():
+                z = trainer.model.encoder(packed.clips(plan.clips))
+                losses = trainer.objective(trainer.model, z, torch.from_numpy(plan.h_idx), update, clips=plan.clips)
+            torch.save(losses, folder / f"losses-{update}.pth")
+            metrics = trainer.step(packed, plan, update, 3)
+            if "observation" not in cfg and "observation_weight" in metrics:
+                raise AssertionError("V4 without observations logged an observation weight")
+            trainer.save(folder / f"checkpoint-{update + 1}.pth", update=update + 1, run_state=state,
+                         stats=pack.stats, manifest=pack.identity)
 
 
 def make_trainer(path, pack, *, d4=True):
@@ -90,6 +145,94 @@ class ObservationTrainingTests(unittest.TestCase):
                 read_config("full-obs", [f"observation.{field}"])
         with self.assertRaises(ConfigKeyError):
             read_config("full-obs", ["observation.extra=true"])
+
+    def test_schedule_config_requires_valid_fields_and_matching_explicit_weight(self):
+        mapping = "{start: 0.25, end: 0, hold: 2, ramp: 4, shape: cosine}"
+        schedule = f"observation.schedule={mapping}"
+        self.assertEqual(read_config("full-obs", [schedule])["observation"]["weight"], 0.25)
+        cfg = read_config("smoke", [f"observation.path={self.path}",
+                                    schedule.replace("start: 0.25, end: 0", "start: 0, end: 0.5")])
+        self.assertEqual(cfg["observation"]["weight"], 0)
+        with self.assertRaisesRegex(ValueError, r"observation\.weight must equal"):
+            read_config("full-obs", [schedule, "observation.weight=0.5"])
+        for invalid in ("null", "[]", "{}", "{start: 0.25}", mapping[:-1] + ", extra: true}",
+                        mapping.replace("0.25", "0"), mapping.replace("0.25", "-1"),
+                        mapping.replace("0.25", ".inf"), mapping.replace("end: 0", "end: .nan"),
+                        mapping.replace("end: 0", "end: -1"), mapping.replace("end: 0", "end: false"),
+                        mapping.replace("0.25", "'0.25'"), mapping.replace("hold: 2", "hold: 2.0"),
+                        mapping.replace("hold: 2", "hold: -1"), mapping.replace("ramp: 4", "ramp: -1"),
+                        mapping.replace("ramp: 4", "ramp: true"), mapping.replace("cosine", "quadratic")):
+            with self.subTest(value=invalid), self.assertRaisesRegex(ValueError, r"observation\.schedule"):
+                read_config("full-obs", [f"observation.schedule={invalid}"])
+
+    def test_selection_config_requires_a_nonempty_list_of_unique_known_entries(self):
+        selection = "[dynamics, global_order, alignment]"
+        cfg = read_config("full-obs", [f"observation.select={selection}"])
+        self.assertEqual(cfg["observation"]["select"], ["dynamics", "global_order", "alignment"])
+        for invalid in ("null", "alignment", "{}", "[]", "[1]", "[true]", "[unknown]",
+                        "[alignment, alignment]", "[global_order, global_order]"):
+            with self.subTest(value=invalid), self.assertRaisesRegex(ValueError, r"observation\.select"):
+                read_config("full-obs", [f"observation.select={invalid}"])
+
+    def test_weight_schedule_boundaries(self):
+        write_observations(self.path, self.pack)
+        for shape in ("linear", "cosine"):
+            for hold, ramp in ((2, 4), (2, 0), (0, 0)):
+                with self.subTest(shape=shape, hold=hold, ramp=ramp):
+                    cfg = read_config("full-obs", [
+                        f"observation.path={self.path}", "model.latent_dim=4",
+                        f"observation.schedule={{start: 0.25, end: 0, hold: {hold}, ramp: {ramp}, shape: {shape}}}",
+                    ])
+                    weight_at = Trainer(cfg, TinyEncoder(), DEVICE, pack=self.pack).objective.observation.weight_at
+                    self.assertEqual(weight_at(hold + ramp), 0)
+                    self.assertEqual(weight_at(hold + ramp + 1), 0)
+                    if hold:
+                        self.assertEqual(weight_at(hold - 1), 0.25)
+                    if ramp:
+                        self.assertEqual(weight_at(hold), 0.25)
+                        self.assertAlmostEqual(weight_at(hold + 2), 0.125)
+                        self.assertAlmostEqual(weight_at(hold + 1), 0.1875 if shape == "linear" else 0.2133883476)
+                        self.assertAlmostEqual(weight_at(hold + 3), 0.0625 if shape == "linear" else 0.0366116524)
+
+    def test_selected_anchor_means_weight_the_whole_observation_loss(self):
+        table = write_observations(self.path, self.pack)
+        plan = D4Sampler(2, 2, 4, resolution=3).plan(3)
+        rows, h_idx = plan.clips, torch.from_numpy(plan.h_idx)
+        z = torch.arange(len(rows) * 4, dtype=torch.float32).reshape(-1, 4) / 40
+        targets = torch.from_numpy(table[rows[:, 0], rows[:, 1], rows[:, 4]])
+        present_errors = targets.square().mean(0)
+        future_errors = targets[3 * len(h_idx):].square().mean(0)
+        overrides = [f"observation.path={self.path}", "model.latent_dim=4",
+                     "observation.schedule={start: 0.25, end: 0, hold: 1, ramp: 4, shape: linear}"]
+        cfg = read_config("full-obs", overrides)
+        trainer = Trainer(cfg, TinyEncoder(), DEVICE, pack=self.pack)
+        model = trainer.model
+        with torch.no_grad():
+            for head in model.heads.values():
+                head.weight.zero_()
+                head.bias.zero_()
+        full = trainer.objective(model, z, h_idx, 3, clips=rows)
+        detail_keys = {key for key in full if "/anchors/" in key or "/categories/" in key}
+        selected = [0, 3, 4, 5]
+        results = []
+        for selection in ("alignment, velocity_energy, global_order",
+                          "orientation_gradient_energy, global_order, local_order, velocity_energy"):
+            cfg = read_config("full-obs", [*overrides, f"observation.select=[{selection}]"])
+            objective = Trainer(cfg, TinyEncoder(), DEVICE, pack=self.pack).objective
+            metrics = objective(model, z, h_idx, 3, clips=rows)
+            present, future = present_errors[selected].mean(), future_errors[selected].mean()
+            torch.testing.assert_close(metrics["present"], present)
+            torch.testing.assert_close(metrics["future"], future)
+            base = metrics["jepa"] + metrics["weighted_geometry"]
+            torch.testing.assert_close(metrics["total"], base + 0.125 * (present + 0.5 * future))
+            torch.testing.assert_close({key: metrics[key] for key in detail_keys},
+                                       {key: full[key] for key in detail_keys}, atol=0, rtol=0)
+            bias_grad, = torch.autograd.grad(metrics["total"], model.heads["0"].bias)
+            self.assertEqual(bias_grad.nonzero().flatten().tolist(), selected)
+            end = objective(model, z, h_idx, 5, clips=rows)
+            torch.testing.assert_close(end["total"], base, atol=0, rtol=0)
+            results.append(metrics)
+        torch.testing.assert_close(*results, atol=0, rtol=0)
 
     def test_trainer_rejects_missing_incompatible_or_nonfinite_targets(self):
         cases = (
@@ -198,6 +341,21 @@ class ObservationTrainingTests(unittest.TestCase):
     def test_training_resume_restores_heads_and_optimizer_without_label_io(self):
         self.check_resume("full-d4-obs", 1, 2, [])
 
+    def test_scheduled_subset_resume_mid_ramp_is_exact_and_logs_weight(self):
+        stdout = StringIO()
+        with redirect_stdout(stdout), patch("physics_jepa.v2_1.run.initialize_wandb") as initialize_wandb:
+            _, rows = self.check_resume("full-d4-v3add-obs", 3, 6, [
+                "observation.select=[alignment]",
+                "observation.schedule={start: 0.25, end: 0, hold: 1, ramp: 4, shape: linear}",
+            ])
+        weights = [0.25, 0.25, 0.1875, 0.125, 0.0625, 0.0]
+        self.assertEqual([row["observation_weight"] for row in rows if row["event"] == "train"], weights)
+        self.assertEqual([json.loads(line)["observation_weight"] for line in stdout.getvalue().splitlines()
+                          if '"observation_weight"' in line], weights * 2)
+        log_rows = (call.args[0] for call in initialize_wandb.return_value.log.call_args_list)
+        key = "train/observation_weight"
+        self.assertEqual([row[key] for row in log_rows if key in row], weights * 2)
+
     def test_v31_resume_restores_observation_heads_and_mined_table(self):
         saved, rows = self.check_resume("full-d4-v3strict-obs", 3, 5, [
             "sampling.replica_mining.every=2", "sampling.replica_mining.start=2", "sampling.replica_mining.ramp=2",
@@ -253,6 +411,28 @@ class ObservationTrainingTests(unittest.TestCase):
         self.assertEqual({key.split(".", 1)[0] for key in saved["model"]}, {"encoder", "predictor", "readers"})
         self.assertNotIn("heads", saved["model"]._metadata)
         self.assertNotIn("observation", saved["config"])
+
+    @unittest.skipUnless(os.environ.get("V41_BASELINE_ROOT"), "requires a babe2cc source tree")
+    def test_default_artifacts_are_byte_identical_to_babe2cc(self):
+        write_observations(self.path, self.pack)
+        tests = Path(__file__).resolve().parent
+        base = Path(os.environ["V41_BASELINE_ROOT"]).resolve()
+        reference, actual = self.root / "reference", self.root / "actual"
+        command = (
+            "from pathlib import Path; import sys; "
+            "from test_v2_4_obs_train import capture_default_artifacts; "
+            "capture_default_artifacts(*map(Path, sys.argv[1:]))"
+        )
+        for source, output in ((base, reference), (tests.parent, actual)):
+            paths = [str(source), str(tests)]
+            if os.environ.get("PYTHONPATH"):
+                paths.append(os.environ["PYTHONPATH"])
+            subprocess.run([sys.executable, "-c", command, str(self.root), str(output)], cwd=source, check=True,
+                           env={**os.environ, "PYTHONPATH": os.pathsep.join(paths)})
+        files = sorted(path.relative_to(reference) for path in reference.rglob("*") if path.is_file())
+        self.assertEqual(files, sorted(path.relative_to(actual) for path in actual.rglob("*") if path.is_file()))
+        for path in files:
+            self.assertTrue((reference / path).read_bytes() == (actual / path).read_bytes(), str(path))
 
     def test_full_observation_model_stays_below_course_parameter_limit(self):
         torch.set_num_threads(1)

@@ -1,7 +1,5 @@
 """Full-batch JEPA prediction and the proposal's relational criterion."""
 
-from math import cos, pi
-
 import torch
 from torch import nn
 from torch.nn.utils import parametrizations
@@ -10,7 +8,7 @@ from physics_jepa.model import BCS, vicreg_loss
 from physics_jepa.v1.anchors import NAMES
 from physics_jepa.v1.model import HORIZONS, Predictor
 
-from .config import validate_relation_weights
+from .config import scheduled_value, validate_relation_weights
 
 
 FULL_WEIGHTS = (1 / 3, 1 / 3, 1 / 3)
@@ -105,16 +103,7 @@ class Objective:
         schedule = self.config.get("lam_schedule")
         if schedule is None:
             return self.config["lam"]
-        start, end = schedule["start"], schedule["end"]
-        hold, ramp = schedule["hold"], schedule["ramp"]
-        if update >= hold + ramp:
-            return end
-        if update <= hold:
-            return start
-        progress = (update - hold) / ramp
-        if schedule["shape"] == "cosine":
-            progress = (1 - cos(pi * progress)) / 2
-        return (1 - progress) * start + progress * end
+        return scheduled_value(schedule, update)
 
     def weights_at(self, update):
         if self.weights_end is None or update <= self.mining["start"]:
@@ -183,6 +172,6 @@ class Objective:
         if self.observation is not None:
             obs = self.observation(model.heads, z, clips, h_idx)
             metrics.update(obs)
-            total = total + self.observation.weight * obs["observation"]
+            total = total + self.observation.weight_at(update) * obs["observation"]
         return {**metrics, "jepa": prediction, "geometry": regularizer, "weighted_geometry": weighted,
                 "total": total}

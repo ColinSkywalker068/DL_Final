@@ -215,6 +215,8 @@ class Trainer:
         if world_size > 1:
             dist.all_reduce(stats, op=dist.ReduceOp.MAX)
         elapsed, data, allocated, reserved = stats.tolist()
+        if self.objective.observation is not None:
+            metrics["observation_weight"] = self.objective.observation.weight_at(update)
         return {**metrics, "lam": self.objective.lambda_at(update), "grad_norm": norm.item(),
                 "lr": lr, "seconds": elapsed, "data_seconds": data,
                 "clips": len(plan.clips), "clips_per_second": len(plan.clips) / elapsed,

@@ -1,8 +1,11 @@
 """Resolve the V2.1 defaults, variant overlay and command-line overrides."""
 
+from math import cos, pi
 from pathlib import Path
 
 from omegaconf import OmegaConf
+
+from physics_jepa.v1.anchors import CATEGORIES, NAMES
 
 from .data import FRAMES, TRAJECTORY_FRAMES, validate_replica_jitter, validate_start_sampling
 from .replicas import resolve_lda_dims
@@ -18,28 +21,65 @@ def positive_int(value):
     return type(value) is int and value > 0
 
 
+def validate_schedule(schedule, prefix, *, allow_zero=False):
+    if not isinstance(schedule, dict) or schedule.keys() != {"start", "end", "hold", "ramp", "shape"}:
+        raise ValueError(f"{prefix} must specify start, end, hold, ramp and shape")
+    for key in ("start", "end"):
+        value = schedule[key]
+        if (type(value) not in (int, float) or not 0 <= value < float("inf")
+                or (value == 0 and not allow_zero)):
+            bound = "nonnegative" if allow_zero else "positive"
+            raise ValueError(f"{prefix}.{key} must be a {bound} finite number")
+    if not (schedule["start"] or schedule["end"]):
+        raise ValueError(f"{prefix}.start and {prefix}.end cannot both be zero")
+    for key in ("hold", "ramp"):
+        value = schedule[key]
+        if type(value) is not int or value < 0:
+            raise ValueError(f"{prefix}.{key} must be a nonnegative integer")
+    if schedule["shape"] not in ("cosine", "linear"):
+        raise ValueError(f"{prefix}.shape must be cosine or linear")
+
+
+def scheduled_value(schedule, update):
+    start, end = schedule["start"], schedule["end"]
+    hold, ramp = schedule["hold"], schedule["ramp"]
+    if update >= hold + ramp:
+        return end
+    if update <= hold:
+        return start
+    progress = (update - hold) / ramp
+    if schedule["shape"] == "cosine":
+        progress = (1 - cos(pi * progress)) / 2
+    return (1 - progress) * start + progress * end
+
+
 def configure_lam_schedule(criterion, *, explicit_lam, relational):
     if not relational:
         raise ValueError("criterion.lam_schedule applies only to relational criteria")
     schedule = criterion["lam_schedule"]
-    if not isinstance(schedule, dict) or schedule.keys() != {"start", "end", "hold", "ramp", "shape"}:
-        raise ValueError("criterion.lam_schedule must specify start, end, hold, ramp and shape")
-    for key in ("start", "end"):
-        value = schedule[key]
-        if type(value) not in (int, float) or not 0 < value < float("inf"):
-            raise ValueError(f"criterion.lam_schedule.{key} must be a positive finite number")
-    for key in ("hold", "ramp"):
-        value = schedule[key]
-        if type(value) is not int or value < 0:
-            raise ValueError(f"criterion.lam_schedule.{key} must be a nonnegative integer")
-    if schedule["shape"] not in ("cosine", "linear"):
-        raise ValueError("criterion.lam_schedule.shape must be cosine or linear")
+    validate_schedule(schedule, "criterion.lam_schedule")
     if explicit_lam:
         lam = criterion["lam"]
         if type(lam) not in (int, float) or lam != schedule["end"]:
             raise ValueError("criterion.lam must equal criterion.lam_schedule.end")
     else:
         criterion["lam"] = schedule["end"]
+
+
+def observation_indices(selection):
+    if not isinstance(selection, list) or not selection or not all(isinstance(name, str) for name in selection):
+        raise ValueError("observation.select must be a nonempty list of strings")
+    if len(set(selection)) != len(selection):
+        raise ValueError("observation.select must not repeat entries")
+    names = set()
+    for name in selection:
+        if name in CATEGORIES:
+            names.update(NAMES[CATEGORIES[name]])
+        elif name in NAMES:
+            names.add(name)
+        else:
+            raise ValueError(f"Unknown observation.select entry: {name}")
+    return [index for index, name in enumerate(NAMES) if name in names]
 
 
 def validate_relation_weights(weights, replicas, *, key="weights"):
@@ -90,8 +130,11 @@ def read_config(variant, overrides=()):
     cli = OmegaConf.from_dotlist(list(overrides))
     if "augmentation" in overlay.keys() or "augmentation" in cli.keys():
         base["augmentation"] = {"group": "shift"}
+    observation_sources = (overlay.get("observation"), cli.get("observation"))
     if "observation" in overlay.keys() or "observation" in cli.keys():
-        base["observation"] = {"path": None, "weight": 0.25, "future": 0.5}
+        optional = {key: None for key in ("schedule", "select")
+                    if any(OmegaConf.is_dict(source) and key in source for source in observation_sources)}
+        base["observation"] = {"path": None, "weight": 0.25, "future": 0.5, **optional}
     # Opt-in V2.2 hybrid: SIGReg on (a, y) added on top of the relational criterion.
     if any("hybrid_sigreg" in (source.get("criterion") or {}) for source in (overlay, cli)):
         base.criterion["hybrid_sigreg"] = 0.0
@@ -129,6 +172,15 @@ def read_config(variant, overrides=()):
             value = observation[key]
             if type(value) not in (int, float) or not 0 <= value < float("inf"):
                 raise ValueError(f"observation.{key} must be a nonnegative finite number")
+        if "schedule" in observation:
+            schedule = observation["schedule"]
+            validate_schedule(schedule, "observation.schedule", allow_zero=True)
+            explicit_weight = any(OmegaConf.is_dict(source) and "weight" in source for source in observation_sources)
+            if explicit_weight and observation["weight"] != schedule["start"]:
+                raise ValueError("observation.weight must equal observation.schedule.start")
+            observation["weight"] = schedule["start"]
+        if "select" in observation:
+            observation_indices(observation["select"])
     sampling = cfg.get("sampling", {})
     if not isinstance(sampling, dict):
         raise ValueError("sampling must be a mapping")

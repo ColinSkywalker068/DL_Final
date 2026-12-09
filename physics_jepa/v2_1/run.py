@@ -64,7 +64,7 @@ def record(output, wandb_run, kind, update, metrics, *, panel_metrics=None):
         if "clip_blocks" in row:
             summary["clip_blocks"] = row["clip_blocks"]
         if "observation" in row:
-            summary.update({key: row[key] for key in ("observation", "present", "future")})
+            summary.update({key: row[key] for key in ("observation", "present", "future", "observation_weight")})
         print(json.dumps(summary), flush=True)
     else:
         print(line, flush=True)
