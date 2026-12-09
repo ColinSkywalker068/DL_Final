@@ -1,0 +1,19 @@
+MSE on test
+file                      F  linear α  linear ζ  linear      λ   kNN α   kNN ζ     kNN   k
+sigreg-s42-a800.npz       4    0.0519    0.0184  0.0352    0.1  0.0376  0.0149  0.0262  10
+sigreg-s137-a800.npz      4    0.0562    0.0209  0.0386      1  0.0374  0.0155  0.0265  50
+sigreg-s2026-h20.npz      4    0.0583    0.0187  0.0385   0.01  0.0315  0.0130  0.0223  20
+sigreg-d4-s42-a800.npz    4    0.0283    0.0165  0.0224    0.1  0.0277  0.0158  0.0217  20
+sigreg-d4-s137-a800.npz   4    0.0389    0.0155  0.0272    0.1  0.0213  0.0085  0.0149  20
+sigreg-d4-s2026-h20.npz   4    0.0507    0.0206  0.0357      1  0.0260  0.0136  0.0198  10
+vicreg-s42-h20.npz        4    0.1725    0.3441  0.2583    100  0.1115  0.2885  0.2000  20
+jepaonly-s42-h20.npz      4    0.4746    0.9280  0.7013    100  0.4613  0.9513  0.7063  50
+
+receipt sigreg-s42-a800.npz  file f2c747caf92f  score.py da90da7af110  F 4  d 64  linear 0.0352  kNN 0.0262
+receipt sigreg-s137-a800.npz  file 9b16ee27f4c6  score.py da90da7af110  F 4  d 64  linear 0.0386  kNN 0.0265
+receipt sigreg-s2026-h20.npz  file 2c51251348fa  score.py da90da7af110  F 4  d 64  linear 0.0385  kNN 0.0223
+receipt sigreg-d4-s42-a800.npz  file 7e3208691a56  score.py da90da7af110  F 4  d 64  linear 0.0224  kNN 0.0217
+receipt sigreg-d4-s137-a800.npz  file 9c59120fad0a  score.py da90da7af110  F 4  d 64  linear 0.0272  kNN 0.0149
+receipt sigreg-d4-s2026-h20.npz  file fe759628f2dd  score.py da90da7af110  F 4  d 64  linear 0.0357  kNN 0.0198
+receipt vicreg-s42-h20.npz  file aa48c6e3dae5  score.py da90da7af110  F 4  d 64  linear 0.2583  kNN 0.2000
+receipt jepaonly-s42-h20.npz  file ed86f7a88383  score.py da90da7af110  F 4  d 64  linear 0.7013  kNN 0.7063

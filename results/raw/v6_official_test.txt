@@ -1,0 +1,15 @@
+MSE on test
+file                      F  linear α  linear ζ  linear      λ   kNN α   kNN ζ     kNN   k
+v41-alignfaded4-s42-a800.npz  4    0.0300    0.0207  0.0253      1  0.0193  0.0163  0.0178  20
+v41-alignfaded4-s137-a800.npz  4    0.0258    0.0209  0.0234  0.001  0.0238  0.0167  0.0202  20
+v41-alignfaded4-s2026-a800.npz  4    0.0353    0.0142  0.0247     10  0.0309  0.0134  0.0221  20
+v41-alignfaded4-s1-a800.npz  4    0.0285    0.0188  0.0237      1  0.0209  0.0182  0.0195  10
+v41-alignfaded4-s2-a800.npz  4    0.0291    0.0155  0.0223    100  0.0228  0.0176  0.0202  10
+v41-alignfaded4-s3-a800.npz  4    0.0288    0.0171  0.0229      1  0.0270  0.0138  0.0204  20
+
+receipt v41-alignfaded4-s42-a800.npz  file 39178ec931ee  score.py da90da7af110  F 4  d 64  linear 0.0253  kNN 0.0178
+receipt v41-alignfaded4-s137-a800.npz  file 6ead0acae185  score.py da90da7af110  F 4  d 64  linear 0.0234  kNN 0.0202
+receipt v41-alignfaded4-s2026-a800.npz  file 07808a732f19  score.py da90da7af110  F 4  d 64  linear 0.0247  kNN 0.0221
+receipt v41-alignfaded4-s1-a800.npz  file 4e19e3586ab1  score.py da90da7af110  F 4  d 64  linear 0.0237  kNN 0.0195
+receipt v41-alignfaded4-s2-a800.npz  file 718a60ea5263  score.py da90da7af110  F 4  d 64  linear 0.0223  kNN 0.0202
+receipt v41-alignfaded4-s3-a800.npz  file 2595fb3c3068  score.py da90da7af110  F 4  d 64  linear 0.0229  kNN 0.0204

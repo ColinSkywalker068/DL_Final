@@ -1,0 +1,54 @@
+# Official active_matter scores
+
+These are the official validation and test scores for V6 and the baselines, with per-run results in [official_scores.csv](official_scores.csv) and original scorer output in [raw/](raw/). The unmodified course scorer `instructions/score.py` (SHA-256 prefix `da90da7af110`) scored each run’s best checkpoint using its official three-split embedding archive `team-best.npz`, once in validation mode and once with `--test`. V6 uses the `configs/v2_1/v6.yaml` preset on branch `v6`. The baselines used the same pipeline and 2,100-update budget. The test split was used only for final reporting. Selection excluded test scores, as required by course rule 5. [V6 method](../docs/v6.md) · [Course rules](../instructions/project.pdf)
+
+## Table 1. Official MSE on seeds 42, 137, and 2026
+
+VICReg and JEPA without anti-collapse have results for seed 42 only. Means use the available seeds in this table. Official MSE is the average of the printed linear and kNN columns. The CSV and tables display MSE to four decimal places, rounding exact ties up. Summary statistics use the official MSE before this final rounding.
+
+| Method | Val 42 / 137 / 2026 | Val mean | Test 42 / 137 / 2026 | Test mean | Test mean linear α | Test mean linear ζ | Test mean linear | Test mean kNN α | Test mean kNN ζ | Test mean kNN |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| V6 | 0.0105 / 0.0109 / 0.0136 | 0.0117 | 0.0216 / 0.0218 / 0.0234 | 0.0223 | 0.0304 | 0.0186 | 0.0245 | 0.0247 | 0.0155 | 0.0200 |
+| SIGReg | 0.0159 / 0.0132 / 0.0119 | 0.0137 | 0.0307 / 0.0326 / 0.0304 | 0.0312 | 0.0555 | 0.0193 | 0.0374 | 0.0355 | 0.0145 | 0.0250 |
+| SIGReg + D4 | 0.0094 / 0.0101 / 0.0105 | 0.0100 | 0.0221 / 0.0211 / 0.0278 | 0.0236 | 0.0393 | 0.0175 | 0.0284 | 0.0250 | 0.0126 | 0.0188 |
+| VICReg | 0.1834 / — / — | 0.1834 | 0.2292 / — / — | 0.2292 | 0.1725 | 0.3441 | 0.2583 | 0.1115 | 0.2885 | 0.2000 |
+| JEPA, no anti-collapse | 0.6207 / — / — | 0.6207 | 0.7038 / — / — | 0.7038 | 0.4746 | 0.9280 | 0.7013 | 0.4613 | 0.9513 | 0.7063 |
+
+Every method has higher mean official MSE on test than on validation.
+
+## Table 2. Official MSE across all six V6 seeds
+
+| Seed | Validation | Test |
+| --- | ---: | ---: |
+| 42 | 0.0105 | 0.0216 |
+| 137 | 0.0109 | 0.0218 |
+| 2026 | 0.0136 | 0.0234 |
+| 1 | 0.0144 | 0.0216 |
+| 2 | 0.0124 | 0.0213 |
+| 3 | 0.0105 | 0.0217 |
+| Mean ± population SD | 0.0120 ± 0.0015 | 0.0219 ± 0.0007 |
+
+## Table 3. Per-run test scores
+
+Per-run validation scores are in the [CSV](official_scores.csv). Complete scorer outputs and test receipts are in [raw/](raw/).
+
+| File | Method | Seed | F | Linear α | Linear ζ | Linear | λ | kNN α | kNN ζ | kNN | k | Official |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `v41-alignfaded4-s42-a800.npz` | V6 | 42 | 4 | 0.0300 | 0.0207 | 0.0253 | 1 | 0.0193 | 0.0163 | 0.0178 | 20 | 0.0216 |
+| `v41-alignfaded4-s137-a800.npz` | V6 | 137 | 4 | 0.0258 | 0.0209 | 0.0234 | 0.001 | 0.0238 | 0.0167 | 0.0202 | 20 | 0.0218 |
+| `v41-alignfaded4-s2026-a800.npz` | V6 | 2026 | 4 | 0.0353 | 0.0142 | 0.0247 | 10 | 0.0309 | 0.0134 | 0.0221 | 20 | 0.0234 |
+| `v41-alignfaded4-s1-a800.npz` | V6 | 1 | 4 | 0.0285 | 0.0188 | 0.0237 | 1 | 0.0209 | 0.0182 | 0.0195 | 10 | 0.0216 |
+| `v41-alignfaded4-s2-a800.npz` | V6 | 2 | 4 | 0.0291 | 0.0155 | 0.0223 | 100 | 0.0228 | 0.0176 | 0.0202 | 10 | 0.0213 |
+| `v41-alignfaded4-s3-a800.npz` | V6 | 3 | 4 | 0.0288 | 0.0171 | 0.0229 | 1 | 0.0270 | 0.0138 | 0.0204 | 20 | 0.0217 |
+| `sigreg-s42-a800.npz` | SIGReg | 42 | 4 | 0.0519 | 0.0184 | 0.0352 | 0.1 | 0.0376 | 0.0149 | 0.0262 | 10 | 0.0307 |
+| `sigreg-s137-a800.npz` | SIGReg | 137 | 4 | 0.0562 | 0.0209 | 0.0386 | 1 | 0.0374 | 0.0155 | 0.0265 | 50 | 0.0326 |
+| `sigreg-s2026-h20.npz` | SIGReg | 2026 | 4 | 0.0583 | 0.0187 | 0.0385 | 0.01 | 0.0315 | 0.0130 | 0.0223 | 20 | 0.0304 |
+| `sigreg-d4-s42-a800.npz` | SIGReg + D4 | 42 | 4 | 0.0283 | 0.0165 | 0.0224 | 0.1 | 0.0277 | 0.0158 | 0.0217 | 20 | 0.0221 |
+| `sigreg-d4-s137-a800.npz` | SIGReg + D4 | 137 | 4 | 0.0389 | 0.0155 | 0.0272 | 0.1 | 0.0213 | 0.0085 | 0.0149 | 20 | 0.0211 |
+| `sigreg-d4-s2026-h20.npz` | SIGReg + D4 | 2026 | 4 | 0.0507 | 0.0206 | 0.0357 | 1 | 0.0260 | 0.0136 | 0.0198 | 10 | 0.0278 |
+| `vicreg-s42-h20.npz` | VICReg | 42 | 4 | 0.1725 | 0.3441 | 0.2583 | 100 | 0.1115 | 0.2885 | 0.2000 | 20 | 0.2292 |
+| `jepaonly-s42-h20.npz` | JEPA, no anti-collapse | 42 | 4 | 0.4746 | 0.9280 | 0.7013 | 100 | 0.4613 | 0.9513 | 0.7063 | 50 | 0.7038 |
+
+## Provenance
+
+The SHHPC source archives are `/scratch/yz11445/fall26/archive/v6-2026-12-10/` and `/scratch/yz11445/fall26/archive/baselines-2026-12-10/`. Each contains a `README.md` and `MANIFEST.sha256`. The run directories and checkpoints are stored in those archives outside the repository.
