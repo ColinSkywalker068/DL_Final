@@ -1,8 +1,8 @@
 # V5 — Why ζ lags, and a physics-code design
 
-**Status.** Design notes, 2026-12-09. Nothing on this branch is implemented or trained yet. Branch `v5` starts from `v4` (`c335fdb`) and adds only this document and a versions-table row.
+**Status.** Design notes, 2026-12-09. Nothing on this branch is implemented or trained yet. Branch `v5` starts from `v4` (`c335fdb`) and adds only this document and a versions-table row. **The physics code (§4A) is deferred** (Colin, 2026-12-09). The near-term V4 runs in §4B and an early-start fix for V4 are queued on branch `v4`, and observation anchors for V4 are explored on branch `v4.1`.
 
-**In one paragraph.** ζ is not missing from our embeddings, it is under-resolved. The embeddings order ζ correctly, and almost every ζ error is a confusion with the adjacent level. ζ is harder than α for every method, including SIGReg, for three reasons. Its label steps are about half as large. Its visible effect saturates at high ζ. And it acts indirectly and slowly through the orientation field. Our criterion makes this worse: about 40% of our embedding variance is time-within-trajectory and per-simulation content, against about 1% for SIGReg-D4. That spread is small next to an α step but as large as a ζ step. V5 proposes to make the representation stationary along a trajectory with a label-free **physics code**: a part of the embedding that must stay constant along a trajectory and must help the predictor forecast distant windows of the same trajectory.
+**In one paragraph.** ζ is not missing from our embeddings, it is under-resolved. The embeddings order ζ correctly, and almost every ζ error is a confusion with the adjacent level. ζ is harder than α for every method, including SIGReg, for three reasons. Its label steps are about half as large. Its visible effect saturates at high ζ. And it acts indirectly and slowly through the orientation field. Our criterion makes this worse: about 40% of our embedding variance is time-within-trajectory and per-simulation content, against about 1% for SIGReg-D4. That spread is small next to an α step but as large as a ζ step. The V4 seed check adds a second failure mode: seeds that escape collapse late end up with clean but low-rank embeddings, in which the ζ directions never develop (§1b). V5 proposes to make the representation stationary along a trajectory with a label-free **physics code**: a part of the embedding that must stay constant along a trajectory and must help the predictor forecast distant windows of the same trajectory.
 
 ## 1. Measurements
 
@@ -23,6 +23,21 @@ Frozen seed-42 embeddings, train → validation, z-scored features and labels, k
 | kNN ζ MSE by α = −5 … −1 | .066 .041 .021 .136 .054 | .060 .020 .012 .130 .056 | .015 .005 .005 .008 .026 |
 
 The validation split shares 16 of the 45 parameter groups with train, so the per-level rows rest on a few simulations each. Treat the per-α row as suggestive.
+
+## 1b. Two failure modes (V4 seed check)
+
+V4 seeds 137 and 2026 escaped the early stall about 500 updates late. Their evaluations (best checkpoint, raw validation) show that they do not fail like seed 42:
+
+| V4 run | Selection MSE | ζ ridge / kNN | Effective rank | Validation variance: parameter groups / sibling simulations / within-simulation time |
+|---|---|---|---|---|
+| Seed 42 | 0.0300 | 0.040 / 0.047 | 19.8 | 74% / 4% / 22% |
+| Seed 137 | 0.0593 | 0.122 / 0.088 | 10.8 | 92% / 0.4% / 7% |
+| Seed 2026 | 0.0440 | 0.070 / 0.073 | 10.6 | 93% / 0.3% / 7% |
+
+1. **Blurred ζ (seed 42).** High rank, with ζ present but overlapped by about 22% within-simulation time variance. Sections 2 and 3 describe this mode.
+2. **Undeveloped ζ (seeds 137 and 2026).** The embedding is almost purely parameter-group variance, with little time or fingerprint content, but it has only about 11 effective dimensions. The directions that separate adjacent ζ levels have not grown yet. This mode is about training dynamics, not nuisance. ζ arrives last in stepwise learning, so a late escape leaves too few updates for it. Seed 2026 was still improving at update 2100.
+
+The two modes call for different fixes. Mode 2 needs a faster or earlier escape (λ warm-up, earlier replica partners, or an early scaffold such as observation anchors), or more updates. Mode 1 needs less non-parameter variance (better partners, D4, or the physics code). Any V5 design should be checked against both: the physics code's prediction pressure could help mode 2 as well, but only if the code is learned early.
 
 ## 2. Why ζ is harder for every method
 
@@ -78,10 +93,10 @@ Only the replica relation tells the model that two different simulations share p
 
 V4 averages each trajectory over time before mining, so the build-up over time can masquerade as a ζ difference. A time-matched descriptor would compare trajectories window by window at equal starts, for example by concatenating time-binned means. Test it offline first: partner purity on existing `development.npz` files, with no training.
 
-## 5. Next steps (not started)
+## 5. Next steps (V5 itself not started)
 
 1. Agree on the design questions in §4A, then write the implementation spec.
-2. Decide B and C after V4 seeds 137 and 2026 report (decision rule in [V4](v4_lda.md)).
+2. V4 seeds 137 and 2026 reported best 0.0590 and 0.0446, so V4 fails the ≤ 0.040 robustness rule ([V4](v4_lda.md)). Queued on `v4`: λ warm-up and earlier partners (mode 2), and D4 with the warm-up (§4B). On `v4.1`: observation anchors as an early scaffold. C (time-matched mining) is not scheduled.
 3. Extra diagnostics worth running before V5:
    - ζ signal by channel group (orientation tensor vs flow) in raw-field statistics;
    - the α × ζ interaction;
