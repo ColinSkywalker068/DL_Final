@@ -52,3 +52,17 @@ Per-run validation scores are in the [CSV](official_scores.csv). Complete scorer
 ## Provenance
 
 The SHHPC source archives are `/scratch/yz11445/fall26/archive/v6-2026-12-10/` and `/scratch/yz11445/fall26/archive/baselines-2026-12-10/`. Each contains a `README.md` and `MANIFEST.sha256`. The run directories and checkpoints are stored in those archives outside the repository.
+
+## Embedding archives (`npz/`)
+
+`npz/v6/` and `npz/baselines/` hold the exact `team-best.npz` file that `score.py` scored for each run (official
+three-split format: `X_train/X_val/X_test`, `y_*`, `ids_*`, `num_frames`; d = 64). Each file is named `<run>.npz`, so
+re-scoring reproduces the receipts in `raw/` byte for byte (the receipt `file` hash is in the CSV column `npz_sha12`).
+To re-score, from the repository root with the dataset available:
+
+```bash
+python instructions/score.py --data /path/to/active_matter results/npz/v6/*.npz results/npz/baselines/*.npz          # validation
+python instructions/score.py --test --data /path/to/active_matter results/npz/v6/*.npz results/npz/baselines/*.npz   # test
+```
+
+These files contain embeddings only (no model weights). The checkpoints stay in the archives listed above.
