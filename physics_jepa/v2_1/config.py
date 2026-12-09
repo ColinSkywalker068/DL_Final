@@ -6,8 +6,10 @@ from pathlib import Path
 from omegaconf import OmegaConf
 
 from physics_jepa.v1.anchors import CATEGORIES, NAMES
+from physics_jepa.v1.model import validate_amplitude_view
 
-from .data import FRAMES, TRAJECTORY_FRAMES, validate_replica_jitter, validate_start_sampling
+from .d4 import validate_d4_schedule
+from .data import FRAMES, TRAJECTORY_FRAMES, validate_early_sampling, validate_replica_jitter, validate_start_sampling
 from .replicas import resolve_lda_dims
 
 
@@ -129,7 +131,12 @@ def read_config(variant, overrides=()):
     overlay = OmegaConf.load(CONFIG_DIR / f"{variant}.yaml")
     cli = OmegaConf.from_dotlist(list(overrides))
     if "augmentation" in overlay.keys() or "augmentation" in cli.keys():
-        base["augmentation"] = {"group": "shift"}
+        optional = {key: None for key in ("d4_start", "d4_prob")
+                    if any(OmegaConf.is_dict(source.get("augmentation")) and key in source.augmentation
+                           for source in (overlay, cli))}
+        base["augmentation"] = {"group": "shift", **optional}
+    if any("amplitude_view" in (source.get("model") or {}) for source in (overlay, cli)):
+        base.model["amplitude_view"] = None
     observation_sources = (overlay.get("observation"), cli.get("observation"))
     if "observation" in overlay.keys() or "observation" in cli.keys():
         optional = {key: None for key in ("schedule", "select")
@@ -143,7 +150,7 @@ def read_config(variant, overrides=()):
             base.criterion[key] = None
     sampling_defaults = {
         key: value for key, value in {"min_traj_gap": 0, "min_start": 0, "replica_jitter": 0,
-                                      "replica_partners": None, "replica_mining": MINING_DEFAULTS}.items()
+                                      "replica_partners": None, "replica_mining": MINING_DEFAULTS, "early": None}.items()
         if any(OmegaConf.is_dict(sampling) and key in sampling
                for sampling in (overlay.get("sampling"), cli.get("sampling")))
     }
@@ -161,6 +168,10 @@ def read_config(variant, overrides=()):
     augmentation = cfg.get("augmentation", {})
     if not isinstance(augmentation, dict) or augmentation.get("group", "shift") not in ("shift", "d4"):
         raise ValueError("augmentation.group must be shift or d4")
+    if {"d4_start", "d4_prob"} & augmentation.keys():
+        if augmentation.get("group") != "d4":
+            raise ValueError("augmentation.d4_start and augmentation.d4_prob require augmentation.group=d4")
+        validate_d4_schedule(augmentation.get("d4_start", 0), augmentation.get("d4_prob", 1))
     if "observation" in cfg:
         observation = cfg["observation"]
         if not isinstance(observation, dict):
@@ -184,7 +195,12 @@ def read_config(variant, overrides=()):
     sampling = cfg.get("sampling", {})
     if not isinstance(sampling, dict):
         raise ValueError("sampling must be a mapping")
-    validate_start_sampling(sampling.get("min_traj_gap", 0), sampling.get("min_start", 0))
+    min_traj_gap, min_start = sampling.get("min_traj_gap", 0), sampling.get("min_start", 0)
+    validate_start_sampling(min_traj_gap, min_start)
+    if "early" in sampling:
+        validate_early_sampling(sampling["early"], min_traj_gap, min_start)
+    if "amplitude_view" in cfg["model"]:
+        validate_amplitude_view(cfg["model"]["amplitude_view"])
     latent_dim = cfg["model"]["latent_dim"]
     if not positive_int(latent_dim) or latent_dim > 1024:
         raise ValueError("model.latent_dim must be between 1 and 1024")

@@ -102,7 +102,9 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
     signal.signal(signal.SIGTERM, request_stop)
     seed_everything(cfg["seed"])
     settings = cfg["train"]
-    d4_enabled = cfg.get("augmentation", {}).get("group") == "d4"
+    augmentation = cfg.get("augmentation", {})
+    d4_enabled = augmentation.get("group") == "d4"
+    d4_schedule = {key: augmentation[key] for key in ("d4_start", "d4_prob") if key in augmentation}
     sampling = cfg.get("sampling", {})
     mining = sampling.get("replica_mining")
     min_traj_gap = sampling.get("min_traj_gap", 0)
@@ -265,6 +267,7 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
             len(packed.frames), settings["batch_size"], cfg["seed"], packed.frames.shape[-1],
             min_traj_gap=min_traj_gap, min_start=min_start,
             replica_partners=replica_partners, replica_jitter=sampling.get("replica_jitter", 0),
+            early=sampling.get("early"), **d4_schedule,
         )
         if rank == 0:
             run = initialize_wandb(args.output, cfg, state, trainer.bf16, world_size)
@@ -331,6 +334,8 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
             if rank == 0:
                 if d4_enabled:
                     metrics["d4_counts"] = plan.group_counts()
+                    if d4_schedule:
+                        metrics["d4_share"] = 1 - metrics["d4_counts"]["0"] / len(plan.clips)
                 if min_traj_gap or min_start:
                     starts = plan.clips[:, 1].reshape(-1, len(plan.h_idx))
                     t, s = starts[0], starts[2]

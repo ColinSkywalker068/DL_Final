@@ -15,6 +15,14 @@ HEADS = 4
 GRID = RESOLUTION // 16
 
 
+def validate_amplitude_view(view):
+    if not isinstance(view, dict) or view.keys() != {"eps"}:
+        raise ValueError("model.amplitude_view must specify eps")
+    eps = view["eps"]
+    if type(eps) not in (int, float) or not 0 < eps < float("inf"):
+        raise ValueError("model.amplitude_view.eps must be positive and finite")
+
+
 def ffn(width, hidden, output):
     return nn.Sequential(nn.Linear(width, hidden), nn.GELU(), nn.Linear(hidden, output))
 
@@ -125,11 +133,15 @@ class Pooling(nn.Module):
 
 
 class Encoder(nn.Module):
-    def __init__(self, latent_dim=64, pooling="hybrid", activation_checkpointing=False):
+    def __init__(self, latent_dim=64, pooling="hybrid", activation_checkpointing=False, *, amplitude_view=None):
         super().__init__()
         self.activation_checkpointing = activation_checkpointing
+        self.amplitude_eps = None
+        if amplitude_view is not None:
+            validate_amplitude_view(amplitude_view)
+            self.amplitude_eps = amplitude_view["eps"]
         self.stages = nn.ModuleList([
-            Downsample(11, 64), Downsample(64, 64),
+            Downsample(11 if self.amplitude_eps is None else 22, 64), Downsample(64, 64),
             nn.Sequential(ConvNeXtBlock(64), ConvNeXtBlock(64)),
             Downsample(64, 128),
             nn.Sequential(ConvNeXtBlock(128), ConvNeXtBlock(128)),
@@ -142,7 +154,12 @@ class Encoder(nn.Module):
     def forward_features(self, clips):
         if clips.ndim != 5 or clips.shape[1:] != (11, FRAMES, RESOLUTION, RESOLUTION):
             raise ValueError(f"Expected [B, 11, 4, 224, 224], got {tuple(clips.shape)}")
-        x = clips.transpose(1, 2).reshape(-1, 11, RESOLUTION, RESOLUTION)
+        if self.amplitude_eps is not None:
+            source = clips.float() if clips.dtype in (torch.float16, torch.bfloat16) else clips
+            std, mean = torch.std_mean(source, dim=(2, 3, 4), correction=0, keepdim=True)
+            amplitude = (source - mean) / (std + self.amplitude_eps)
+            clips = torch.cat((clips, amplitude.to(clips.dtype)), dim=1)
+        x = clips.transpose(1, 2).reshape(-1, clips.shape[1], RESOLUTION, RESOLUTION)
         x = x.contiguous(memory_format=torch.channels_last)
         use_checkpoint = self.activation_checkpointing and self.training and torch.is_grad_enabled()
         for stage in self.stages:

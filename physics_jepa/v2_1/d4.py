@@ -11,6 +11,13 @@ from .data import Plan, TrajectorySampler
 D4_ORDER = 8
 
 
+def validate_d4_schedule(start, prob):
+    if type(start) is not int or start < 0:
+        raise ValueError("augmentation.d4_start must be a nonnegative integer")
+    if type(prob) not in (int, float) or not 0 <= prob <= 1:
+        raise ValueError("augmentation.d4_prob must be between 0 and 1")
+
+
 @dataclass(frozen=True)
 class D4Plan(Plan):
     clips: np.ndarray  # [5G, 5] or [6G, 5], clip columns followed by the D4 ID
@@ -21,6 +28,11 @@ class D4Plan(Plan):
 
 
 class D4Sampler(TrajectorySampler):
+    def __init__(self, *args, d4_start=0, d4_prob=1, **kwargs):
+        super().__init__(*args, **kwargs)
+        validate_d4_schedule(d4_start, d4_prob)
+        self.d4_start, self.d4_prob = d4_start, d4_prob
+
     def plan(self, update):
         plan, sampler_rng = self._legacy_plan(update)
         # Reserve a separate stream so enabling D4 preserves the legacy draws.
@@ -31,6 +43,11 @@ class D4Sampler(TrajectorySampler):
             replicas = self._replica_rows(plan.clips, sampler_rng)
             replica_groups = d4_rng.integers(D4_ORDER, size=len(replicas))
             clips = np.concatenate((clips, np.column_stack((replicas, replica_groups))))
+        if update < self.d4_start or self.d4_prob == 0:
+            clips[:, 4] = 0
+        elif self.d4_prob < 1:
+            # Draw the coins after all IDs so retained rows keep their original group.
+            clips[d4_rng.random(len(clips)) >= self.d4_prob, 4] = 0
         return D4Plan(clips, plan.h_idx)
 
 

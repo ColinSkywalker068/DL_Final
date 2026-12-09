@@ -42,6 +42,20 @@ def validate_start_sampling(min_traj_gap, min_start):
         raise ValueError(f"sampling.min_start + sampling.min_traj_gap must be at most {MAX_START}")
 
 
+def validate_early_sampling(early, min_traj_gap, min_start):
+    if not isinstance(early, dict) or early.keys() != {"prob", "max_start"}:
+        raise ValueError("sampling.early must specify prob and max_start")
+    prob, max_start = early["prob"], early["max_start"]
+    if type(prob) not in (int, float) or not 0 <= prob <= 1:
+        raise ValueError("sampling.early.prob must be between 0 and 1")
+    if type(max_start) is not int or not 1 <= max_start <= MAX_START + 1:
+        raise ValueError(f"sampling.early.max_start must be an integer between 1 and {MAX_START + 1}")
+    if prob and min_start:
+        raise ValueError("sampling.early requires sampling.min_start=0 when prob is positive")
+    if prob and any(max(t, MAX_START - t) < min_traj_gap for t in range(max_start)):
+        raise ValueError("sampling.early requires a valid context at sampling.min_traj_gap for every early start")
+
+
 def validate_replica_jitter(jitter):
     if type(jitter) is not int or not 0 <= jitter <= np.iinfo(np.int64).max:
         raise ValueError("sampling.replica_jitter must be a nonnegative int64 integer")
@@ -49,7 +63,7 @@ def validate_replica_jitter(jitter):
 
 class TrajectorySampler:
     def __init__(self, trajectories, batch_size, seed, resolution=RESOLUTION, *, min_traj_gap=0, min_start=0,
-                 replica_partners=None, replica_jitter=0):
+                 replica_partners=None, replica_jitter=0, early=None):
         if not 2 <= batch_size <= trajectories:
             raise ValueError(f"Need 2–{trajectories} distinct trajectories per update, got {batch_size}")
         validate_start_sampling(min_traj_gap, min_start)
@@ -59,10 +73,16 @@ class TrajectorySampler:
         self.replica_partners = replica_partners  # Validated train pack indices, in pack order.
         self.replica_jitter = replica_jitter
         self._start_pairs = None
+        self._early_contexts = None
+        if early is not None:
+            validate_early_sampling(early, min_traj_gap, min_start)
+        self._early = early if early is not None and early["prob"] else None
         if min_traj_gap or min_start:
             starts = np.arange(min_start, MAX_START + 1)
             allowed = np.abs(starts[:, None] - starts[None, :]) >= min_traj_gap
             self._start_pairs = min_start + np.argwhere(allowed)
+            if self._early is not None:
+                self._early_contexts = [starts[row] for row in allowed[:early["max_start"]]]
 
     def _legacy_plan(self, update):
         rng = np.random.default_rng(np.random.SeedSequence([self.seed, update]))
@@ -78,6 +98,12 @@ class TrajectorySampler:
         if self._start_pairs is not None:
             # Draw after the legacy starts and shifts to preserve all other plan columns.
             t, s = self._start_pairs[rng.choice(len(self._start_pairs), size=G)].T
+        if self._early is not None:
+            early_rng = np.random.default_rng(np.random.SeedSequence([self.seed, update], spawn_key=(2,)))
+            chosen = early_rng.random(G) < self._early["prob"]
+            t[chosen] = early_rng.integers(self._early["max_start"], size=chosen.sum())
+            if self._early_contexts is not None:
+                s[chosen] = [early_rng.choice(self._early_contexts[start]) for start in t[chosen]]
         clips = np.column_stack((np.tile(trajectory, 5), np.concatenate((t, t, s, t + h, s + h)), shifts))
         return Plan(clips, h_idx), rng
 
