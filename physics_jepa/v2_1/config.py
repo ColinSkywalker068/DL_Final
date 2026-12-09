@@ -5,12 +5,13 @@ from pathlib import Path
 from omegaconf import OmegaConf
 
 from .data import FRAMES, TRAJECTORY_FRAMES, validate_replica_jitter, validate_start_sampling
+from .replicas import resolve_lda_dims
 
 
 CONFIG_DIR = Path(__file__).resolve().parents[2] / "configs" / "v2_1"
 KINDS = ("full", "view-only", "view-traj", "no-control", "identity-readers", "none", "vicreg", "sigreg")
 MINING_DEFAULTS = dict(every=250, k=3, min_start=20, metric="cosine", mutual=False, fallback="top1",
-                       start=500, ramp=500, control=False)
+                       start=500, ramp=500, control=False, descriptor="mean")
 
 
 def positive_int(value):
@@ -49,7 +50,7 @@ def validate_relation_weights(weights, replicas, *, key="weights"):
         raise ValueError(f"criterion.{key} must have {count} nonnegative finite numbers with a positive sum")
 
 
-def validate_replica_mining(mining):
+def validate_replica_mining(mining, latent_dim):
     prefix = "sampling.replica_mining"
     if not isinstance(mining, dict):
         raise ValueError(f"{prefix} must be a mapping")
@@ -68,6 +69,17 @@ def validate_replica_mining(mining):
     for key in ("mutual", "control"):
         if type(mining[key]) is not bool:
             raise ValueError(f"{prefix}.{key} must be a boolean")
+    if "lda_dims" in mining and mining["lda_dims"] is None:
+        raise ValueError(f"{prefix}.lda_dims must be a positive integer")
+    try:
+        lda_dims = resolve_lda_dims(mining["descriptor"], mining.get("lda_dims"), latent_dim)
+    except ValueError as exc:
+        raise ValueError(f"{prefix}.{exc}") from exc
+    if lda_dims is not None:
+        mining["lda_dims"] = lda_dims
+    else:
+        # Keep the default configuration compatible with existing mean-mining checkpoints.
+        del mining["descriptor"]
 
 
 def read_config(variant, overrides=()):
@@ -91,6 +103,11 @@ def read_config(variant, overrides=()):
                for sampling in (overlay.get("sampling"), cli.get("sampling")))
     }
     if sampling_defaults:
+        for source in (overlay, cli):
+            mining = OmegaConf.select(source, "sampling.replica_mining")
+            if OmegaConf.is_dict(mining) and "lda_dims" in mining:
+                sampling_defaults["replica_mining"] = {**MINING_DEFAULTS, "lda_dims": None}
+                break
         base["sampling"] = sampling_defaults
     OmegaConf.set_struct(base, True)
     cfg = OmegaConf.to_container(
@@ -103,13 +120,16 @@ def read_config(variant, overrides=()):
     if not isinstance(sampling, dict):
         raise ValueError("sampling must be a mapping")
     validate_start_sampling(sampling.get("min_traj_gap", 0), sampling.get("min_start", 0))
+    latent_dim = cfg["model"]["latent_dim"]
+    if not positive_int(latent_dim) or latent_dim > 1024:
+        raise ValueError("model.latent_dim must be between 1 and 1024")
     file_mode = "replica_partners" in sampling
     online = "replica_mining" in sampling
     replicas = file_mode or online
     if file_mode and (not isinstance(sampling["replica_partners"], str) or not sampling["replica_partners"].strip()):
         raise ValueError("sampling.replica_partners must be a non-empty JSON path")
     if online:
-        validate_replica_mining(sampling["replica_mining"])
+        validate_replica_mining(sampling["replica_mining"], latent_dim)
         if file_mode:
             raise ValueError("sampling.replica_mining and sampling.replica_partners are mutually exclusive")
     jitter = sampling.get("replica_jitter", 0)
@@ -152,8 +172,6 @@ def read_config(variant, overrides=()):
         raise ValueError("Need at least two trajectories and a positive, finite training budget")
     if train["attention"] not in ("math", "efficient"):
         raise ValueError("train.attention must be math or efficient")
-    if not positive_int(cfg["model"]["latent_dim"]) or cfg["model"]["latent_dim"] > 1024:
-        raise ValueError("model.latent_dim must be between 1 and 1024")
     if type(cfg["seed"]) is not int or cfg["seed"] < 0:
         raise ValueError("seed must be a nonnegative integer")
     train["warmup"] = round(500 * train["updates"] / 3036)

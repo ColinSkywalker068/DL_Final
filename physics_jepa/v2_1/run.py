@@ -215,6 +215,7 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
             partners = mine_partners(
                 trajectory_ids, starts, train_features, seed=cfg["seed"] + update,
                 fallback=mining.get("fallback", "top1"),
+                descriptor=mining.get("descriptor", "mean"), lda_dims=mining.get("lda_dims"),
                 **{key: mining[key] for key in ("k", "min_start", "metric", "mutual", "control")},
             )
         partners = broadcast_partners(partners, world_size)
@@ -237,6 +238,7 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
                 "coverage": sum(map(bool, partners)) / len(partners), "mean_partner_overlap": overlap,
                 "weights": dict(zip(("w_V", "w_P", "w_F", "w_X"), trainer.objective.weights_at(update), strict=True)),
                 "source": "validation_train" if reused_validation else "train",
+                "descriptor": mining.get("descriptor", "mean"),
                 "broadcast": world_size > 1, "world_size": world_size,
             })
         state.update(replica_table=partners, replica_table_update=update)

@@ -9,11 +9,10 @@ import sys
 from tempfile import NamedTemporaryFile
 
 import numpy as np
-from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from physics_jepa.v2_1.replicas import trajectory_id
+from physics_jepa.v2_1.replicas import mine_partners, resolve_lda_dims, trajectory_descriptors, trajectory_id
 
 
 def trajectory_rows(ids):
@@ -36,12 +35,9 @@ def select_partners(features, codes, eligible, counts, k, rng, shuffle):
             rows.append(choices + (choices >= query))
         return np.stack(rows)
 
-    z = StandardScaler().fit(features).transform(features[eligible])
-    means = np.zeros((n, z.shape[1]))
-    np.add.at(means, codes[eligible], z)
-    means /= counts[:, None]
-    norm = np.linalg.norm(means, axis=1, keepdims=True)
-    unit = np.divide(means, norm, out=np.zeros_like(means), where=norm > 0)
+    descriptors = trajectory_descriptors(features, codes, eligible, counts)
+    norm = np.linalg.norm(descriptors, axis=1, keepdims=True)
+    unit = np.divide(descriptors, norm, out=np.zeros_like(descriptors), where=norm > 0)
     order = rng.permutation(n)
     scores = unit @ unit[order].T
     scores[order, np.arange(n)] = -np.inf
@@ -81,6 +77,8 @@ def main():
     parser.add_argument("--out", type=Path, required=True, help="Output partner-table JSON")
     parser.add_argument("--k", type=int, default=3)
     parser.add_argument("--min-start", type=int, default=20)
+    parser.add_argument("--descriptor", choices=("mean", "lda"), default="mean")
+    parser.add_argument("--lda-dims", type=int, help="Fisher projection dimensions with --descriptor lda (default: 8)")
     parser.add_argument("--shuffle-control", action="store_true")
     parser.add_argument("--seed", type=int, default=0, help="Seed for shuffle control and cosine ties")
     args = parser.parse_args()
@@ -94,6 +92,10 @@ def main():
         if (features.ndim != 2 or not features.size or not np.isfinite(features).all()
                 or ids.shape != (len(features),) or ids.dtype.kind not in "SU"):
             raise ValueError(f"Invalid train embedding or ID arrays in {source}")
+        try:
+            lda_dims = resolve_lda_dims(args.descriptor, args.lda_dims, features.shape[1])
+        except ValueError as exc:
+            parser.error(str(exc))
         trajectories, first, codes, starts = trajectory_rows(ids)
         if args.k >= len(trajectories):
             parser.error(f"--k must be smaller than the number of train trajectories ({len(trajectories)})")
@@ -102,12 +104,20 @@ def main():
         if not counts.all():
             parser.error(f"{np.count_nonzero(counts == 0)} train trajectories have no windows at --min-start or later")
         with threadpool_limits(limits=1):
-            neighbors = select_partners(features, codes, eligible, counts, args.k,
-                                        np.random.default_rng(args.seed), args.shuffle_control)
+            if lda_dims is not None and not args.shuffle_control:
+                neighbors = np.asarray(mine_partners(
+                    codes, starts, features, k=args.k, min_start=args.min_start, metric="cosine",
+                    mutual=False, control=False, seed=args.seed, descriptor=args.descriptor, lda_dims=lda_dims,
+                ))
+            else:
+                neighbors = select_partners(features, codes, eligible, counts, args.k,
+                                            np.random.default_rng(args.seed), args.shuffle_control)
 
         meta = {"source_run": str(args.run.resolve()), "k": args.k, "min_start": args.min_start,
                 "metric": "uniform-random" if args.shuffle_control else "cosine", "seed": args.seed,
                 "created": datetime.now(timezone.utc).isoformat()}
+        if lda_dims is not None:
+            meta.update(descriptor=args.descriptor, lda_dims=lda_dims)
         run_meta = args.run / "run.json"
         if run_meta.is_file():
             pack_identity = json.loads(run_meta.read_text()).get("pack_identity")

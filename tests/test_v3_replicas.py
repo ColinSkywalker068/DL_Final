@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import numpy as np
 import torch
+from torch import distributed as dist, multiprocessing as mp
 
 from physics_jepa.v2_1.config import read_config
 from physics_jepa.v2_1.d4 import D4Sampler
@@ -255,6 +256,12 @@ class ReplicaMiningTests(unittest.TestCase):
             self.assertIn("same_group_rate=1.000000", stdout)
             self.assertNotIn("label-parameter", mined.read_text())
             self.assertNotIn("same_group_rate", mined.read_text())
+            lda_flags = ("--descriptor", "lda", "--lda-dims", "2")
+            lda, lda_stdout = run(mined, *lda_flags)
+            self.assertEqual(lda["partners"], expected)
+            self.assertEqual(lda["meta"]["descriptor"], "lda")
+            self.assertEqual(lda["meta"]["lda_dims"], 2)
+            self.assertIn("same_group_rate=1.000000", lda_stdout)
             random, _ = run(control, "--shuffle-control", "--seed", "3")
             self.assertEqual(random["partners"], run(control, "--shuffle-control", "--seed", "3")[0]["partners"])
             self.assertEqual(set(random["partners"]), set(expected))
@@ -263,6 +270,63 @@ class ReplicaMiningTests(unittest.TestCase):
                 self.assertNotEqual(key, other)
             np.savez(archive, X_train=features, y_train=labels[::-1], ids_train=samples)
             self.assertEqual(run(mined)[0]["partners"], expected)
+            self.assertEqual(run(mined, *lda_flags)[0]["partners"], expected)
+
+    def test_lda_recovers_partners_when_within_trajectory_noise_dominates(self):
+        from physics_jepa.v2_1.replicas import mine_partners
+
+        # Motion is shared across the two coordinates. The stable group signal
+        # lives in their small difference and is hidden by nuisance offsets.
+        ids = np.repeat(np.arange(6), 4)
+        offsets = np.repeat([-30, 30, -20, 20, -10, 10], 4)
+        groups = np.repeat([-1., 0., 1.], 8)
+        common = offsets + np.tile([-100, -100, 100, 100], 6)
+        difference = groups + np.tile([-.01, .01, -.01, .01], 6)
+        features = np.column_stack((common, common + difference))
+        starts = np.tile([20, 21, 22, 23], 6)
+        settings = dict(k=1, min_start=20, metric="euclidean", mutual=False, control=False, seed=42)
+        expected = tuple((i ^ 1,) for i in range(6))
+        mean = mine_partners(ids, starts, features, **settings)
+        self.assertTrue(all(actual != target for actual, target in zip(mean, expected, strict=True)))
+        self.assertEqual(mine_partners(ids, starts, features, descriptor="lda", lda_dims=1, **settings), expected)
+
+    def test_lda_projection_matches_prototype(self):
+        from sklearn.preprocessing import StandardScaler
+
+        from physics_jepa.v2_1.replicas import trajectory_descriptors
+
+        rng = np.random.default_rng(52)
+        lengths = np.arange(7, 16)
+        ids = np.repeat(np.arange(len(lengths)), lengths)
+        starts = np.concatenate([np.arange(length) for length in lengths])
+        eligible = starts >= 3
+        features = rng.normal(size=(len(ids), 5)) + rng.normal(size=(len(lengths), 5))[ids]
+        features[~eligible] *= 3
+        z = StandardScaler().fit_transform(features)[eligible]
+        codes = ids[eligible]
+        counts = np.bincount(codes)
+        means = np.stack([z[codes == i].mean(0) for i in range(len(counts))])
+        within = sum(np.cov((z[codes == i] - means[i]).T, bias=True) * count
+                     for i, count in enumerate(counts)) / len(z)
+        between = np.cov(means.T, bias=True)
+        actual = trajectory_descriptors(features, ids, eligible, counts, lda_dims=3)
+        self.assertEqual(actual.dtype, np.float64)
+        self.assertEqual(actual.shape, (len(counts), 3))
+        # Compare Gram matrices to account for eigenvector signs. The original
+        # prototype adds a ridge even when the eigenvalue floor is inactive.
+        actual_gram = actual @ actual.T
+        for ridge in (0., 1e-6):
+            values, vectors = np.linalg.eigh(within + ridge * np.eye(len(within)))
+            self.assertGreater(values[0], values[-1] * 1e-6)
+            whiten = vectors @ np.diag(values ** -0.5) @ vectors.T
+            _, directions = np.linalg.eigh(whiten @ between @ whiten)
+            expected = means @ whiten @ directions[:, ::-1][:, :3]
+            expected_gram = expected @ expected.T
+            if ridge:
+                relative_error = np.linalg.norm(actual_gram - expected_gram) / np.linalg.norm(expected_gram)
+                self.assertLess(relative_error, 1e-4)
+            else:
+                np.testing.assert_allclose(actual_gram, expected_gram, rtol=1e-12, atol=1e-12)
 
 
 class OnlineReplicaTests(unittest.TestCase):
@@ -301,6 +365,22 @@ class OnlineReplicaTests(unittest.TestCase):
                 read_config("full-d4-v3replace", [override])
         with self.assertRaisesRegex(ValueError, "weights_end"):
             read_config("full-d4", ["criterion.weights_end=[1,1,1,0]"])
+
+    def test_lda_config_defaults_and_validation(self):
+        variant = "full-d4-v3replace"
+        prefix = "sampling.replica_mining"
+        self.assertEqual(read_config(variant, [f"{prefix}.descriptor=mean"]), read_config(variant))
+        lda = f"{prefix}.descriptor=lda"
+        mining = read_config(variant, [lda])["sampling"]["replica_mining"]
+        self.assertEqual((mining["descriptor"], mining["lda_dims"]), ("lda", 8))
+        mining = read_config(variant, [lda, f"{prefix}.lda_dims=1", "model.latent_dim=1"])["sampling"]["replica_mining"]
+        self.assertEqual(mining["lda_dims"], 1)
+        with self.assertRaisesRegex(ValueError, r"replica_mining\.descriptor"):
+            read_config(variant, [f"{prefix}.descriptor=pca"])
+        for overrides in ([f"{prefix}.lda_dims=8"], [lda, "model.latent_dim=7"],
+                          *([lda, f"{prefix}.lda_dims={value}"] for value in (0, -1, 1.5, "true", "null", 65))):
+            with self.subTest(overrides=overrides), self.assertRaisesRegex(ValueError, r"replica_mining\.lda_dims"):
+                read_config(variant, overrides)
 
     def test_lambda_schedule_composes_with_online_replica_weights(self):
         unscheduled = online_smoke_config(variant="strict")
@@ -440,6 +520,7 @@ class OnlineReplicaTests(unittest.TestCase):
             self.assertEqual([row["clips"] for row in rows if row["event"] == "train"], [10, 10, 12, 12, 12])
             refreshes = [row for row in rows if row["event"] == "replica_refresh"]
             self.assertEqual([row["update"] for row in refreshes], [2, 4])
+            self.assertEqual([row["descriptor"] for row in refreshes], ["mean", "mean"])
             self.assertEqual([row["pairs"] for row in refreshes], [2, 2])
             self.assertEqual([row["coverage"] for row in refreshes], [2 / trajectories] * 2)
             self.assertIsNone(refreshes[0]["mean_partner_overlap"])
@@ -480,6 +561,33 @@ class OnlineReplicaTests(unittest.TestCase):
             for key in ("model", "optimizer", "scheduler"):
                 torch.testing.assert_close(resumed[key], continuous[key], atol=0, rtol=0)
 
+    def test_lda_broadcast_and_resume_are_exact_on_two_gloo_ranks(self):
+        cfg = online_smoke_config("sampling.replica_mining.descriptor=lda", "sampling.replica_mining.lda_dims=2",
+                                  variant="strict")
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            write_pack(root / "pack", trajectories=4)
+            for name in ("continuous", "resumed"):
+                (root / name).mkdir()
+            mp.spawn(lda_resume_worker, ((root / "gloo").as_uri(), root, cfg), nprocs=2)
+            plans = [torch.load(root / f"{name}-{rank}.pth", weights_only=True)
+                     for name in ("continuous", "resumed") for rank in range(2)]
+            self.assertEqual(len(plans[0]), 5)
+            self.assertIsNone(plans[0][1][1])
+            self.assertTrue(any(plans[0][2][1]))
+            self.assertEqual(plans[1:], [plans[0]] * 3)
+            continuous, resumed = (root / name for name in ("continuous", "resumed"))
+            for update in (2, 4):
+                table = Path("replicas") / f"partners_u{update}.json"
+                self.assertEqual((continuous / table).read_bytes(), (resumed / table).read_bytes())
+            log = (resumed / "training.jsonl").read_text().splitlines()
+            refreshes = [row for row in map(json.loads, log) if row["event"] == "replica_refresh"]
+            self.assertEqual([(row["update"], row["descriptor"], row["broadcast"]) for row in refreshes],
+                             [(2, "lda", True), (4, "lda", True)])
+            checkpoints = [torch.load(path / "latest.pth", weights_only=False) for path in (continuous, resumed)]
+            for key in ("model", "optimizer", "scheduler"):
+                torch.testing.assert_close(checkpoints[0][key], checkpoints[1][key], atol=0, rtol=0)
+
     def test_validation_encodings_are_reused(self):
         from physics_jepa.v2_1.evaluation import encode_packed_windows
 
@@ -507,3 +615,30 @@ def online_smoke_config(*overrides, variant="replace"):
         "sampling.replica_mining.every=2", "sampling.replica_mining.start=2", "sampling.replica_mining.ramp=2",
         *overrides,
     ])
+
+
+def lda_resume_worker(rank, address, root, cfg):
+    torch.set_num_threads(1)
+    plan = D4Sampler.plan
+
+    def capture(sampler, update):
+        result = plan(sampler, update)
+        plans.append((update, sampler.replica_partners, result.clips.tobytes(), result.h_idx.tobytes()))
+        return result
+
+    dist.init_process_group("gloo", rank=rank, world_size=2, init_method=address)
+    try:
+        with patch.dict("os.environ", {"WANDB_MODE": "disabled"}), patch.object(D4Sampler, "plan", capture), \
+                patch("physics_jepa.v2_1.run.Encoder", TinyEncoder), \
+                patch.object(Pack, "labels", side_effect=AssertionError("Mining read probe labels")):
+            for name, stops in (("continuous", (5,)), ("resumed", (3, 5))):
+                plans = []
+                for stop in stops:
+                    args = SimpleNamespace(pack=root / "pack", output=root / name, stop_after=stop,
+                                           verify_replay=True, profile_attention=False)
+                    if train(args, cfg, DEVICE, rank, 2) != 0:
+                        raise AssertionError("LDA training did not reach the requested update")
+                    dist.barrier()
+                torch.save(plans, root / f"{name}-{rank}.pth")
+    finally:
+        dist.destroy_process_group()

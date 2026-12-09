@@ -23,12 +23,53 @@ def train_trajectory_ids(pack):
     return ids
 
 
-def mine_partners(trajectory_ids, starts, embeddings, *, k, min_start, metric, mutual, control, seed, fallback="top1"):
+def resolve_lda_dims(descriptor, lda_dims, latent_dim):
+    if descriptor not in ("mean", "lda"):
+        raise ValueError("descriptor must be mean or lda")
+    if descriptor == "mean":
+        if lda_dims is not None:
+            raise ValueError("lda_dims requires descriptor=lda")
+        return None
+    if lda_dims is None:
+        lda_dims = 8
+    if type(lda_dims) is not int or not 1 <= lda_dims <= latent_dim:
+        raise ValueError(f"lda_dims must be an integer between 1 and the latent dimension ({latent_dim})")
+    return lda_dims
+
+
+def trajectory_descriptors(features, codes, eligible, counts, lda_dims=None):
+    """Compute late-window means, optionally projected onto Fisher directions."""
+    z = StandardScaler().fit(features).transform(features[eligible])
+    eligible_codes = codes[eligible]
+    means = np.zeros((len(counts), features.shape[1]))
+    np.add.at(means, eligible_codes, z)
+    means /= counts[:, None]
+    if lda_dims is None:
+        return means
+
+    residuals = z - means[eligible_codes]
+    within = residuals.T @ residuals / len(z)
+    centered = means - means.mean(axis=0)
+    between = centered.T @ centered / len(means)
+    eigenvalues, eigenvectors = np.linalg.eigh(within)
+    if eigenvalues[-1] > 0:
+        floor = eigenvalues[-1] * 1e-6
+        whiten = (eigenvectors * np.maximum(eigenvalues, floor) ** -0.5) @ eigenvectors.T
+    else:
+        # With no variation within trajectories, use the between covariance directly.
+        whiten = np.eye(features.shape[1])
+    _, directions = np.linalg.eigh(whiten @ between @ whiten)
+    return means @ whiten @ directions[:, -lda_dims:][:, ::-1]
+
+
+def mine_partners(trajectory_ids, starts, embeddings, *, k, min_start, metric, mutual, control, seed,
+                  fallback="top1", descriptor="mean", lda_dims=None):
     """Find distinct partners in train pack order using only unlabeled window encodings."""
     features = np.asarray(embeddings, dtype=np.float64)
     if (features.ndim != 2 or not features.size or not np.isfinite(features).all()
             or trajectory_ids.shape != (len(features),) or starts.shape != (len(features),)):
         raise ValueError("Invalid train window IDs, starts or embeddings for replica mining")
+    lda_dims = resolve_lda_dims(descriptor, lda_dims, features.shape[1])
     # Trajectory IDs are contiguous indices into the train frame pack.
     n = len(np.unique(trajectory_ids))
     if n < 2 or trajectory_ids.min() != 0 or trajectory_ids.max() != n - 1:
@@ -37,17 +78,14 @@ def mine_partners(trajectory_ids, starts, embeddings, *, k, min_start, metric, m
     counts = np.bincount(trajectory_ids[eligible], minlength=n)
     if not counts.all():
         raise ValueError(f"Every training trajectory needs a replica mining window at start >= {min_start}")
-    z = StandardScaler().fit(features).transform(features[eligible])
-    means = np.zeros((n, features.shape[1]))
-    np.add.at(means, trajectory_ids[eligible], z)
-    means /= counts[:, None]
+    descriptors = trajectory_descriptors(features, trajectory_ids, eligible, counts, lda_dims)
 
     if metric == "cosine":
-        norm = np.linalg.norm(means, axis=1, keepdims=True)
-        unit = np.divide(means, norm, out=np.zeros_like(means), where=norm > 0)
+        norm = np.linalg.norm(descriptors, axis=1, keepdims=True)
+        unit = np.divide(descriptors, norm, out=np.zeros_like(descriptors), where=norm > 0)
         scores = unit @ unit.T
     else:
-        scores = -euclidean_distances(means, squared=True)
+        scores = -euclidean_distances(descriptors, squared=True)
     np.fill_diagonal(scores, -np.inf)
     rng = np.random.default_rng(seed)
     # Resolve equal scores without preferring pack order, which can correlate with the physics.
