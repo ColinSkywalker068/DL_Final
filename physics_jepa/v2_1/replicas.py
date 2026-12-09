@@ -1,5 +1,6 @@
 """Train trajectory IDs, replica partner mining and diagnostic table loading."""
 
+from dataclasses import dataclass
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -8,6 +9,38 @@ import numpy as np
 from sklearn.metrics.pairwise import euclidean_distances
 from sklearn.preprocessing import StandardScaler
 from torch import distributed as dist
+
+
+def soft_temperature(soft, prefix):
+    if not isinstance(soft, dict) or soft.keys() != {"temperature"}:
+        raise ValueError(f"{prefix} must specify temperature")
+    tau = soft["temperature"]
+    if type(tau) not in (int, float) or not 0 < tau < float("inf"):
+        raise ValueError(f"{prefix}.temperature must be a positive finite number")
+    return tau
+
+
+@dataclass(frozen=True)
+class SoftPartnerTable:
+    neighbors: tuple[tuple[int, ...], ...]
+    similarities: tuple[tuple[float, ...], ...]
+    temperature: float
+
+    def probabilities(self, index):
+        scores = np.asarray(self.similarities[index], dtype=np.float64)
+        # Very small temperatures can drive nonmaximal logits to -inf.
+        with np.errstate(over="ignore", under="ignore"):
+            weights = np.exp((scores - scores.max()) / self.temperature)
+        return weights / weights.sum()
+
+    def mean_entropy(self):
+        total = 0.0
+        for index, row in enumerate(self.neighbors):
+            if len(row) > 1:
+                probabilities = self.probabilities(index)
+                positive = probabilities[probabilities > 0]
+                total -= float(positive @ np.log(positive))
+        return total / len(self.neighbors)
 
 
 def trajectory_id(file, obj):
@@ -63,8 +96,13 @@ def trajectory_descriptors(features, codes, eligible, counts, lda_dims=None):
 
 
 def mine_partners(trajectory_ids, starts, embeddings, *, k, min_start, metric, mutual, control, seed,
-                  fallback="top1", descriptor="mean", lda_dims=None):
+                  fallback="top1", descriptor="mean", lda_dims=None, soft=None):
     """Find distinct partners in train pack order using only unlabeled window encodings."""
+    tau = None
+    if soft is not None:
+        tau = soft_temperature(soft, "soft")
+        if k < 2:
+            raise ValueError("soft replica mining requires k >= 2")
     features = np.asarray(embeddings, dtype=np.float64)
     if (features.ndim != 2 or not features.size or not np.isfinite(features).all()
             or trajectory_ids.shape != (len(features),) or starts.shape != (len(features),)):
@@ -80,9 +118,10 @@ def mine_partners(trajectory_ids, starts, embeddings, *, k, min_start, metric, m
         raise ValueError(f"Every training trajectory needs a replica mining window at start >= {min_start}")
     descriptors = trajectory_descriptors(features, trajectory_ids, eligible, counts, lda_dims)
 
-    if metric == "cosine":
+    if metric == "cosine" or tau is not None:
         norm = np.linalg.norm(descriptors, axis=1, keepdims=True)
         unit = np.divide(descriptors, norm, out=np.zeros_like(descriptors), where=norm > 0)
+    if metric == "cosine":
         scores = unit @ unit.T
     else:
         scores = -euclidean_distances(descriptors, squared=True)
@@ -99,7 +138,14 @@ def mine_partners(trajectory_ids, starts, embeddings, *, k, min_start, metric, m
     if control:
         choices = [rng.choice(n - 1, len(neighbors), replace=False) for neighbors in top]
         top = [(row + (row >= i)).tolist() for i, row in enumerate(choices)]
-    return tuple(tuple(neighbors) for neighbors in top)
+    neighbors = tuple(tuple(row) for row in top)
+    if tau is None:
+        return neighbors
+    similarities = tuple(
+        tuple(np.clip(scores[i, row] if metric == "cosine" else unit[list(row)] @ unit[i], -1, 1).tolist())
+        for i, row in enumerate(neighbors)
+    )
+    return SoftPartnerTable(neighbors, similarities, tau)
 
 
 def broadcast_partners(partners, world_size):
@@ -126,10 +172,17 @@ def load_replica_partners(path, pack):
         raise ValueError("Replica table contains unknown source trajectory IDs")
     if ids.keys() - partners.keys():
         raise ValueError("Replica table is missing training trajectories")
+    tau = None
+    if "soft" in table["meta"] or "cosine_similarities" in table:
+        tau = soft_temperature(table["meta"].get("soft"), "Replica table meta.soft")
+        scores = table.get("cosine_similarities")
+        if not isinstance(scores, dict) or scores.keys() != partners.keys():
+            raise ValueError("Replica table cosine_similarities must cover all partner rows")
     resolved = []
+    similarities = []
     for key in ids:
         neighbors = partners[key]
-        if not isinstance(neighbors, list) or not neighbors:
+        if not isinstance(neighbors, list) or (tau is None and not neighbors):
             raise ValueError(f"Replica trajectory {key} must have a non-empty partner list")
         if any(not isinstance(other, str) or other not in ids for other in neighbors):
             raise ValueError(f"Replica trajectory {key} has unknown partner IDs")
@@ -138,4 +191,11 @@ def load_replica_partners(path, pack):
         if len(neighbors) != len(set(neighbors)):
             raise ValueError(f"Replica trajectory {key} must have distinct partners")
         resolved.append(tuple(ids[other] for other in neighbors))
-    return tuple(resolved), sha256(raw).hexdigest()
+        if tau is not None:
+            row = scores[key]
+            if (not isinstance(row, list) or len(row) != len(neighbors)
+                    or any(type(score) not in (int, float) or not -1 <= score <= 1 for score in row)):
+                raise ValueError(f"Replica trajectory {key} must have one cosine similarity per partner in [-1, 1]")
+            similarities.append(tuple(row))
+    result = tuple(resolved) if tau is None else SoftPartnerTable(tuple(resolved), tuple(similarities), tau)
+    return result, sha256(raw).hexdigest()

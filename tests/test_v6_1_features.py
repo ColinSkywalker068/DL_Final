@@ -37,12 +37,14 @@ def torch_digest(value):
     return sha256(buffer.getbuffer()).hexdigest()
 
 
-def capture_baseline_artifacts(root):
+def capture_baseline_artifacts(root, variants):
     """Exercise the same real encoder and trainer on small synthetic clips in each source tree."""
+    from physics_jepa.v2_1.replicas import mine_partners
+
     torch.set_num_threads(1)
     pack = Pack(root / "pack")
     artifacts = {}
-    for variant in ("default", "v6"):
+    for variant in variants:
         seed_everything(42)
         frames = PackedSplit.from_tensor(torch.randn(3, 81, 11, TEST_RESOLUTION, TEST_RESOLUTION))
         overrides = ["train.batch_size=3", "train.microbatch=3"]
@@ -53,6 +55,14 @@ def capture_baseline_artifacts(root):
         sampler_type = D4Sampler if variant == "v6" else TrajectorySampler
         sampler = sampler_type(3, 3, config["seed"], resolution=TEST_RESOLUTION)
         entries = {"config": json.dumps(read_config(variant)), "step_config": json.dumps(config)}
+        if variant == "v6":
+            mining = config["sampling"]["replica_mining"]
+            features = np.random.default_rng(7).normal(size=(9, config["model"]["latent_dim"]))
+            entries["mined_table"] = mine_partners(
+                np.repeat(np.arange(3), 3), np.full(9, mining["min_start"]), features, seed=config["seed"],
+                **{key: mining[key] for key in ("k", "min_start", "metric", "mutual", "fallback", "control",
+                                                "descriptor", "lda_dims")},
+            )
         with patch.multiple(encoder_module, RESOLUTION=TEST_RESOLUTION, GRID=TEST_GRID):
             trainer = Trainer(config, Encoder(**config["model"]), DEVICE, pack=pack, verify_replay=True)
             updates = (0, 500, 750, 1000) if variant == "v6" else (0, 1)
@@ -279,11 +289,18 @@ class V61FeaturesTests(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get("V61_BASELINE_ROOT"), "requires the 28a784f source tree")
     def test_v6_and_default_are_byte_identical_to_28a784f(self):
-        baseline = Path(os.environ["V61_BASELINE_ROOT"]).resolve()
+        self.assert_baseline_artifacts(os.environ["V61_BASELINE_ROOT"], "default", "v6")
+
+    @unittest.skipUnless(os.environ.get("V61_SOFT_BASELINE_ROOT"), "requires the d311e62 source tree")
+    def test_v6_is_byte_identical_to_d311e62(self):
+        self.assert_baseline_artifacts(os.environ["V61_SOFT_BASELINE_ROOT"], "v6")
+
+    def assert_baseline_artifacts(self, baseline_root, *variants):
+        baseline = Path(baseline_root).resolve()
         tests = Path(__file__).resolve().parent
         command = ("from pathlib import Path; import json, sys; "
                    "from test_v6_1_features import capture_baseline_artifacts; "
-                   "print(json.dumps(capture_baseline_artifacts(Path(sys.argv[1]))))")
+                   "print(json.dumps(capture_baseline_artifacts(Path(sys.argv[1]), sys.argv[2:])))")
         with TemporaryDirectory() as temp:
             root = Path(temp)
             write_pack(root / "pack", trajectories=3)
@@ -293,8 +310,120 @@ class V61FeaturesTests(unittest.TestCase):
                 paths = [str(source), str(tests)]
                 if os.environ.get("PYTHONPATH"):
                     paths.append(os.environ["PYTHONPATH"])
-                output = subprocess.check_output([sys.executable, "-c", command, str(root)], cwd=source,
+                output = subprocess.check_output([sys.executable, "-c", command, str(root), *variants], cwd=source,
                                                  env={**os.environ, "PYTHONPATH": os.pathsep.join(paths)})
                 results.append(json.loads(output))
         self.assertEqual(*results)
+
+
+class SoftPartnersTests(unittest.TestCase):
+    def test_soft_config(self):
+        prefix = "sampling.replica_mining"
+        self.assertNotIn("soft", read_config("v6")["sampling"]["replica_mining"])
+        self.assertEqual(read_config("v6", [f"{prefix}.k=3", f"{prefix}.soft={{temperature: 0.05}}"])
+                         ["sampling"]["replica_mining"]["soft"], {"temperature": 0.05})
+        self.assertEqual(read_config("v6", [f"{prefix}.k=2", f"{prefix}.soft.temperature=1"])
+                         ["sampling"]["replica_mining"]["soft"], {"temperature": 1})
+        with self.assertRaisesRegex(ValueError, "k >= 2"):
+            read_config("v6", [f"{prefix}.soft={{temperature: 0.05}}"])
+        for value in ("null", "[]", "{}", "{temperature: 0}", "{temperature: -1}", "{temperature: true}",
+                      "{temperature: .inf}", "{temperature: .nan}", "{temperature: '0.05'}",
+                      "{temperature: 1, extra: 2}"):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, r"replica_mining\.soft"):
+                read_config("v6", [f"{prefix}.k=2", f"{prefix}.soft={value}"])
+
+    def test_mining_stores_cosines_for_configured_candidates(self):
+        from physics_jepa.v2_1.replicas import mine_partners
+
+        features = np.array([[-3, 0], [-2, 0], [0, 3], [0, 2], [1, -2], [1, -3]])
+        descriptors = (features - features.mean(axis=0)) / features.std(axis=0)
+        unit = descriptors / np.linalg.norm(descriptors, axis=1, keepdims=True)
+        for metric in ("cosine", "euclidean"):
+            for mutual, fallback, control in ((False, "top1", False), (True, "own", False), (True, "top1", True)):
+                with self.subTest(metric=metric, mutual=mutual, fallback=fallback, control=control):
+                    args = (np.arange(len(features)), np.full(len(features), 20), features)
+                    settings = dict(k=2, min_start=20, metric=metric, mutual=mutual, fallback=fallback,
+                                    control=control, seed=42)
+                    hard = mine_partners(*args, **settings)
+                    soft = mine_partners(*args, **settings, soft={"temperature": 0.05})
+                    self.assertEqual(soft.neighbors, hard)
+                    for index, row in enumerate(hard):
+                        np.testing.assert_allclose(soft.similarities[index], unit[list(row)] @ unit[index],
+                                                   atol=1e-15)
+
+    def test_sampling_frequencies_and_other_plan_columns(self):
+        from physics_jepa.v2_1.replicas import SoftPartnerTable
+
+        size, seed, tau = 4, 42, 0.2
+        candidates = tuple(tuple((i + j) % size for j in (1, 2, 3)) for i in range(size))
+        scores = (0.85, 0.65, 0.5)
+        table = SoftPartnerTable(candidates, (scores,) * size, tau)
+        settings = {"replica_jitter": 4, "early": {"prob": 0.5, "max_start": 10}}
+        expected = np.exp(np.asarray(scores) / tau)
+        expected /= expected.sum()
+        for sampler_type in (TrajectorySampler, D4Sampler):
+            hard = sampler_type(size, size, seed, replica_partners=candidates, **settings)
+            soft = sampler_type(size, size, seed, replica_partners=table, **settings)
+            counts = np.zeros(3, dtype=int)
+            for update in range(2000):
+                plan = soft.plan(update)
+                anchors, replicas = plan.clips[:size], plan.clips[-size:]
+                counts += np.bincount((replicas[:, 0] - anchors[:, 0]) % size, minlength=size)[1:]
+                if update < 15:
+                    reference = hard.plan(update)
+                    np.testing.assert_array_equal(plan.clips[:-size], reference.clips[:-size])
+                    np.testing.assert_array_equal(replicas[:, 1:], reference.clips[-size:, 1:])
+                    np.testing.assert_array_equal(plan.h_idx, reference.h_idx)
+            self.assertEqual(counts.sum(), 2000 * size)
+            np.testing.assert_allclose(counts / counts.sum(), expected, atol=0.02)
+
+    def test_small_temperature_reproduces_top_one_and_own_fallback(self):
+        from physics_jepa.v2_1.replicas import SoftPartnerTable
+
+        candidates = ((2, 1), (0, 2), ())
+        table = SoftPartnerTable(candidates, ((0.8, 0.7), (0.9, 0.5), ()), 1e-320)
+        hard = D4Sampler(3, 3, 42, replica_partners=((2,), (0,), ()))
+        soft = D4Sampler(3, 3, 42, replica_partners=table)
+        for update in range(32):
+            np.testing.assert_array_equal(soft.plan(update).clips[-3:, :2], hard.plan(update).clips[-3:, :2])
+        self.assertEqual(table.mean_entropy(), 0.0)
+
+    def test_soft_broadcast_json_round_trip_and_resume(self):
+        from torch import multiprocessing as mp
+
+        from physics_jepa.v2_1.replicas import load_replica_partners
+        from test_v3_replicas import lda_resume_worker, online_smoke_config
+
+        cfg = online_smoke_config("sampling.replica_mining.descriptor=lda", "sampling.replica_mining.lda_dims=2",
+                                  "sampling.replica_mining.k=3", "sampling.replica_mining.soft.temperature=0.3",
+                                  "sampling.replica_mining.mutual=false", "sampling.replica_jitter=4")
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            write_pack(root / "pack", trajectories=4)
+            outputs = (root / "continuous", root / "resumed")
+            for output in outputs:
+                output.mkdir()
+            mp.spawn(lda_resume_worker, ((root / "gloo").as_uri(), root, cfg), nprocs=2)
+            plans = [torch.load(root / f"{output.name}-{rank}.pth", weights_only=False)
+                     for output in outputs for rank in range(2)]
+            self.assertEqual(len(plans[0]), 5)
+            self.assertEqual(plans[1:], [plans[0]] * 3)
+            pack = Pack(root / "pack")
+            for output in outputs:
+                logs = map(json.loads, (output / "training.jsonl").read_text().splitlines())
+                refreshes = {row["update"]: row for row in logs if row["event"] == "replica_refresh"}
+                self.assertEqual(list(refreshes), [2, 4])
+                for update, row in refreshes.items():
+                    table, _ = load_replica_partners(output / "replicas" / f"partners_u{update}.json", pack)
+                    self.assertEqual(table, plans[0][update][1])
+                    self.assertTrue(row["broadcast"])
+                    self.assertGreater(row["mean_partner_entropy"], 0)
+                    probabilities = np.stack([table.probabilities(i) for i in range(4)])
+                    entropy = -(probabilities * np.log(probabilities)).sum(axis=1).mean()
+                    self.assertAlmostEqual(row["mean_partner_entropy"], entropy)
+            full, resumed = [torch.load(output / "latest.pth", weights_only=False) for output in outputs]
+            self.assertEqual(full["run_state"]["replica_table"], plans[0][4][1])
+            self.assertEqual(full["run_state"]["replica_table"], resumed["run_state"]["replica_table"])
+            for key in ("model", "optimizer", "scheduler"):
+                torch.testing.assert_close(full[key], resumed[key], rtol=0, atol=0)
 

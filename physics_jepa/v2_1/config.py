@@ -10,7 +10,7 @@ from physics_jepa.v1.model import validate_amplitude_view
 
 from .d4 import validate_d4_schedule
 from .data import FRAMES, TRAJECTORY_FRAMES, validate_early_sampling, validate_replica_jitter, validate_start_sampling
-from .replicas import resolve_lda_dims
+from .replicas import resolve_lda_dims, soft_temperature
 
 
 CONFIG_DIR = Path(__file__).resolve().parents[2] / "configs" / "v2_1"
@@ -111,6 +111,10 @@ def validate_replica_mining(mining, latent_dim):
     for key in ("mutual", "control"):
         if type(mining[key]) is not bool:
             raise ValueError(f"{prefix}.{key} must be a boolean")
+    if "soft" in mining:
+        soft_temperature(mining["soft"], f"{prefix}.soft")
+        if mining["k"] < 2:
+            raise ValueError(f"{prefix}.soft requires k >= 2")
     if "lda_dims" in mining and mining["lda_dims"] is None:
         raise ValueError(f"{prefix}.lda_dims must be a positive integer")
     try:
@@ -155,11 +159,11 @@ def read_config(variant, overrides=()):
                for sampling in (overlay.get("sampling"), cli.get("sampling")))
     }
     if sampling_defaults:
-        for source in (overlay, cli):
-            mining = OmegaConf.select(source, "sampling.replica_mining")
-            if OmegaConf.is_dict(mining) and "lda_dims" in mining:
-                sampling_defaults["replica_mining"] = {**MINING_DEFAULTS, "lda_dims": None}
-                break
+        if "replica_mining" in sampling_defaults:
+            sources = [OmegaConf.select(source, "sampling.replica_mining") for source in (overlay, cli)]
+            optional = {key: None for key in ("lda_dims", "soft")
+                        if any(OmegaConf.is_dict(source) and key in source for source in sources)}
+            sampling_defaults["replica_mining"] = {**MINING_DEFAULTS, **optional}
         base["sampling"] = sampling_defaults
     OmegaConf.set_struct(base, True)
     cfg = OmegaConf.to_container(

@@ -11,6 +11,8 @@ import torch
 from physics_jepa.v1.data import FRAMES, RESOLUTION
 from physics_jepa.v1.model import HORIZONS
 
+from .replicas import SoftPartnerTable
+
 
 PACK_VERSION = 1
 TRAJECTORY_FRAMES = 81
@@ -107,11 +109,19 @@ class TrajectorySampler:
         clips = np.column_stack((np.tile(trajectory, 5), np.concatenate((t, t, s, t + h, s + h)), shifts))
         return Plan(clips, h_idx), rng
 
-    def _replica_rows(self, clips, rng):
+    def _replica_rows(self, clips, rng, update):
         G = self.batch_size
         anchors, contexts = clips[:G], clips[2 * G:3 * G]
-        neighbors = [self.replica_partners[index] for index in anchors[:, 0]]
+        table = self.replica_partners
+        soft = isinstance(table, SoftPartnerTable)
+        rows = table.neighbors if soft else table
+        neighbors = [rows[index] for index in anchors[:, 0]]
+        # Consume the legacy draws to preserve replica jitter and shifts for the same table.
         partners = [rng.choice(row) if row else index for row, index in zip(neighbors, anchors[:, 0], strict=True)]
+        if soft:
+            partner_rng = np.random.default_rng(np.random.SeedSequence([self.seed, update], spawn_key=(3,)))
+            partners = [partner_rng.choice(row, p=table.probabilities(index)) if row else index
+                        for row, index in zip(neighbors, anchors[:, 0], strict=True)]
         starts = anchors[:, 1]
         if self.replica_jitter:
             offsets = rng.integers(-self.replica_jitter, self.replica_jitter, size=len(anchors), endpoint=True)
@@ -123,7 +133,7 @@ class TrajectorySampler:
     def plan(self, update):
         plan, rng = self._legacy_plan(update)
         if self.replica_partners is not None:
-            replicas = self._replica_rows(plan.clips, rng)
+            replicas = self._replica_rows(plan.clips, rng, update)
             return Plan(np.concatenate((plan.clips, replicas)), plan.h_idx)
         return plan
 

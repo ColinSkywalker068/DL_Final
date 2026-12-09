@@ -25,7 +25,7 @@ from .config import read_config
 from .d4 import D4Clips, D4Sampler
 from .data import Pack, PackedSplit, TrajectorySampler
 from .evaluation import encode_packed_windows, evaluate_saved, validate_packed, validate_panel
-from .replicas import broadcast_partners, load_replica_partners, mine_partners, train_trajectory_ids
+from .replicas import SoftPartnerTable, broadcast_partners, load_replica_partners, mine_partners, train_trajectory_ids
 from .training import Trainer, profile_microbatch
 
 
@@ -220,30 +220,40 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
                 trajectory_ids, starts, train_features, seed=cfg["seed"] + update,
                 fallback=mining.get("fallback", "top1"),
                 descriptor=mining.get("descriptor", "mean"), lda_dims=mining.get("lda_dims"),
+                soft=mining.get("soft"),
                 **{key: mining[key] for key in ("k", "min_start", "metric", "mutual", "control")},
             )
         partners = broadcast_partners(partners, world_size)
         if rank == 0:
             ids = train_trajectory_ids(pack)
-            table = {source: [ids[j] for j in neighbors] for source, neighbors in zip(ids, partners, strict=True)}
+            soft = isinstance(partners, SoftPartnerTable)
+            rows = partners.neighbors if soft else partners
+            table = {source: [ids[j] for j in neighbors] for source, neighbors in zip(ids, rows, strict=True)}
             directory = args.output / "replicas"
             directory.mkdir(exist_ok=True)
-            save_report(directory / f"partners_u{update}.json", {
+            snapshot = {
                 "meta": {"pack_identity": pack.identity, "update": update}, "partners": table,
-            })
+            }
+            if soft:
+                snapshot["meta"]["soft"] = {"temperature": partners.temperature}
+                snapshot["cosine_similarities"] = dict(zip(ids, partners.similarities, strict=True))
+            save_report(directory / f"partners_u{update}.json", snapshot)
             old = state.get("replica_table")
+            if isinstance(old, SoftPartnerTable):
+                old = old.neighbors
             overlap = None if old is None else sum(
                 len(set(before).intersection(after)) / len(after) if after else 0.0
-                for before, after in zip(old, partners, strict=True)
-            ) / len(partners)
+                for before, after in zip(old, rows, strict=True)
+            ) / len(rows)
             tick()
             report("replica_refresh", {
-                "trajectories": len(partners), "pairs": sum(map(len, partners)),
-                "coverage": sum(map(bool, partners)) / len(partners), "mean_partner_overlap": overlap,
+                "trajectories": len(rows), "pairs": sum(map(len, rows)),
+                "coverage": sum(map(bool, rows)) / len(rows), "mean_partner_overlap": overlap,
                 "weights": dict(zip(("w_V", "w_P", "w_F", "w_X"), trainer.objective.weights_at(update), strict=True)),
                 "source": "validation_train" if reused_validation else "train",
                 "descriptor": mining.get("descriptor", "mean"),
                 "broadcast": world_size > 1, "world_size": world_size,
+                **({"mean_partner_entropy": partners.mean_entropy()} if soft else {}),
             })
         state.update(replica_table=partners, replica_table_update=update)
         checkpoint()
