@@ -1,5 +1,7 @@
 """Full-batch JEPA prediction and the proposal's relational criterion."""
 
+from math import cos, pi
+
 import torch
 from torch import nn
 from torch.nn.utils import parametrizations
@@ -94,6 +96,21 @@ class Objective:
         self.hybrid = float(config.get("hybrid_sigreg", 0.0))
         self.sigreg = BCS(config["sig_slices"]) if self.kind == "sigreg" or self.hybrid else None
 
+    def lambda_at(self, update):
+        schedule = self.config.get("lam_schedule")
+        if schedule is None:
+            return self.config["lam"]
+        start, end = schedule["start"], schedule["end"]
+        hold, ramp = schedule["hold"], schedule["ramp"]
+        if update >= hold + ramp:
+            return end
+        if update <= hold:
+            return start
+        progress = (update - hold) / ramp
+        if schedule["shape"] == "cosine":
+            progress = (1 - cos(pi * progress)) / 2
+        return (1 - progress) * start + progress * end
+
     def weights_at(self, update):
         if self.weights_end is None or update <= self.mining["start"]:
             return self.weights
@@ -149,7 +166,7 @@ class Objective:
                 metrics.update({f"reader_orthogonality/h{h}": z.new_zeros(()) for h in HORIZONS})
             std = z.std(0)
             metrics.update(latent_std_mean=std.mean(), latent_std_min=std.min(), latent_std_max=std.max())
-        weighted = self.config["lam"] * regularizer
+        weighted = self.lambda_at(update) * regularizer
         if self.hybrid:
             self.sigreg.step = 2 * update
             anchor = self.sigreg(a, y)

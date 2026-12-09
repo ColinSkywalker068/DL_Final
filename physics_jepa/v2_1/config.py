@@ -17,6 +17,30 @@ def positive_int(value):
     return type(value) is int and value > 0
 
 
+def configure_lam_schedule(criterion, *, explicit_lam, relational):
+    if not relational:
+        raise ValueError("criterion.lam_schedule applies only to relational criteria")
+    schedule = criterion["lam_schedule"]
+    if not isinstance(schedule, dict) or schedule.keys() != {"start", "end", "hold", "ramp", "shape"}:
+        raise ValueError("criterion.lam_schedule must specify start, end, hold, ramp and shape")
+    for key in ("start", "end"):
+        value = schedule[key]
+        if type(value) not in (int, float) or not 0 < value < float("inf"):
+            raise ValueError(f"criterion.lam_schedule.{key} must be a positive finite number")
+    for key in ("hold", "ramp"):
+        value = schedule[key]
+        if type(value) is not int or value < 0:
+            raise ValueError(f"criterion.lam_schedule.{key} must be a nonnegative integer")
+    if schedule["shape"] not in ("cosine", "linear"):
+        raise ValueError("criterion.lam_schedule.shape must be cosine or linear")
+    if explicit_lam:
+        lam = criterion["lam"]
+        if type(lam) not in (int, float) or lam != schedule["end"]:
+            raise ValueError("criterion.lam must equal criterion.lam_schedule.end")
+    else:
+        criterion["lam"] = schedule["end"]
+
+
 def validate_relation_weights(weights, replicas, *, key="weights"):
     count = 4 if replicas else 3
     if (not isinstance(weights, list) or len(weights) != count
@@ -57,7 +81,7 @@ def read_config(variant, overrides=()):
     # Opt-in V2.2 hybrid: SIGReg on (a, y) added on top of the relational criterion.
     if any("hybrid_sigreg" in (source.get("criterion") or {}) for source in (overlay, cli)):
         base.criterion["hybrid_sigreg"] = 0.0
-    for key in ("weights", "weights_end"):
+    for key in ("weights", "weights_end", "lam_schedule"):
         if any(key in (source.get("criterion") or {}) for source in (overlay, cli)):
             base.criterion[key] = None
     sampling_defaults = {
@@ -94,12 +118,17 @@ def read_config(variant, overrides=()):
         raise ValueError("Set sampling.replica_partners to enable the replica variant or jitter")
     train = cfg["train"]
     criterion = cfg["criterion"]
+    relational = criterion["kind"] not in ("none", "vicreg", "sigreg")
+    if "lam_schedule" in criterion:
+        # The default variant has no separate overlay for an explicit lambda.
+        sources = (cli,) if variant == "default" else (overlay, cli)
+        explicit_lam = any("lam" in (source.get("criterion") or {}) for source in sources)
+        configure_lam_schedule(criterion, explicit_lam=explicit_lam, relational=relational)
     if criterion["kind"] not in KINDS or not 0 <= criterion["lam"] < float("inf"):
         raise ValueError("Invalid criterion kind or lambda")
     hybrid = criterion.get("hybrid_sigreg", 0.0)
     if not isinstance(hybrid, (int, float)) or not 0 <= hybrid < float("inf"):
         raise ValueError("criterion.hybrid_sigreg must be a nonnegative finite number")
-    relational = criterion["kind"] not in ("none", "vicreg", "sigreg")
     if hybrid and not relational:
         raise ValueError("criterion.hybrid_sigreg applies only to relational criteria")
     if replicas and not relational:

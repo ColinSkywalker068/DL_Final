@@ -3,8 +3,9 @@ import unittest
 import torch
 from torch.nn.utils import parametrizations
 
+from physics_jepa.v2_1.config import read_config
 from physics_jepa.v2_1.objective import (
-    Model, centered, make_readers, paired_trace, relational_geometry,
+    Model, Objective, centered, make_readers, paired_trace, relational_geometry,
 )
 
 
@@ -40,6 +41,38 @@ class ObjectiveTests(unittest.TestCase):
         torch.manual_seed(19)
         self.h = torch.arange(11) % 3
         self.inputs = [torch.randn(11, 4, dtype=torch.float64, requires_grad=True) for _ in range(5)]
+
+    def test_lambda_schedule_boundaries_and_relational_weight(self):
+        z = torch.cat(self.inputs)
+        model = Model(torch.nn.Identity(), 4, "full")
+        for shape, expected in (
+            ("linear", [1., 1., 0.875, 0.75, 0.625, 0.5, 0.5]),
+            ("cosine", [1., 1., 0.9267766953, 0.75, 0.5732233047, 0.5, 0.5]),
+        ):
+            config = read_config("full-sigreg", [
+                f"criterion.lam_schedule={{start: 1.0, end: 0.5, hold: 2, ramp: 4, shape: {shape}}}",
+            ])["criterion"]
+            objective = Objective(config)
+            constant = Objective({key: value for key, value in config.items() if key != "lam_schedule"})
+            for update, lam in zip(range(1, 8), expected, strict=True):
+                with self.subTest(shape=shape, update=update):
+                    self.assertAlmostEqual(objective.lambda_at(update), lam)
+                    actual = objective(model, z, self.h, update)
+                    plain = constant(model, z, self.h, update)
+                    for key in ("geometry", "jepa", "hybrid_sigreg"):
+                        torch.testing.assert_close(actual[key], plain[key], rtol=0, atol=0)
+                    weighted = lam * plain["geometry"] + config["hybrid_sigreg"] * plain["hybrid_sigreg"]
+                    torch.testing.assert_close(actual["weighted_geometry"], weighted, rtol=0, atol=0)
+                    torch.testing.assert_close(actual["total"], plain["jepa"] + weighted, rtol=0, atol=0)
+
+    def test_zero_duration_schedule_phases(self):
+        for hold, ramp, expected in ((2, 0, [0.5, 0.5, 1.]), (0, 2, [0.5, 0.75, 1.]), (0, 0, [1.] * 3)):
+            with self.subTest(hold=hold, ramp=ramp):
+                config = read_config("default", [
+                    f"criterion.lam_schedule={{start: 0.5, end: 1.0, hold: {hold}, ramp: {ramp}, shape: linear}}",
+                ])["criterion"]
+                objective = Objective(config)
+                self.assertEqual([objective.lambda_at(update) for update in range(3)], expected)
 
     def test_reference_values_and_gradients(self):
         readers, reference = make_readers(4), reference_readers(4)

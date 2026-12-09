@@ -59,7 +59,7 @@ def record(output, wandb_run, kind, update, metrics, *, panel_metrics=None):
                    **{key: value for key, value in panel_metrics.items() if value is not None}})
     if kind == "train":
         summary = {key: row[key] for key in (
-            "update", "total", "jepa", "geometry", "lr", "seconds", "clips_per_second", "train_gpu_hours",
+            "update", "total", "jepa", "geometry", "lam", "lr", "seconds", "clips_per_second", "train_gpu_hours",
         )}
         if "clip_blocks" in row:
             summary["clip_blocks"] = row["clip_blocks"]

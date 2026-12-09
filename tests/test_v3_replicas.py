@@ -302,6 +302,41 @@ class OnlineReplicaTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "weights_end"):
             read_config("full-d4", ["criterion.weights_end=[1,1,1,0]"])
 
+    def test_lambda_schedule_composes_with_online_replica_weights(self):
+        unscheduled = online_smoke_config(variant="strict")
+        scheduled = online_smoke_config(
+            "criterion.lam_schedule={start: 1.0, end: 0.5, hold: 1, ramp: 4, shape: linear}",
+            variant="strict",
+        )
+        mining = unscheduled["sampling"]["replica_mining"]
+        self.assertEqual(scheduled["sampling"]["replica_mining"], mining)
+        plain = Objective(unscheduled["criterion"], mining=mining)
+        objective = Objective(scheduled["criterion"], mining=mining)
+        model = Model(torch.nn.Identity(), 4, "full")
+        h_idx = torch.arange(6) % 3
+        z = torch.randn(5 * len(h_idx), 4, generator=torch.Generator().manual_seed(42))
+        with_replicas = torch.cat((z, z[:len(h_idx)]))
+        initial = [1 / 3, 1 / 3, 1 / 3, 0.]
+        halfway = [1 / 3, 1 / 6, 1 / 3, 1 / 6]
+        final = [1 / 3, 0., 1 / 3, 1 / 3]
+
+        for update, lam, weights in (
+            (0, 1., initial), (1, 1., initial), (2, 0.875, initial), (3, 0.75, halfway),
+            (4, 0.625, final), (5, 0.5, final), (6, 0.5, final),
+        ):
+            with self.subTest(update=update):
+                self.assertEqual(objective.lambda_at(update), lam)
+                self.assertEqual(objective.weights_at(update), weights)
+                embeddings = with_replicas if update >= mining["start"] else z
+                reference = plain(model, embeddings, h_idx, update)
+                actual = objective(model, embeddings, h_idx, update)
+                if update >= mining["start"]:
+                    self.assertGreater(actual["replica"].item(), 0.)
+                torch.testing.assert_close(actual["geometry"], reference["geometry"], rtol=0, atol=0)
+                weighted = lam * reference["geometry"]
+                torch.testing.assert_close(actual["weighted_geometry"], weighted, rtol=0, atol=0)
+                torch.testing.assert_close(actual["total"], reference["jepa"] + weighted, rtol=0, atol=0)
+
     def test_top_k_mutual_fallback_and_shuffled_degree(self):
         from physics_jepa.v2_1.replicas import mine_partners
 

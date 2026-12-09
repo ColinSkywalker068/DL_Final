@@ -203,7 +203,8 @@ class Trainer:
         if world_size > 1:
             dist.all_reduce(stats, op=dist.ReduceOp.MAX)
         elapsed, data, allocated, reserved = stats.tolist()
-        return {**metrics, "grad_norm": norm.item(), "lr": lr, "seconds": elapsed, "data_seconds": data,
+        return {**metrics, "lam": self.objective.lambda_at(update), "grad_norm": norm.item(),
+                "lr": lr, "seconds": elapsed, "data_seconds": data,
                 "clips": len(plan.clips), "clips_per_second": len(plan.clips) / elapsed,
                 "peak_gpu_allocated_mib": allocated, "peak_gpu_reserved_mib": reserved}
 

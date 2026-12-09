@@ -142,6 +142,45 @@ class ReplayTests(unittest.TestCase):
                 self.assertTrue(readers.isdisjoint(id(p) for p in group["params"]))
 
 
+class LambdaScheduleConfigTests(unittest.TestCase):
+    def test_schedule_is_opt_in_with_implicit_or_matching_explicit_lambda(self):
+        mapping = "{start: 1.0, end: 0.3, hold: 2, ramp: 4, shape: cosine}"
+        for variant in ("default", "full-d4"):
+            with self.subTest(variant=variant):
+                self.assertNotIn("lam_schedule", read_config(variant)["criterion"])
+                override = f"criterion.lam_schedule={mapping}"
+                cfg = read_config(variant, [override])
+                self.assertEqual(cfg["criterion"]["lam"], 0.3)
+                self.assertEqual(cfg, read_config(variant, [override, "criterion.lam=0.3"]))
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "default.yaml").write_bytes((CONFIG_DIR / "default.yaml").read_bytes())
+            (root / "scheduled.yaml").write_text(f"criterion:\n  lam: 0.3\n  lam_schedule: {mapping}\n")
+            with patch("physics_jepa.v2_1.config.CONFIG_DIR", root):
+                self.assertEqual(read_config("scheduled")["criterion"]["lam_schedule"]["ramp"], 4)
+                self.assertEqual(read_config("scheduled", ["criterion.lam_schedule.ramp=0"])
+                                 ["criterion"]["lam_schedule"]["ramp"], 0)
+                with self.assertRaisesRegex(ValueError, r"criterion\.lam must equal"):
+                    read_config("scheduled", ["criterion.lam_schedule.end=0.5"])
+
+    def test_schedule_requires_valid_fields_and_relational_criterion(self):
+        mapping = "{start: 1.0, end: 0.3, hold: 0, ramp: 4, shape: cosine}"
+        for invalid in ("null", "[]", "{}", "{start: 1.0}", mapping[:-1] + ", extra: true}",
+                        mapping.replace("1.0", "0"), mapping.replace("0.3", "-1"),
+                        mapping.replace("1.0", ".inf"), mapping.replace("0.3", ".nan"),
+                        mapping.replace("1.0", "true"), mapping.replace("0.3", "'0.3'"),
+                        mapping.replace("hold: 0", "hold: -1"), mapping.replace("ramp: 4", "ramp: -1"),
+                        mapping.replace("hold: 0", "hold: 0.0"), mapping.replace("ramp: 4", "ramp: false"),
+                        mapping.replace("cosine", "quadratic")):
+            with self.subTest(value=invalid), self.assertRaisesRegex(ValueError, r"criterion\.lam_schedule"):
+                read_config("default", [f"criterion.lam_schedule={invalid}"])
+        with self.assertRaisesRegex(ValueError, r"criterion\.lam must equal"):
+            read_config("default", [f"criterion.lam_schedule={mapping}", "criterion.lam=1.0"])
+        for variant in ("jepa-only", "vicreg", "sigreg"):
+            with self.subTest(variant=variant), self.assertRaisesRegex(ValueError, "relational criteria"):
+                read_config(variant, [f"criterion.lam_schedule={mapping}"])
+
+
 class TrainingLoopTests(unittest.TestCase):
     def test_variants_and_default_schedule(self):
         for path in CONFIG_DIR.glob("*.yaml"):
@@ -202,14 +241,52 @@ class TrainingLoopTests(unittest.TestCase):
             self.assertEqual(sum(row["d4_counts"].values()), 10)
             self.assertEqual(row["mean_traj_gap"], mean_gap)
             self.assertEqual(row["mean_start"], mean_start)
+            self.assertEqual(row["lam"], cfg["criterion"]["lam"])
             self.assertTrue(all("mean_traj_gap" not in other for other in rows if other["event"] != "train"))
             self.assertTrue(all("mean_start" not in other for other in rows if other["event"] != "train"))
             logged, = [call.args[0] for call in wandb_run.log.call_args_list if "train/d4_counts/0" in call.args[0]]
             self.assertEqual([logged[f"train/d4_counts/{g}"] for g in range(8)], expected.tolist())
             self.assertEqual(logged["train/mean_traj_gap"], mean_gap)
             self.assertEqual(logged["train/mean_start"], mean_start)
+            self.assertEqual(logged["train/lam"], row["lam"])
             validation, = [row for row in rows if row["event"] == "validation"]
             self.assertEqual(validation["windows"], {"train": 148, "val": 148})
+
+    def test_lambda_schedule_logs_and_resumes_mid_ramp(self):
+        torch.set_num_threads(1)
+        wandb_run = Mock()
+        with TemporaryDirectory() as temp, patch("physics_jepa.v2_1.run.initialize_wandb", return_value=wandb_run), \
+                patch("physics_jepa.v2_1.run.signal.signal"):
+            root = Path(temp)
+            pack = root / "pack"
+            write_pack(pack)
+            cfg = read_config("full-d4", [
+                "model.latent_dim=4", "train.batch_size=2", "train.updates=6", "train.microbatch=3",
+                "train.panel=false", "criterion.lam_schedule={start: 1.0, end: 0.5, hold: 1, ramp: 4, shape: linear}",
+            ])
+            runs = []
+            for name, stop_after in (("uninterrupted", None), ("resumed", 3)):
+                output = root / name
+                output.mkdir()
+                wandb_run.reset_mock()
+                args = SimpleNamespace(pack=pack, output=output, stop_after=stop_after, verify_replay=True,
+                                       profile_attention=False)
+                self.assertEqual(train(args, cfg, DEVICE, 0, 1, encoder=TinyEncoder()), 0)
+                if stop_after is not None:
+                    checkpoint = torch.load(output / "latest.pth", weights_only=False)
+                    self.assertEqual(checkpoint["update"], stop_after)
+                    args.stop_after = None
+                    self.assertEqual(train(args, cfg, DEVICE, 0, 1, encoder=TinyEncoder()), 0)
+                rows = [json.loads(line) for line in (output / "training.jsonl").read_text().splitlines()]
+                trained = [row for row in rows if row["event"] == "train"]
+                expected = list(enumerate([1., 1., 0.875, 0.75, 0.625, 0.5], start=1))
+                self.assertEqual([(row["update"], row["lam"]) for row in trained], expected)
+                wandb_rows = [call.args[0] for call in wandb_run.log.call_args_list]
+                self.assertEqual([(row["update"], row["train/lam"]) for row in wandb_rows if "train/lam" in row],
+                                 expected)
+                runs.append([{key: row[key] for key in ("jepa", "geometry", "weighted_geometry", "total")}
+                             for row in trained])
+            self.assertEqual(*runs)
 
     def test_stop_resume_and_best_selection_with_packed_validation(self):
         torch.set_num_threads(1)
