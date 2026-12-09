@@ -25,6 +25,7 @@ from .config import read_config
 from .d4 import D4Clips, D4Sampler
 from .data import Pack, PackedSplit, TrajectorySampler
 from .evaluation import encode_packed_windows, evaluate_saved, validate_packed, validate_panel
+from .observations import auto_anchor_windows
 from .replicas import SoftPartnerTable, broadcast_partners, load_replica_partners, mine_partners, train_trajectory_ids
 from .training import Trainer, profile_microbatch
 
@@ -138,6 +139,12 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
         return 0
     if mining is not None:
         replica_partners = state.get("replica_table") if update >= mining["start"] else None
+    auto = cfg.get("observation", {}).get("auto")
+    observation = trainer.objective.observation
+    if auto is not None:
+        anchor_history = state.setdefault("anchor_history", [])
+        if anchor_history:
+            observation.select(anchor_history[-1]["selected"])
 
     gpu = torch.cuda.get_device_properties(device) if device.type == "cuda" else None
     signature = [world_size, gpu.name if gpu else "cpu", gpu.total_memory if gpu else None,
@@ -258,6 +265,23 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
         state.update(replica_table=partners, replica_table_update=update)
         checkpoint()
 
+    def refresh_anchors(windows):
+        started = perf_counter()
+        features = encode_packed_windows(trainer.model.encoder, datasets["train"], windows=windows, **encoding)
+        selection = [None]
+        if rank == 0:
+            selection[0] = observation.rank_anchors(features, windows, auto["top"])
+        if world_size > 1:
+            dist.broadcast_object_list(selection, src=0, device=device)
+        selected, ratios = selection[0]
+        observation.select(selected)
+        anchor_history.append({"update": update, "selected": selected, "ratios": ratios})
+        checkpoint()
+        tick()
+        report("anchor_refresh", {
+            "selected": selected, "ratios": ratios, "windows": len(windows), "seconds": perf_counter() - started,
+        })
+
     def terminal_reason():
         if update >= settings["updates"]:
             return "completed"
@@ -270,6 +294,8 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
             raise InterruptedError("Signal before pack loading")
         datasets = {split: PackedSplit(pack, split, device, stopped=stopped) for split in ("train", "valid")}
         packed = datasets["train"]
+        if auto is not None:
+            anchor_windows = auto_anchor_windows(packed.windows, cfg["seed"])
         sampler_type = D4Sampler if d4_enabled else TrajectorySampler
         if d4_enabled:
             packed = D4Clips(packed, pack.stats)
@@ -337,6 +363,11 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
                 report("stop", {"reason": state["stop_reason"]})
                 checkpoint()
                 return 0
+            if (auto is not None and update < auto["until"] and update % auto["every"] == 0
+                    and (not anchor_history or anchor_history[-1]["update"] != update)):
+                refresh_anchors(anchor_windows)
+                if stopped():
+                    raise InterruptedError("Signal after anchor refresh")
             if mining is not None and update >= mining["start"]:
                 sampler.replica_partners = state.get("replica_table")
             plan = sampler.plan(update)
@@ -399,6 +430,7 @@ def main():
             sub.add_argument("--variant", default="default")
             sub.add_argument("--seed", type=int)
             sub.add_argument("--override", action="append", default=[])
+            sub.add_argument("--dry-run", action="store_true", help="Print the resolved training configuration")
             sub.add_argument("--verify-replay", action="store_true")
             sub.add_argument("--profile-attention", action="store_true")
             sub.add_argument("--stop-after", type=int)
@@ -410,6 +442,13 @@ def main():
         torch.set_num_threads(1)
         packing.build_pack(args.data, args.output, args.splits, workers=args.workers, dtype=args.dtype)
         return 0
+    if args.stage == "train":
+        if args.seed is not None:
+            args.override.append(f"seed={args.seed}")
+        cfg = read_config(args.variant, args.override)
+        if args.dry_run:
+            print(json.dumps(cfg, indent=2))
+            return 0
     os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
     torch.set_num_threads(args.threads)
     rank, world = int(os.getenv("RANK", "0")), int(os.getenv("WORLD_SIZE", "1"))
@@ -429,9 +468,6 @@ def main():
             evaluate_saved(args.data, args.checkpoint, device, args.output,
                            final=args.stage == "final", rank=rank, world_size=world)
             return 0
-        if args.seed is not None:
-            args.override.append(f"seed={args.seed}")
-        cfg = read_config(args.variant, args.override)
         with ExitStack() as stack:
             if rank == 0:
                 args.output.mkdir(parents=True, exist_ok=True)

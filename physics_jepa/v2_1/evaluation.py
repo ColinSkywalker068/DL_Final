@@ -39,11 +39,12 @@ def validation_report(features, labels):
 
 
 @torch.no_grad()
-def encode_packed_windows(encoder, packed, *, latent_dim, batch_size, bf16, rank, world_size, stopped):
-    """Return unaugmented window embeddings in pack order on rank 0."""
+def encode_packed_windows(encoder, packed, *, latent_dim, batch_size, bf16, rank, world_size, stopped, windows=None):
+    """Return unaugmented embeddings in the supplied window order, or pack order, on rank 0."""
     encoder.eval()
-    count = len(packed.ids)
-    rows = packed.windows[rank_slice(count, rank, world_size)]
+    windows = packed.windows if windows is None else windows
+    count = len(windows)
+    rows = windows[rank_slice(count, rank, world_size)]
     # All ranks reach the signal checks even when the last shard is shorter.
     rounds = (count + world_size - 1) // world_size
     batches = []

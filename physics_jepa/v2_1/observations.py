@@ -12,6 +12,45 @@ from .d4 import D4_ORDER
 from .data import FRAMES, HORIZONS, TRAJECTORY_FRAMES
 
 
+AUTO_STRIDE = 4
+AUTO_RIDGE = 1e-6
+
+
+def auto_anchor_windows(windows, seed):
+    """Take the same seeded phase of the start stride in each train trajectory."""
+    phase = np.random.default_rng(seed).integers(AUTO_STRIDE)
+    return windows[windows[:, 1] % AUTO_STRIDE == phase]
+
+
+def rank_auto_anchors(embeddings, targets, trajectory_ids, top):
+    """Rank anchors by residual between/within-trajectory variance after a ridge fit."""
+    def standardize(values):
+        values = np.asarray(values, dtype=np.float64)
+        centered = values - values.mean(axis=0)
+        scale = centered.std(axis=0)
+        return centered / np.where(scale > 0, scale, 1.0)
+
+    _, codes, counts = np.unique(trajectory_ids, return_inverse=True, return_counts=True)
+    if len(counts) < 2 or counts.min() < 2:
+        raise ValueError("observation.auto requires at least two windows per trajectory and two trajectories")
+    design = standardize(embeddings)
+    values = standardize(targets)
+    gram = design.T @ design + AUTO_RIDGE * np.eye(design.shape[1])
+    residuals = values - design @ np.linalg.solve(gram, design.T @ values)
+
+    means = np.zeros((len(counts), len(NAMES)))
+    np.add.at(means, codes, residuals)
+    means /= counts[:, None]
+    variances = np.zeros_like(means)
+    np.add.at(variances, codes, (residuals - means[codes]) ** 2)
+    within = (variances / counts[:, None]).mean(axis=0)
+    scores = means.var(axis=0) / np.maximum(within, 1e-12)
+    if not np.isfinite(scores).all():
+        raise ValueError("observation.auto produced nonfinite Fisher ratios")
+    ranking = np.argsort(-scores, kind="stable")[:top]
+    return [NAMES[index] for index in ranking], dict(zip(NAMES, scores.tolist(), strict=True))
+
+
 def load_targets(path, pack, device):
     path = Path(path)
     if not path.is_file():
@@ -56,7 +95,16 @@ class ObservationLoss:
         self.schedule = config.get("schedule")
         self.selected = None
         if "select" in config:
-            self.selected = torch.tensor(observation_indices(config["select"]), device=device)
+            self.select(config["select"])
+
+    def select(self, names):
+        self.selected = torch.tensor(observation_indices(names), device=self.targets.device)
+
+    def rank_anchors(self, embeddings, windows, top):
+        indices = torch.as_tensor(windows[:, :2], device=self.targets.device)
+        trajectories, starts = indices.unbind(1)
+        targets = self.targets[trajectories, starts, 0].cpu().numpy()
+        return rank_auto_anchors(embeddings.numpy(), targets, windows[:, 0], top)
 
     def weight_at(self, update):
         if self.schedule is None:

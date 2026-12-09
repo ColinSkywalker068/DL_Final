@@ -295,6 +295,10 @@ class V61FeaturesTests(unittest.TestCase):
     def test_v6_is_byte_identical_to_d311e62(self):
         self.assert_baseline_artifacts(os.environ["V61_SOFT_BASELINE_ROOT"], "v6")
 
+    @unittest.skipUnless(os.environ.get("V61_AUTO_BASELINE_ROOT"), "requires the 2bb87a9 source tree")
+    def test_v6_is_byte_identical_to_2bb87a9(self):
+        self.assert_baseline_artifacts(os.environ["V61_AUTO_BASELINE_ROOT"], "v6")
+
     def assert_baseline_artifacts(self, baseline_root, *variants):
         baseline = Path(baseline_root).resolve()
         tests = Path(__file__).resolve().parent

@@ -84,6 +84,16 @@ def observation_indices(selection):
     return [index for index, name in enumerate(NAMES) if name in names]
 
 
+def validate_auto_observation(auto):
+    if not isinstance(auto, dict) or auto.keys() != {"top", "every", "until"}:
+        raise ValueError("observation.auto must specify top, every and until")
+    if not positive_int(auto["top"]) or auto["top"] > len(NAMES):
+        raise ValueError(f"observation.auto.top must be an integer between 1 and {len(NAMES)}")
+    for key in ("every", "until"):
+        if not positive_int(auto[key]):
+            raise ValueError(f"observation.auto.{key} must be a positive integer")
+
+
 def validate_relation_weights(weights, replicas, *, key="weights"):
     count = 4 if replicas else 3
     if (not isinstance(weights, list) or len(weights) != count
@@ -143,7 +153,7 @@ def read_config(variant, overrides=()):
         base.model["amplitude_view"] = None
     observation_sources = (overlay.get("observation"), cli.get("observation"))
     if "observation" in overlay.keys() or "observation" in cli.keys():
-        optional = {key: None for key in ("schedule", "select")
+        optional = {key: None for key in ("schedule", "select", "auto")
                     if any(OmegaConf.is_dict(source) and key in source for source in observation_sources)}
         base["observation"] = {"path": None, "weight": 0.25, "future": 0.5, **optional}
     # Opt-in V2.2 hybrid: SIGReg on (a, y) added on top of the relational criterion.
@@ -194,7 +204,12 @@ def read_config(variant, overrides=()):
             if explicit_weight and observation["weight"] != schedule["start"]:
                 raise ValueError("observation.weight must equal observation.schedule.start")
             observation["weight"] = schedule["start"]
-        if "select" in observation:
+        if "auto" in observation:
+            validate_auto_observation(observation["auto"])
+            if observation.get("select") is not None:
+                raise ValueError("observation.auto and observation.select are mutually exclusive")
+            observation.pop("select", None)
+        elif "select" in observation:
             observation_indices(observation["select"])
     sampling = cfg.get("sampling", {})
     if not isinstance(sampling, dict):
