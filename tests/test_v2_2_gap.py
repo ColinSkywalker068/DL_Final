@@ -22,7 +22,12 @@ class GapConfigTests(unittest.TestCase):
                     OmegaConf.load(CONFIG_DIR / "default.yaml"), OmegaConf.load(path),
                 ), resolve=True)
                 expected["train"]["warmup"] = 0 if path.stem == "smoke" else round(500 * expected["train"]["updates"] / 3036)
-                mining = expected.get("sampling", {}).get("replica_mining")
+                sampling = expected.get("sampling", {})
+                if sampling.get("copies") == 1:
+                    del sampling["copies"]
+                    if not sampling:
+                        del expected["sampling"]
+                mining = sampling.get("replica_mining")
                 if mining is not None:
                     mining.setdefault("fallback", "top1")
                 self.assertEqual(read_config(path.stem), expected)
