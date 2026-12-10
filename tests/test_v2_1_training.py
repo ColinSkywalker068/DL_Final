@@ -189,9 +189,10 @@ class TrainingLoopTests(unittest.TestCase):
                 config = read_config(path.stem, overrides)
                 stem = path.stem.removesuffix("-obs").split("-v3", 1)[0].removesuffix("-replica").removesuffix("-gap40")
                 kind = stem.removesuffix("-d4").removesuffix("-sigreg")
-                self.assertEqual(config["criterion"]["kind"], "full" if path.stem in ("default", "smoke", "v6", "v6_2")
+                presets = ("default", "smoke", "v6", "v6_2", "v6_3")
+                self.assertEqual(config["criterion"]["kind"], "full" if path.stem in presets
                                  else "none" if path.stem == "jepa-only" else kind)
-                if path.stem != "smoke":
+                if path.stem not in ("smoke", "v6_3"):
                     self.assertEqual(config["train"]["warmup"], 346)
                     self.assertEqual(config["train"]["updates"], 2100)
         config = read_config("default", ["criterion.lam=0.3", "seed=137", "name=pilot"])
