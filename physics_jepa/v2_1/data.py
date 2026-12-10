@@ -23,8 +23,8 @@ SPLITS = ("train", "valid")
 
 @dataclass(frozen=True)
 class Plan:
-    clips: np.ndarray  # [5G, 4] or [6G, 4], columns trajectory, start, dx, dy
-    h_idx: np.ndarray  # [G], index into HORIZONS
+    clips: np.ndarray  # Copy-major, then 5 or 6 blocks of G rows (trajectory, start, dx, dy).
+    h_idx: np.ndarray  # [G], index into HORIZONS shared across copies.
 
 
 def rank_slice(count, rank, world_size):
@@ -63,15 +63,22 @@ def validate_replica_jitter(jitter):
         raise ValueError("sampling.replica_jitter must be a nonnegative int64 integer")
 
 
+def validate_copies(copies):
+    if type(copies) is not int or copies < 1:
+        raise ValueError("sampling.copies must be a positive integer")
+
+
 class TrajectorySampler:
     def __init__(self, trajectories, batch_size, seed, resolution=RESOLUTION, *, min_traj_gap=0, min_start=0,
-                 replica_partners=None, replica_jitter=0, early=None):
+                 replica_partners=None, replica_jitter=0, early=None, copies=1):
         if not 2 <= batch_size <= trajectories:
             raise ValueError(f"Need 2–{trajectories} distinct trajectories per update, got {batch_size}")
         validate_start_sampling(min_traj_gap, min_start)
         validate_replica_jitter(replica_jitter)
+        validate_copies(copies)
         self.trajectories, self.batch_size, self.seed = trajectories, batch_size, seed
         self.resolution = resolution
+        self.copies = copies
         self.replica_partners = replica_partners  # Validated train pack indices, in pack order.
         self.replica_jitter = replica_jitter
         self._start_pairs = None
@@ -130,12 +137,23 @@ class TrajectorySampler:
         shifts = rng.integers(0, self.resolution, size=(len(anchors), 2))
         return np.column_stack((partners, starts, shifts))
 
+    def _augment_copy(self, clips, update, copy):
+        rng = np.random.default_rng(np.random.SeedSequence([self.seed, update], spawn_key=(4, copy)))
+        result = clips.copy()
+        result[:, 2:4] = rng.integers(0, self.resolution, size=(len(clips), 2))
+        return result
+
+    def _with_copies(self, clips, update):
+        if self.copies == 1:
+            return clips
+        return np.concatenate([clips, *(self._augment_copy(clips, update, copy) for copy in range(1, self.copies))])
+
     def plan(self, update):
         plan, rng = self._legacy_plan(update)
+        clips = plan.clips
         if self.replica_partners is not None:
-            replicas = self._replica_rows(plan.clips, rng, update)
-            return Plan(np.concatenate((plan.clips, replicas)), plan.h_idx)
-        return plan
+            clips = np.concatenate((clips, self._replica_rows(clips, rng, update)))
+        return Plan(self._with_copies(clips, update), plan.h_idx)
 
 
 class Pack:

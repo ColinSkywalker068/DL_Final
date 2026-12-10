@@ -179,7 +179,8 @@ class Trainer:
                            observation=observation is not None).to(device)
         sampling = config.get("sampling", {})
         self.objective = Objective(config["criterion"], replicas="replica_partners" in sampling,
-                                   mining=sampling.get("replica_mining"), observation=observation)
+                                   mining=sampling.get("replica_mining"), observation=observation,
+                                   copies=sampling.get("copies", 1))
         self.optimizer, self.scheduler = make_optimizer(self.model, train)
         decay, exempt = self.optimizer.param_groups
         reader_ids = {id(p) for p in self.model.readers.parameters()}

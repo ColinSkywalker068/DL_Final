@@ -9,7 +9,10 @@ from physics_jepa.v1.anchors import CATEGORIES, NAMES
 from physics_jepa.v1.model import validate_amplitude_view
 
 from .d4 import validate_d4_schedule
-from .data import FRAMES, TRAJECTORY_FRAMES, validate_early_sampling, validate_replica_jitter, validate_start_sampling
+from .data import (
+    FRAMES, TRAJECTORY_FRAMES, validate_copies, validate_early_sampling, validate_replica_jitter,
+    validate_start_sampling,
+)
 from .replicas import resolve_lda_dims, soft_temperature
 
 
@@ -163,7 +166,7 @@ def read_config(variant, overrides=()):
         if any(key in (source.get("criterion") or {}) for source in (overlay, cli)):
             base.criterion[key] = None
     sampling_defaults = {
-        key: value for key, value in {"min_traj_gap": 0, "min_start": 0, "replica_jitter": 0,
+        key: value for key, value in {"copies": 1, "min_traj_gap": 0, "min_start": 0, "replica_jitter": 0,
                                       "replica_partners": None, "replica_mining": MINING_DEFAULTS, "early": None}.items()
         if any(OmegaConf.is_dict(sampling) and key in sampling
                for sampling in (overlay.get("sampling"), cli.get("sampling")))
@@ -214,6 +217,13 @@ def read_config(variant, overrides=()):
     sampling = cfg.get("sampling", {})
     if not isinstance(sampling, dict):
         raise ValueError("sampling must be a mapping")
+    if "copies" in sampling:
+        validate_copies(sampling["copies"])
+        if sampling["copies"] == 1:
+            # Explicit 1 resolves to the legacy config, including in checkpoints.
+            del sampling["copies"]
+            if not sampling:
+                del cfg["sampling"]
     min_traj_gap, min_start = sampling.get("min_traj_gap", 0), sampling.get("min_start", 0)
     validate_start_sampling(min_traj_gap, min_start)
     if "early" in sampling:

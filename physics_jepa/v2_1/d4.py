@@ -20,7 +20,7 @@ def validate_d4_schedule(start, prob):
 
 @dataclass(frozen=True)
 class D4Plan(Plan):
-    clips: np.ndarray  # [5G, 5] or [6G, 5], clip columns followed by the D4 ID
+    clips: np.ndarray  # The same copy and block order as Plan, with a final D4 ID column.
 
     def group_counts(self):
         counts = np.bincount(self.clips[:, 4], minlength=D4_ORDER)
@@ -33,6 +33,20 @@ class D4Sampler(TrajectorySampler):
         validate_d4_schedule(d4_start, d4_prob)
         self.d4_start, self.d4_prob = d4_start, d4_prob
 
+    def _apply_schedule(self, clips, update, rng):
+        if update < self.d4_start or self.d4_prob == 0:
+            clips[:, 4] = 0
+        elif self.d4_prob < 1:
+            # Draw the coins after all IDs so retained rows keep their original group.
+            clips[rng.random(len(clips)) >= self.d4_prob, 4] = 0
+
+    def _augment_copy(self, clips, update, copy):
+        result = super()._augment_copy(clips, update, copy)
+        rng = np.random.default_rng(np.random.SeedSequence([self.seed, update], spawn_key=(5, copy)))
+        result[:, 4] = rng.integers(D4_ORDER, size=len(clips))
+        self._apply_schedule(result, update, rng)
+        return result
+
     def plan(self, update):
         plan, sampler_rng = self._legacy_plan(update)
         # Reserve a separate stream so enabling D4 preserves the legacy draws.
@@ -43,12 +57,8 @@ class D4Sampler(TrajectorySampler):
             replicas = self._replica_rows(plan.clips, sampler_rng, update)
             replica_groups = d4_rng.integers(D4_ORDER, size=len(replicas))
             clips = np.concatenate((clips, np.column_stack((replicas, replica_groups))))
-        if update < self.d4_start or self.d4_prob == 0:
-            clips[:, 4] = 0
-        elif self.d4_prob < 1:
-            # Draw the coins after all IDs so retained rows keep their original group.
-            clips[d4_rng.random(len(clips)) >= self.d4_prob, 4] = 0
-        return D4Plan(clips, plan.h_idx)
+        self._apply_schedule(clips, update, d4_rng)
+        return D4Plan(self._with_copies(clips, update), plan.h_idx)
 
 
 def channel_action(k, reflected):

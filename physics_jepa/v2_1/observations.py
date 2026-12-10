@@ -111,7 +111,17 @@ class ObservationLoss:
             return self.weight
         return scheduled_value(self.schedule, update)
 
-    def __call__(self, heads, z, clips, h_idx):
+    def __call__(self, heads, z, clips, h_idx, *, copies=1):
+        if copies == 1:
+            return self._copy_loss(heads, z, clips, h_idx)
+        rows_per_copy = len(z) // copies
+        losses = [
+            self._copy_loss(heads, latents, clips[start:start + rows_per_copy], h_idx)
+            for start, latents in zip(range(0, len(z), rows_per_copy), z.split(rows_per_copy), strict=True)
+        ]
+        return {key: torch.stack([loss[key] for loss in losses]).mean() for key in losses[0]}
+
+    def _copy_loss(self, heads, z, clips, h_idx):
         rows = torch.as_tensor(clips, dtype=torch.long, device=z.device)
         group = rows[:, 4] if rows.shape[1] == 5 else 0
         targets = self.targets[rows[:, 0], rows[:, 1], group]

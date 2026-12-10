@@ -303,7 +303,7 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
             len(packed.frames), settings["batch_size"], cfg["seed"], packed.frames.shape[-1],
             min_traj_gap=min_traj_gap, min_start=min_start,
             replica_partners=replica_partners, replica_jitter=sampling.get("replica_jitter", 0),
-            early=sampling.get("early"), **d4_schedule,
+            early=sampling.get("early"), copies=sampling.get("copies", 1), **d4_schedule,
         )
         if rank == 0:
             run = initialize_wandb(args.output, cfg, state, trainer.bf16, world_size)
