@@ -97,6 +97,27 @@ def validate_auto_observation(auto):
             raise ValueError(f"observation.auto.{key} must be a positive integer")
 
 
+def validate_adaptive_observation(adaptive):
+    if not isinstance(adaptive, dict) or adaptive.keys() != {"overlap", "ramp"}:
+        raise ValueError("observation.adaptive must specify overlap and ramp")
+    overlap = adaptive["overlap"]
+    if type(overlap) not in (int, float) or not 0 <= overlap <= 1:
+        raise ValueError("observation.adaptive.overlap must be between 0 and 1")
+    if not positive_int(adaptive["ramp"]):
+        raise ValueError("observation.adaptive.ramp must be a positive integer")
+
+
+def factor_orth_weight(factor, *, relational):
+    if not relational:
+        raise ValueError("criterion.factor_orth applies only to relational criteria")
+    if not isinstance(factor, dict) or factor.keys() != {"weight"}:
+        raise ValueError("criterion.factor_orth must specify weight")
+    weight = factor["weight"]
+    if type(weight) not in (int, float) or not 0 <= weight < float("inf"):
+        raise ValueError("criterion.factor_orth.weight must be a nonnegative finite number")
+    return weight
+
+
 def validate_relation_weights(weights, replicas, *, key="weights"):
     count = 4 if replicas else 3
     if (not isinstance(weights, list) or len(weights) != count
@@ -156,13 +177,13 @@ def read_config(variant, overrides=()):
         base.model["amplitude_view"] = None
     observation_sources = (overlay.get("observation"), cli.get("observation"))
     if "observation" in overlay.keys() or "observation" in cli.keys():
-        optional = {key: None for key in ("schedule", "select", "auto")
+        optional = {key: None for key in ("schedule", "select", "auto", "adaptive")
                     if any(OmegaConf.is_dict(source) and key in source for source in observation_sources)}
         base["observation"] = {"path": None, "weight": 0.25, "future": 0.5, **optional}
     # Opt-in V2.2 hybrid: SIGReg on (a, y) added on top of the relational criterion.
     if any("hybrid_sigreg" in (source.get("criterion") or {}) for source in (overlay, cli)):
         base.criterion["hybrid_sigreg"] = 0.0
-    for key in ("weights", "weights_end", "lam_schedule"):
+    for key in ("weights", "weights_end", "lam_schedule", "factor_orth"):
         if any(key in (source.get("criterion") or {}) for source in (overlay, cli)):
             base.criterion[key] = None
     sampling_defaults = {
@@ -214,6 +235,10 @@ def read_config(variant, overrides=()):
             observation.pop("select", None)
         elif "select" in observation:
             observation_indices(observation["select"])
+        if "adaptive" in observation:
+            validate_adaptive_observation(observation["adaptive"])
+            if "schedule" not in observation:
+                raise ValueError("observation.adaptive requires observation.schedule")
     sampling = cfg.get("sampling", {})
     if not isinstance(sampling, dict):
         raise ValueError("sampling must be a mapping")
@@ -236,6 +261,8 @@ def read_config(variant, overrides=()):
     file_mode = "replica_partners" in sampling
     online = "replica_mining" in sampling
     replicas = file_mode or online
+    if "adaptive" in cfg.get("observation", {}) and not online:
+        raise ValueError("observation.adaptive requires sampling.replica_mining")
     if file_mode and (not isinstance(sampling["replica_partners"], str) or not sampling["replica_partners"].strip()):
         raise ValueError("sampling.replica_partners must be a non-empty JSON path")
     if online:
@@ -261,6 +288,8 @@ def read_config(variant, overrides=()):
         raise ValueError("criterion.hybrid_sigreg must be a nonnegative finite number")
     if hybrid and not relational:
         raise ValueError("criterion.hybrid_sigreg applies only to relational criteria")
+    if "factor_orth" in criterion:
+        factor_orth_weight(criterion["factor_orth"], relational=relational)
     if replicas and not relational:
         raise ValueError("Replica sampling applies only to relational criteria")
     if "weights" in criterion:

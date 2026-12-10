@@ -43,6 +43,21 @@ class SoftPartnerTable:
         return total / len(self.neighbors)
 
 
+def top1_partner_overlap(previous, current):
+    if previous is None:
+        return None
+
+    def top1(table):
+        if isinstance(table, SoftPartnerTable):
+            return (row[np.argmax(scores)] if row else None
+                    for row, scores in zip(table.neighbors, table.similarities, strict=True))
+        return (row[0] if row else None for row in table)
+
+    matches = [before is not None and before == after
+               for before, after in zip(top1(previous), top1(current), strict=True)]
+    return sum(matches) / len(matches)
+
+
 def trajectory_id(file, obj):
     """Identify a pack (shard, object index) without exporting its shard name."""
     return sha256(f"{file}:{obj}".encode()).hexdigest()

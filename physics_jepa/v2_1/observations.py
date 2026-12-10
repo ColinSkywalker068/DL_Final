@@ -93,6 +93,10 @@ class ObservationLoss:
         self.weight = config["weight"]
         self.future = config["future"]
         self.schedule = config.get("schedule")
+        self.adaptive = config.get("adaptive")
+        self.trigger_update = None
+        if self.adaptive is not None:
+            self.schedule = {**self.schedule, "hold": 0, "ramp": self.adaptive["ramp"], "shape": "cosine"}
         self.selected = None
         if "select" in config:
             self.select(config["select"])
@@ -109,6 +113,10 @@ class ObservationLoss:
     def weight_at(self, update):
         if self.schedule is None:
             return self.weight
+        if self.adaptive is not None:
+            if self.trigger_update is None:
+                return self.schedule["start"]
+            update -= self.trigger_update
         return scheduled_value(self.schedule, update)
 
     def __call__(self, heads, z, clips, h_idx, *, copies=1):

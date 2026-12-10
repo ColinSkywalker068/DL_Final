@@ -8,7 +8,7 @@ from physics_jepa.model import BCS, vicreg_loss
 from physics_jepa.v1.anchors import NAMES
 from physics_jepa.v1.model import HORIZONS, Predictor
 
-from .config import scheduled_value, validate_relation_weights
+from .config import factor_orth_weight, scheduled_value, validate_relation_weights
 
 
 FULL_WEIGHTS = (1 / 3, 1 / 3, 1 / 3)
@@ -42,6 +42,20 @@ def all_view_pairs(ac, bc):
     # Each view contributes its dot product with every earlier view once.
     pair_sum = (views.cumsum(0)[:-1] * views[1:]).sum()
     return pair_sum / (count * (count - 1) // 2 * (trajectories - 1))
+
+
+def factor_overlap(a, c):
+    """Overlap of within-trajectory changes and between-trajectory midpoints."""
+    with torch.autocast(a.device.type, enabled=False):
+        a, c = a.float(), c.float()
+        within = a - c
+        midpoint = centered((a + c) / 2, dim=-2)
+        divisor = a.shape[-2] - 1
+        c_within = within.transpose(-2, -1) @ within / divisor
+        c_between = midpoint.transpose(-2, -1) @ midpoint / divisor
+        trace_within = c_within.diagonal(dim1=-2, dim2=-1).sum(-1)
+        trace_between = c_between.diagonal(dim1=-2, dim2=-1).sum(-1)
+        return ((c_within * c_between).sum(dim=(-2, -1)) / (trace_within * trace_between + 1e-8)).mean()
 
 
 def relational_geometry(a, b, c, y, yp, h_idx, readers, w=FULL_WEIGHTS, *, no_control=False, replica=None):
@@ -93,6 +107,8 @@ class Objective:
         self.config = config
         self.observation = observation
         self.kind = config["kind"]
+        self.factor_weight = (factor_orth_weight(config["factor_orth"], relational=self.kind not in BASELINES)
+                              if "factor_orth" in config else None)
         self.mining = mining
         self.copies = copies
         if (replicas or mining is not None) and self.kind in BASELINES:
@@ -187,6 +203,10 @@ class Objective:
             metrics["hybrid_sigreg"] = anchor.detach()
             weighted = weighted + self.hybrid * anchor
         total = prediction + weighted
+        if self.factor_weight is not None:
+            overlap = factor_overlap(a, c)
+            metrics["factor_overlap"] = overlap
+            total = total + self.factor_weight * overlap
         if self.observation is not None:
             obs = self.observation(model.heads, z, clips, h_idx, copies=self.copies)
             metrics.update(obs)

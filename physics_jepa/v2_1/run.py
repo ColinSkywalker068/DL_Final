@@ -26,7 +26,10 @@ from .d4 import D4Clips, D4Sampler
 from .data import Pack, PackedSplit, TrajectorySampler
 from .evaluation import encode_packed_windows, evaluate_saved, validate_packed, validate_panel
 from .observations import auto_anchor_windows
-from .replicas import SoftPartnerTable, broadcast_partners, load_replica_partners, mine_partners, train_trajectory_ids
+from .replicas import (
+    SoftPartnerTable, broadcast_partners, load_replica_partners, mine_partners, top1_partner_overlap,
+    train_trajectory_ids,
+)
 from .training import Trainer, profile_microbatch
 
 
@@ -64,6 +67,8 @@ def record(output, wandb_run, kind, update, metrics, *, panel_metrics=None):
         )}
         if "clip_blocks" in row:
             summary["clip_blocks"] = row["clip_blocks"]
+        if "factor_overlap" in row:
+            summary["factor_overlap"] = row["factor_overlap"]
         if "observation" in row:
             summary.update({key: row[key] for key in ("observation", "present", "future", "observation_weight")})
         print(json.dumps(summary), flush=True)
@@ -141,6 +146,9 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
         replica_partners = state.get("replica_table") if update >= mining["start"] else None
     auto = cfg.get("observation", {}).get("auto")
     observation = trainer.objective.observation
+    adaptive = cfg.get("observation", {}).get("adaptive")
+    if adaptive is not None:
+        observation.trigger_update = state.get("observation_trigger_update")
     if auto is not None:
         anchor_history = state.setdefault("anchor_history", [])
         if anchor_history:
@@ -221,6 +229,7 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
         if not reused_validation:
             train_features = encode_packed_windows(trainer.model.encoder, train_data, **encoding)
         partners = None
+        partner_overlap = None
         if rank == 0:
             trajectory_ids, starts = train_data.windows[:, :2].T
             partners = mine_partners(
@@ -230,7 +239,16 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
                 soft=mining.get("soft"),
                 **{key: mining[key] for key in ("k", "min_start", "metric", "mutual", "control")},
             )
-        partners = broadcast_partners(partners, world_size)
+            if adaptive is not None:
+                partner_overlap = top1_partner_overlap(state.get("replica_table"), partners)
+                if (observation.trigger_update is None and update >= mining["start"]
+                        and partner_overlap is not None and partner_overlap >= adaptive["overlap"]):
+                    observation.trigger_update = update
+        if adaptive is None:
+            partners = broadcast_partners(partners, world_size)
+        else:
+            partners, trigger_update = broadcast_partners((partners, observation.trigger_update), world_size)
+            observation.trigger_update = state["observation_trigger_update"] = trigger_update
         if rank == 0:
             ids = train_trajectory_ids(pack)
             soft = isinstance(partners, SoftPartnerTable)
@@ -261,6 +279,7 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
                 "descriptor": mining.get("descriptor", "mean"),
                 "broadcast": world_size > 1, "world_size": world_size,
                 **({"mean_partner_entropy": partners.mean_entropy()} if soft else {}),
+                **({"partner_overlap": partner_overlap} if adaptive is not None else {}),
             })
         state.update(replica_table=partners, replica_table_update=update)
         checkpoint()
