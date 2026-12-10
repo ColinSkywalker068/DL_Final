@@ -1,0 +1,13 @@
+MSE on test
+file                      F  linear α  linear ζ  linear      λ   kNN α   kNN ζ     kNN   k
+v61-combo-s1-a800.npz     4    0.0153    0.0182  0.0167      1  0.0084  0.0108  0.0096  10
+v61-combo-s137-a800.npz   4    0.0165    0.0182  0.0173    0.1  0.0105  0.0219  0.0162  20
+v61-combo-s2-a800.npz     4    0.0236    0.0229  0.0233      1  0.0182  0.0196  0.0189  20
+v61-combo-s2026-a800.npz  4    0.0294    0.0220  0.0257  0.001  0.0131  0.0202  0.0167  50
+v61-combo-s42-a800.npz    4    0.0220    0.0188  0.0204     10  0.0151  0.0108  0.0129  10
+
+receipt v61-combo-s1-a800.npz  file 97039631c7af  score.py da90da7af110  F 4  d 64  linear 0.0167  kNN 0.0096
+receipt v61-combo-s137-a800.npz  file 17c19d97c97d  score.py da90da7af110  F 4  d 64  linear 0.0173  kNN 0.0162
+receipt v61-combo-s2-a800.npz  file 27e7f40d2d76  score.py da90da7af110  F 4  d 64  linear 0.0233  kNN 0.0189
+receipt v61-combo-s2026-a800.npz  file 49cc85e13ba4  score.py da90da7af110  F 4  d 64  linear 0.0257  kNN 0.0167
+receipt v61-combo-s42-a800.npz  file d0708bc8d8d4  score.py da90da7af110  F 4  d 64  linear 0.0204  kNN 0.0129
