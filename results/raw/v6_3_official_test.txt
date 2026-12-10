@@ -1,0 +1,15 @@
+MSE on test
+file                      F  linear α  linear ζ  linear      λ   kNN α   kNN ζ     kNN   k
+v63-s42-a800.npz          4    0.0187    0.0131  0.0159      1  0.0107  0.0095  0.0101  50
+v63-s137-l20.npz          4    0.0153    0.0122  0.0138     10  0.0088  0.0114  0.0101  20
+v63-s1-a800.npz           4    0.0154    0.0232  0.0193     10  0.0096  0.0206  0.0151   5
+v63base-sigreg-s42-l20.npz  4    0.0613    0.0359  0.0486    0.1  0.0343  0.0301  0.0322  50
+v63base-vicreg-s42-a800.npz  4    0.1157    0.1435  0.1296    100  0.0619  0.1138  0.0879  50
+v63base-jepaonly-s42-l20.npz  4    0.4049    0.9298  0.6674    100  0.4028  1.0042  0.7035  50
+
+receipt v63-s42-a800.npz  file 9608834d0183  score.py da90da7af110  F 4  d 64  linear 0.0159  kNN 0.0101
+receipt v63-s137-l20.npz  file 17343b6a396e  score.py da90da7af110  F 4  d 64  linear 0.0138  kNN 0.0101
+receipt v63-s1-a800.npz  file b2a0e9ee8bcc  score.py da90da7af110  F 4  d 64  linear 0.0193  kNN 0.0151
+receipt v63base-sigreg-s42-l20.npz  file d8e5304f7287  score.py da90da7af110  F 4  d 64  linear 0.0486  kNN 0.0322
+receipt v63base-vicreg-s42-a800.npz  file fe3081e8921c  score.py da90da7af110  F 4  d 64  linear 0.1296  kNN 0.0879
+receipt v63base-jepaonly-s42-l20.npz  file 9ebe77df30cf  score.py da90da7af110  F 4  d 64  linear 0.6674  kNN 0.7035
