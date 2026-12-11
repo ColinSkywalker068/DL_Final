@@ -238,10 +238,9 @@ def packed_panel_inputs(encoder, packed, bf16):
     return encode_batch, frames
 
 
-def _checkpoint_adapter(checkpoint, root, split, device, frame_cache, pack_path):
-    from physics_jepa.v1.data import FRAMES, Observations
+def _load_checkpoint_encoder(checkpoint, device):
+    """Load a frozen V1 encoder and the training settings shared by the panels."""
     from physics_jepa.v1.model import Encoder
-    from physics_jepa.v1.training import ChannelNormalization
 
     saved = torch.load(checkpoint, map_location="cpu", weights_only=False)
     config = saved["config"]
@@ -257,12 +256,24 @@ def _checkpoint_adapter(checkpoint, root, split, device, frame_cache, pack_path)
     del saved
     bf16 = config["train"]["bf16"] and device.type == "cuda" and torch.cuda.is_bf16_supported()
     default_batch = config["train"]["eval_batch"]
+    return encoder, stats, bf16, default_batch, update
+
+
+def _check_pack_normalization(pack, stats):
+    if any(not torch.equal(value, stats[key]) for key, value in pack.stats.items()):
+        raise ValueError("Pack normalization must match the checkpoint")
+
+
+def _checkpoint_adapter(checkpoint, root, split, device, frame_cache, pack_path):
+    from physics_jepa.v1.data import FRAMES, Observations
+    from physics_jepa.v1.training import ChannelNormalization
+
+    encoder, stats, bf16, default_batch, update = _load_checkpoint_encoder(checkpoint, device)
     if pack_path is not None:
         from .data import Pack, PackedSplit
 
         pack = Pack(pack_path)
-        if any(not torch.equal(value, stats[key]) for key, value in pack.stats.items()):
-            raise ValueError("Pack normalization must match the checkpoint")
+        _check_pack_normalization(pack, stats)
         packed = PackedSplit(pack, split, device)
         encode, frames = packed_panel_inputs(encoder, packed, bf16)
         return encode, frames, pack.meta["splits"][split]["trajectories"], default_batch, update
