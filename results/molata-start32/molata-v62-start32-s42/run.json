@@ -1,0 +1,98 @@
+{
+  "config": {
+    "name": "active-matter-v6-2",
+    "seed": 42,
+    "model": {
+      "latent_dim": 64,
+      "pooling": "hybrid",
+      "activation_checkpointing": false
+    },
+    "criterion": {
+      "kind": "full",
+      "lam": 0.3,
+      "vic_std": 20.0,
+      "vic_cov": 1.0,
+      "sig_weight": 0.5,
+      "sig_slices": 1024,
+      "weights": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333,
+        0
+      ],
+      "weights_end": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    "train": {
+      "lr": 0.0003,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "weight_decay": 0.05,
+      "min_lr": 3e-06,
+      "clip": 1.0,
+      "batch_size": 128,
+      "microbatch": "auto",
+      "bf16": true,
+      "attention": "math",
+      "updates": 2100,
+      "max_train_gpu_hours": 13.5,
+      "checkpoint_every": 25,
+      "validation_every": 250,
+      "eval_batch": 4,
+      "panel": true,
+      "workers": 4,
+      "shift_samples": 0,
+      "warmup": 346
+    },
+    "augmentation": {
+      "group": "d4",
+      "d4_prob": 0.5
+    },
+    "observation": {
+      "path": "/scratch/jf4421/fall26/data/v6-observations/train-observations.npz",
+      "weight": 0.25,
+      "future": 0.5,
+      "schedule": {
+        "start": 0.25,
+        "end": 0.0,
+        "hold": 250,
+        "ramp": 750,
+        "shape": "cosine"
+      },
+      "select": [
+        "alignment"
+      ]
+    },
+    "sampling": {
+      "replica_mining": {
+        "every": 250,
+        "k": 3,
+        "min_start": 32,
+        "metric": "cosine",
+        "mutual": false,
+        "fallback": "top1",
+        "start": 500,
+        "ramp": 500,
+        "control": false,
+        "descriptor": "lda",
+        "lda_dims": 8,
+        "soft": {
+          "temperature": 0.05
+        }
+      }
+    }
+  },
+  "pack": "/scratch/jf4421/fall26/data/v6-frame-pack",
+  "pack_identity": "a6682bd74e3748d20e35f08252f0c22e2239bacadf9a367c672800dbcf4fd8c8",
+  "parameters": 8537640,
+  "world_size": 1,
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "bf16": true,
+  "verify_replay": false
+}

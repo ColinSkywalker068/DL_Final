@@ -1,0 +1,5 @@
+MSE on test
+file                      F  linear α  linear ζ  linear      λ   kNN α   kNN ζ     kNN   k
+/scratch/jf4421/fall26/checkpoints/active_matter_v2_1/molata-v62-start32-s137/eval/team-best.npz  4    0.0140    0.0228  0.0184      1  0.0084  0.0154  0.0119  20
+
+receipt team-best.npz  file 432d0bc09e92  score.py da90da7af110  F 4  d 64  linear 0.0184  kNN 0.0119

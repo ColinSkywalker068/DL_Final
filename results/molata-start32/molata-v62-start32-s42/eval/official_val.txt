@@ -1,0 +1,3 @@
+MSE on val
+file                      F  linear α  linear ζ  linear      λ   kNN α   kNN ζ     kNN   k
+/scratch/jf4421/fall26/checkpoints/active_matter_v2_1/molata-v62-start32-s42/eval/team-best.npz  4    0.0117    0.0186  0.0152    100  0.0021  0.0123  0.0072   5
