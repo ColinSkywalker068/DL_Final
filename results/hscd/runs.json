@@ -1,0 +1,104 @@
+[
+  {
+    "label": "jepaonly-s42-h20",
+    "family": "JEPA only",
+    "seed": 42,
+    "checkpoint": "/scratch/yz11445/fall26/checkpoints/active_matter_v2_1/jepaonly-s42-h20/best-encoder.pth"
+  },
+  {
+    "label": "v63base-jepaonly-s42-l20",
+    "family": "JEPA only",
+    "seed": 42,
+    "checkpoint": "/scratch/yz11502/fall26/checkpoints/active_matter_v2_1/v63base-jepaonly-s42-l20/best-encoder.pth"
+  },
+  {
+    "label": "vicreg-s42-h20",
+    "family": "VICReg",
+    "seed": 42,
+    "checkpoint": "/scratch/yz11445/fall26/checkpoints/active_matter_v2_1/vicreg-s42-h20/best-encoder.pth"
+  },
+  {
+    "label": "v63base-vicreg-s42-a800",
+    "family": "VICReg",
+    "seed": 42,
+    "checkpoint": "/scratch/yp2841/fall26/checkpoints/active_matter_v2_1/v63base-vicreg-s42-a800/best-encoder.pth"
+  },
+  {
+    "label": "sigreg-s42-a800",
+    "family": "SIGReg",
+    "seed": 42,
+    "checkpoint": "/scratch/yz11445/fall26/checkpoints/active_matter_v2_1/sigreg-s42-a800/best-encoder.pth"
+  },
+  {
+    "label": "sigreg-s137-a800",
+    "family": "SIGReg",
+    "seed": 137,
+    "checkpoint": "/scratch/yz11445/fall26/checkpoints/active_matter_v2_1/sigreg-s137-a800/best-encoder.pth"
+  },
+  {
+    "label": "sigreg-s2026-h20",
+    "family": "SIGReg",
+    "seed": 2026,
+    "checkpoint": "/scratch/yz11445/fall26/checkpoints/active_matter_v2_1/sigreg-s2026-h20/best-encoder.pth"
+  },
+  {
+    "label": "v63base-sigreg-s42-l20",
+    "family": "SIGReg",
+    "seed": 42,
+    "checkpoint": "/scratch/yz11445/fall26/checkpoints/active_matter_v2_1/v63base-sigreg-s42-l20/best-encoder.pth"
+  },
+  {
+    "label": "sigreg-d4-s42-a800",
+    "family": "SIGReg + D4",
+    "seed": 42,
+    "checkpoint": "/scratch/yz11445/fall26/checkpoints/active_matter_v2_1/sigreg-d4-s42-a800/best-encoder.pth"
+  },
+  {
+    "label": "sigreg-d4-s137-a800",
+    "family": "SIGReg + D4",
+    "seed": 137,
+    "checkpoint": "/scratch/yz11445/fall26/checkpoints/active_matter_v2_1/sigreg-d4-s137-a800/best-encoder.pth"
+  },
+  {
+    "label": "sigreg-d4-s2026-h20",
+    "family": "SIGReg + D4",
+    "seed": 2026,
+    "checkpoint": "/scratch/yz11445/fall26/checkpoints/active_matter_v2_1/sigreg-d4-s2026-h20/best-encoder.pth"
+  },
+  {
+    "label": "full-l0.3-s42-a800",
+    "family": "V2.3",
+    "seed": 42,
+    "checkpoint": "/scratch/yz11445/fall26/checkpoints/active_matter_v2_1/full-l0.3-s42-a800/best-encoder.pth"
+  },
+  {
+    "label": "full-l0.3-s137-a800",
+    "family": "V2.3",
+    "seed": 137,
+    "checkpoint": "/scratch/yp2841/fall26/checkpoints/active_matter_v2_1/full-l0.3-s137-a800/best-encoder.pth"
+  },
+  {
+    "label": "full-l0.3-s2026-a800",
+    "family": "V2.3",
+    "seed": 2026,
+    "checkpoint": "/scratch/yp2841/fall26/checkpoints/active_matter_v2_1/full-l0.3-s2026-a800/best-encoder.pth"
+  },
+  {
+    "label": "v63-s1-a800",
+    "family": "V6.3",
+    "seed": 1,
+    "checkpoint": "/scratch/yz11502/fall26/checkpoints/active_matter_v2_1/v63-s1-a800/best-encoder.pth"
+  },
+  {
+    "label": "v63-s42-a800",
+    "family": "V6.3",
+    "seed": 42,
+    "checkpoint": "/scratch/yz11445/fall26/checkpoints/active_matter_v2_1/v63-s42-a800/best-encoder.pth"
+  },
+  {
+    "label": "v63-s137-l20",
+    "family": "V6.3",
+    "seed": 137,
+    "checkpoint": "/scratch/yp2841/fall26/checkpoints/active_matter_v2_1/v63-s137-l20/best-encoder.pth"
+  }
+]

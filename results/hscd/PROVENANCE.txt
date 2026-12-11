@@ -1,0 +1,12 @@
+Base commit: 6749b3707bfebac2d169a45fed44063b4957b2c9 (branch hscd, uncommitted changes)
+Date: 2026-12-11T13:56:10+08:00
+Job ID: 5711818
+Source: /scratch/yz11445/fall26/dev/hscd-src
+Changed and new files (SHA-256):
+e594682f16587828875ee2087264baf34e3b54363b8b4aa944135bebecb215b0  physics_jepa/v2_1/hierarchy.py
+8ff83c7e9a56563f035b56af99fa40374887edc28f8897f00fd9e0d26b00aab3  physics_jepa/v2_1/panel.py
+7d28ececcf31f6ea4ac7b677f2c97a5990f483335d80943bde7b507c903c483a  scripts/active_matter/hierarchy.sbatch
+9b470274ff593912c362b20a81f385819f2a358ea0a8a3771c4737143c20ae69  tests/test_v2_1_hierarchy.py
+Manifest (SHA-256):
+825e41e1d4015c1acdb11e1bfe164977ced12fc4cac0f5239e9243154ca28af6  /scratch/yz11445/fall26/dev/hscd-full/runs.json
+Submission: env -u SLURM_GET_USER_ENV -u SBATCH_GET_USER_ENV -u SLURM_EXPORT_ENV sbatch --parsable --account=sfscai --partition=sfscai --nodes=1 --ntasks=1 --exclude=gpu191 --gres=gpu:l20:1 --cpus-per-task=8 --mem=64G --time=03:00:00 --requeue --export=ALL --output=/scratch/yz11445/fall26/dev/hscd-full/slurm-%j.log /scratch/yz11445/fall26/dev/hscd-src/scripts/active_matter/hierarchy.sbatch /scratch/yz11445/fall26/dev/hscd-src /scratch/yz11445/fall26 --manifest /scratch/yz11445/fall26/dev/hscd-full/runs.json --pack /scratch/yz11445/fall26/data/v2_1_pack --output-dir /scratch/yz11445/fall26/dev/hscd-full --skip-existing 
