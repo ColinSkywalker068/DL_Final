@@ -11,11 +11,12 @@ Use one sampling copy and seed 137 in every run. Keep `train.updates=3150` and p
 | 5 | **No replica miner** | Tests whether label-free cross-simulation partners steer variance from fingerprints to group physics. Seed 137 reference MSE 0.0205 vs 0.0071. |
 | 6 | **No anchors** | Tests how much of the gain comes from the physical-observable scaffold. Seed 137 reference MSE 0.0250 vs 0.0071. |
 | 7 | **No D4** | Largest and most robust effect (3.7× over three seeds). Tests the physically correct symmetry. Seed 137 reference MSE 0.0255 vs 0.0071. |
-| 8 | Hard top-1 partners | +25% MSE on the three-seed mean, near seed noise for this rerun. Report only if cards are free. |
-| 9 | Short schedule | +6% MSE, below single-seed resolution. Ends at u2100. |
-| 10 | D4 on every clip | +5% MSE, effectively neutral and lowest priority. |
+| 8 | **No predictor horizon embedding** | Architecture ablation: the predictor gets no horizon code (4/8/16) and must predict one future for every horizon; the criterion's per-horizon readers are unchanged. Tests whether predictable dynamics need horizon-conditioned prediction. |
+| 9 | Hard top-1 partners | +25% MSE on the three-seed mean, near seed noise for this rerun. Report only if cards are free. |
+| 10 | Short schedule | +6% MSE, below single-seed resolution. Ends at u2100. |
+| 11 | D4 on every clip | +5% MSE, effectively neutral and lowest priority. |
 
-Use roughly 2× as the minimum effect size interpretable from one seed. Treat ranks 8–10 as descriptive. The copies question was measured on SHHPC (seed 137 A1 vs two-copy V6.3, 0.0056 vs 0.0071 val, with worse corner and early-α diagnostics for A1). Leave the copies comparison, Tier B tuning (none beat V6.3), and long continuation (V6.3 best at u3000) off OOD.
+Use roughly 2× as the minimum effect size interpretable from one seed. Treat ranks 9–11 as descriptive. The copies question was measured on SHHPC (seed 137 A1 vs two-copy V6.3, 0.0056 vs 0.0071 val, with worse corner and early-α diagnostics for A1). Leave the copies comparison, Tier B tuning (none beat V6.3), and long continuation (V6.3 best at u3000) off OOD.
 
 ## Before rank 1
 
@@ -80,9 +81,10 @@ scripts/active_matter/submit_v2_1.sh ood-4-jepaonly-s137 --target "$target" --gp
 scripts/active_matter/submit_v2_1.sh ood-5-nominer-s137  --target "$target" --gpus "$gpus" --variant v6_5_a7_nominer  --seed 137 --stop-after 3000 --override sampling.copies=1 "${anchor[@]}" "${micro[@]}" --pack "$pack"
 scripts/active_matter/submit_v2_1.sh ood-6-noanchor-s137 --target "$target" --gpus "$gpus" --variant v6_5_a6_noanchor --seed 137 --stop-after 3000 --override sampling.copies=1 "${micro[@]}" --pack "$pack"
 scripts/active_matter/submit_v2_1.sh ood-7-nod4-s137     --target "$target" --gpus "$gpus" --variant v6_5_a5_nod4     --seed 137 --stop-after 3000 --override sampling.copies=1 "${anchor[@]}" "${micro[@]}" --pack "$pack"
-scripts/active_matter/submit_v2_1.sh ood-8-hard-s137     --target "$target" --gpus "$gpus" --variant v6_5_a3_hard     --seed 137 --stop-after 3000 --override sampling.copies=1 "${anchor[@]}" "${micro[@]}" --pack "$pack"
-scripts/active_matter/submit_v2_1.sh ood-9-short-s137    --target "$target" --gpus "$gpus" --variant v6_5_a2_short    --seed 137 --stop-after 2100 --override sampling.copies=1 "${anchor[@]}" "${micro[@]}" --pack "$pack"
-scripts/active_matter/submit_v2_1.sh ood-10-fulld4-s137  --target "$target" --gpus "$gpus" --variant v6_5_a4_fulld4   --seed 137 --stop-after 3000 --override sampling.copies=1 "${anchor[@]}" "${micro[@]}" --pack "$pack"
+scripts/active_matter/submit_v2_1.sh ood-8-nohorizon-s137 --target "$target" --gpus "$gpus" --variant v6_5_a8_nohorizon --seed 137 --stop-after 3000 --override sampling.copies=1 "${anchor[@]}" "${micro[@]}" --pack "$pack"
+scripts/active_matter/submit_v2_1.sh ood-9-hard-s137     --target "$target" --gpus "$gpus" --variant v6_5_a3_hard     --seed 137 --stop-after 3000 --override sampling.copies=1 "${anchor[@]}" "${micro[@]}" --pack "$pack"
+scripts/active_matter/submit_v2_1.sh ood-10-short-s137   --target "$target" --gpus "$gpus" --variant v6_5_a2_short    --seed 137 --stop-after 2100 --override sampling.copies=1 "${anchor[@]}" "${micro[@]}" --pack "$pack"
+scripts/active_matter/submit_v2_1.sh ood-11-fulld4-s137  --target "$target" --gpus "$gpus" --variant v6_5_a4_fulld4   --seed 137 --stop-after 3000 --override sampling.copies=1 "${anchor[@]}" "${micro[@]}" --pack "$pack"
 ```
 
 Bare one-GPU form, from inside a GPU allocation after sourcing the setup above. For manual Slurm submission use `#SBATCH --requeue` and clear the inherited login-environment flags at submission as above. For multiple GPUs use the launcher, which starts one rank per GPU with `torchrun`.
@@ -95,9 +97,10 @@ python -m physics_jepa.v2_1.run train --output "$runs/ood-4-jepaonly-s137" --var
 python -m physics_jepa.v2_1.run train --output "$runs/ood-5-nominer-s137"  --variant v6_5_a7_nominer  --seed 137 --stop-after 3000 --override name=ood-5-nominer-s137  --override sampling.copies=1 "${anchor[@]}" "${micro[@]}" --pack "$pack"
 python -m physics_jepa.v2_1.run train --output "$runs/ood-6-noanchor-s137" --variant v6_5_a6_noanchor --seed 137 --stop-after 3000 --override name=ood-6-noanchor-s137 --override sampling.copies=1 "${micro[@]}" --pack "$pack"
 python -m physics_jepa.v2_1.run train --output "$runs/ood-7-nod4-s137"     --variant v6_5_a5_nod4     --seed 137 --stop-after 3000 --override name=ood-7-nod4-s137     --override sampling.copies=1 "${anchor[@]}" "${micro[@]}" --pack "$pack"
-python -m physics_jepa.v2_1.run train --output "$runs/ood-8-hard-s137"     --variant v6_5_a3_hard     --seed 137 --stop-after 3000 --override name=ood-8-hard-s137     --override sampling.copies=1 "${anchor[@]}" "${micro[@]}" --pack "$pack"
-python -m physics_jepa.v2_1.run train --output "$runs/ood-9-short-s137"    --variant v6_5_a2_short    --seed 137 --stop-after 2100 --override name=ood-9-short-s137    --override sampling.copies=1 "${anchor[@]}" "${micro[@]}" --pack "$pack"
-python -m physics_jepa.v2_1.run train --output "$runs/ood-10-fulld4-s137"  --variant v6_5_a4_fulld4   --seed 137 --stop-after 3000 --override name=ood-10-fulld4-s137  --override sampling.copies=1 "${anchor[@]}" "${micro[@]}" --pack "$pack"
+python -m physics_jepa.v2_1.run train --output "$runs/ood-8-nohorizon-s137" --variant v6_5_a8_nohorizon --seed 137 --stop-after 3000 --override name=ood-8-nohorizon-s137 --override sampling.copies=1 "${anchor[@]}" "${micro[@]}" --pack "$pack"
+python -m physics_jepa.v2_1.run train --output "$runs/ood-9-hard-s137"     --variant v6_5_a3_hard     --seed 137 --stop-after 3000 --override name=ood-9-hard-s137     --override sampling.copies=1 "${anchor[@]}" "${micro[@]}" --pack "$pack"
+python -m physics_jepa.v2_1.run train --output "$runs/ood-10-short-s137"   --variant v6_5_a2_short    --seed 137 --stop-after 2100 --override name=ood-10-short-s137    --override sampling.copies=1 "${anchor[@]}" "${micro[@]}" --pack "$pack"
+python -m physics_jepa.v2_1.run train --output "$runs/ood-11-fulld4-s137"  --variant v6_5_a4_fulld4   --seed 137 --stop-after 3000 --override name=ood-11-fulld4-s137  --override sampling.copies=1 "${anchor[@]}" "${micro[@]}" --pack "$pack"
 ```
 
 ### Resolved configuration checks
@@ -111,9 +114,10 @@ Used `/scratch/$USER/fall26/env/DL_Final/bin/python` on the SHHPC login node in 
 | 5 | Remove `sampling.replica_mining` and its two four-relation weight lists (`criterion.weights`, `criterion.weights_end`). The objective uses the three-relation defaults. |
 | 6 | Remove `observation` (archive, alignment selection, weight and fade). |
 | 7 | `augmentation.group=d4 → shift`, remove `augmentation.d4_prob`. |
-| 8 | `sampling.replica_mining.k=3 → 1`, remove `sampling.replica_mining.soft`. |
-| 9 | `train.updates=3150 → 2100`, derived `train.warmup=519 → 346`. |
-| 10 | Remove `augmentation.d4_prob=0.5`. D4 defaults to probability 1. |
+| 8 | `model.horizon_embedding=true → false` (predictor horizon code replaced by zeros; the 48-parameter table is frozen). |
+| 9 | `sampling.replica_mining.k=3 → 1`, remove `sampling.replica_mining.soft`. |
+| 10 | `train.updates=3150 → 2100`, derived `train.warmup=519 → 346`. |
+| 11 | Remove `augmentation.d4_prob=0.5`. D4 defaults to probability 1. |
 
 ### Stop and restart
 
@@ -134,12 +138,13 @@ Read `world_size` and GPU from SHHPC `run.json`, the terminal `total_gpu_hours` 
 | 5 | A1 × (8.50823 / 9.87875), A7 s42 L20 / V6.3 L20. | 4.00 | 2.00 | 19.73 (L20) |
 | 6 | A1 × (9.87453 / 9.87875), A6 s42 L20 / V6.3 L20. | 4.65 | 2.32 | 19.73 (L20) |
 | 7 | A1 × (9.41037 / 9.87875), A5 s42 L20 / V6.3 L20. | 4.43 | 2.22 | 19.73 (L20) |
-| 8 | A1 × (9.90472 / 9.87875), A3 s42 L20 / V6.3 L20. | 4.66 | 2.33 | 19.73 (L20) |
-| 9 | A1 × (6.53889 / 9.87875), A2 s42 L20 through u2100 / V6.3 L20 through u3150. | 3.08 | 1.54 | 19.73 (L20) |
-| 10 | A1 × (9.28584 / 9.28536), A4 s137 A800 / V6.3 s42 A800. | 4.65 | 2.33 | 40.29 (A800) |
+| 8 | Same compute as rank 1 (only 48 predictor parameters are frozen). | 4.65 | 2.33 | 40.29 (A800) |
+| 9 | A1 × (9.90472 / 9.87875), A3 s42 L20 / V6.3 L20. | 4.66 | 2.33 | 19.73 (L20) |
+| 10 | A1 × (6.53889 / 9.87875), A2 s42 L20 through u2100 / V6.3 L20 through u3150. | 3.08 | 1.54 | 19.73 (L20) |
+| 11 | A1 × (9.28584 / 9.28536), A4 s137 A800 / V6.3 s42 A800. | 4.65 | 2.33 | 40.29 (A800) |
 | **1–4** | **Sequential total** | **16.47** | **8.23** | |
-| **1–7** | **Sequential total** | **29.55** | **14.78** | |
-| **1–10** | **Sequential total** | **41.94** | **20.97** | |
+| **1–8** | **Sequential total** | **34.20** | **17.11** | |
+| **1–11** | **Sequential total** | **46.59** | **23.30** | |
 
 Ablation estimates apply the measured two-copy ablation/V6.3 cost ratio to rank 1's one-copy cost. Ratios use the same GPU type within each pair. L20's two-copy V6.3 reference is s137, so the L20 ratios also include seed variation. Rank 9's ratio already accounts for the shorter run. Peaks above are from the measured source, including two-copy sources. On 24 GB cards, `train.microbatch=16` preserves the full-batch objective. The RTX 4090 probe measured 3.686 s/update and 21,330 MiB used per card via `nvidia-smi`. RTX 3090 measured 6.725 s/update and 21,144 MiB. The 40 GB OOD cards should use auto sizing unless a fixed microbatch is needed. [Technical report §11.3](docs/v6.3_technical_report.md#113-engineering-parity-checks), `tasks/v65-launch/extra-gpus.md`
 
@@ -191,10 +196,11 @@ python instructions/score.py --test --data "$data" "$run/team.npz" | tee "$run/e
 | 5 | No replica miner | | | | | | |
 | 6 | No anchors | | | | | | |
 | 7 | No D4 | | | | | | |
-| 8 | Hard top-1 partners | | | | | | |
-| 9 | Short schedule | | | | — | | Record u2100 packed val here in notes. |
-| 10 | D4 on every clip | | | | | | |
+| 8 | No predictor horizon embedding | | | | | | |
+| 9 | Hard top-1 partners | | | | | | |
+| 10 | Short schedule | | | | — | | Record u2100 packed val here in notes. |
+| 11 | D4 on every clip | | | | | | |
 
 ### What consistency means
 
-On official val MSE, expect **V6.3 < SIGReg < VICReg < JEPA-only**, and each of ranks **5–7** to score clearly worse than rank 1 (approximately ≥2× MSE). If rank 4 uses the short option, interpret it as the collapse demonstration. Report ranks 8–10 as descriptive single-seed scores.
+On official val MSE, expect **V6.3 < SIGReg < VICReg < JEPA-only**, and each of ranks **5–7** to score clearly worse than rank 1 (approximately ≥2× MSE). If rank 4 uses the short option, interpret it as the collapse demonstration. Rank 8 is the architecture ablation: report its ratio to rank 1 and read it as a clear effect only at about 2× or more; our clusters also run it at seeds 42 and 1 against one-copy V6.3's three seeds to resolve smaller effects. Report ranks 9–11 as descriptive single-seed scores.

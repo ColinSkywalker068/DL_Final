@@ -243,13 +243,15 @@ def _checkpoint_adapter(checkpoint, root, split, device, frame_cache, pack_path)
     from physics_jepa.v1.model import Encoder
     from physics_jepa.v1.training import ChannelNormalization
 
+    from .config import encoder_options
+
     saved = torch.load(checkpoint, map_location="cpu", weights_only=False)
     config = saved["config"]
     weights = saved.get("encoder")
     if weights is None:
         weights = {key.removeprefix("encoder."): value for key, value in saved["model"].items()
                    if key.startswith("encoder.")}
-    encoder = Encoder(**config["model"]).to(device).requires_grad_(False).eval()
+    encoder = Encoder(**encoder_options(config["model"])).to(device).requires_grad_(False).eval()
     encoder.load_state_dict(weights)
     del weights
     stats = saved["stats"]

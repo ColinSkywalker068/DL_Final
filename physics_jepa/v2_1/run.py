@@ -21,7 +21,7 @@ from physics_jepa.v1.run import flatten
 from physics_jepa.v1.training import atomic_torch_save, seed_everything
 
 from . import pack as packing
-from .config import read_config
+from .config import encoder_options, read_config
 from .d4 import D4Clips, D4Sampler
 from .data import Pack, PackedSplit, TrajectorySampler
 from .evaluation import encode_packed_windows, evaluate_saved, validate_packed, validate_panel
@@ -120,7 +120,7 @@ def train(args, cfg, device, rank, world_size, *, encoder=None):
     replica_partners, replica_hash = None, None
     if "replica_partners" in sampling:
         replica_partners, replica_hash = load_replica_partners(sampling["replica_partners"], pack)
-    trainer = Trainer(cfg, encoder if encoder is not None else Encoder(**cfg["model"]), device,
+    trainer = Trainer(cfg, encoder if encoder is not None else Encoder(**encoder_options(cfg["model"])), device,
                       verify_replay=args.verify_replay, pack=pack)
     params = sum(p.numel() for p in trainer.model.parameters())
     if params >= 100_000_000:

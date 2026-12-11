@@ -176,7 +176,8 @@ class Trainer:
                 raise ValueError("Observation training requires a train pack")
             observation = ObservationLoss(config["observation"], pack, device)
         self.model = Model(encoder, config["model"]["latent_dim"], config["criterion"]["kind"],
-                           observation=observation is not None).to(device)
+                           observation=observation is not None,
+                           horizon_embedding=config["model"].get("horizon_embedding", True)).to(device)
         sampling = config.get("sampling", {})
         self.objective = Objective(config["criterion"], replicas="replica_partners" in sampling,
                                    mining=sampling.get("replica_mining"), observation=observation,

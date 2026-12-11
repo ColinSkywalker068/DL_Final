@@ -13,6 +13,7 @@ from physics_jepa.v1.model import Encoder
 from physics_jepa.v1.preprocess import atomic_npz
 from physics_jepa.v1.training import ChannelNormalization, seed_everything
 
+from .config import encoder_options
 from .data import rank_slice
 from .panel import SOURCES, packed_panel_inputs, run_panel
 from .training import encode, gather_rows
@@ -130,7 +131,7 @@ def evaluate_saved(data, checkpoint, device, output, *, final, rank, world_size)
     saved = torch.load(checkpoint, map_location="cpu", weights_only=False)
     cfg = saved["config"]
     seed_everything(cfg["seed"])
-    encoder = Encoder(**cfg["model"]).to(device).requires_grad_(False).eval()
+    encoder = Encoder(**encoder_options(cfg["model"])).to(device).requires_grad_(False).eval()
     encoder.load_state_dict(saved["encoder"])
     normalize = ChannelNormalization(saved["stats"], device)
     train = cfg["train"]

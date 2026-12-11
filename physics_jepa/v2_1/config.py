@@ -26,6 +26,10 @@ def positive_int(value):
     return type(value) is int and value > 0
 
 
+def encoder_options(model_config):
+    return {key: value for key, value in model_config.items() if key != "horizon_embedding"}
+
+
 def validate_schedule(schedule, prefix, *, allow_zero=False):
     if not isinstance(schedule, dict) or schedule.keys() != {"start", "end", "hold", "ramp", "shape"}:
         raise ValueError(f"{prefix} must specify start, end, hold, ramp and shape")
@@ -154,6 +158,8 @@ def read_config(variant, overrides=()):
         base["augmentation"] = {"group": "shift", **optional}
     if any("amplitude_view" in (source.get("model") or {}) for source in (overlay, cli)):
         base.model["amplitude_view"] = None
+    if any("horizon_embedding" in (source.get("model") or {}) for source in (overlay, cli)):
+        base.model["horizon_embedding"] = True
     observation_sources = (overlay.get("observation"), cli.get("observation"))
     if "observation" in overlay.keys() or "observation" in cli.keys():
         optional = {key: None for key in ("schedule", "select", "auto")
@@ -230,6 +236,8 @@ def read_config(variant, overrides=()):
         validate_early_sampling(sampling["early"], min_traj_gap, min_start)
     if "amplitude_view" in cfg["model"]:
         validate_amplitude_view(cfg["model"]["amplitude_view"])
+    if not isinstance(cfg["model"].get("horizon_embedding", True), bool):
+        raise ValueError("model.horizon_embedding must be a bool")
     latent_dim = cfg["model"]["latent_dim"]
     if not positive_int(latent_dim) or latent_dim > 1024:
         raise ValueError("model.latent_dim must be between 1 and 1024")

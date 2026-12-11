@@ -174,14 +174,21 @@ class Encoder(nn.Module):
 
 
 class Predictor(nn.Module):
-    def __init__(self, latent_dim):
+    def __init__(self, latent_dim, *, horizon_embedding=True):
         super().__init__()
+        self.horizon_embedding = horizon_embedding
         self.horizons = nn.Embedding(len(HORIZONS), 16)
+        self.horizons.requires_grad_(horizon_embedding)
         self.mlp = nn.Sequential(nn.Linear(latent_dim + 16, 256), nn.GELU(),
                                  nn.Linear(256, 256), nn.GELU(), nn.Linear(256, latent_dim))
 
     def forward(self, z, horizon):
-        embedding = self.horizons.weight[HORIZONS.index(horizon)].expand(*z.shape[:-1], -1)
+        return self.predict_with_vectors(z, self.horizons.weight[HORIZONS.index(horizon)])
+
+    def predict_with_vectors(self, z, embedding):
+        if not self.horizon_embedding:
+            embedding = torch.zeros_like(embedding)
+        embedding = embedding.expand(*z.shape[:-1], -1)
         return z + self.mlp(torch.cat((z, embedding), dim=-1))
 
 

@@ -78,10 +78,10 @@ def relational_geometry(a, b, c, y, yp, h_idx, readers, w=FULL_WEIGHTS, *, no_co
 
 
 class Model(nn.Module):
-    def __init__(self, encoder, latent_dim, kind, *, observation=False):
+    def __init__(self, encoder, latent_dim, kind, *, observation=False, horizon_embedding=True):
         super().__init__()
         self.encoder = encoder
-        self.predictor = Predictor(latent_dim)
+        self.predictor = Predictor(latent_dim, horizon_embedding=horizon_embedding)
         self.readers = nn.ModuleList() if kind in (*BASELINES, "identity-readers") else make_readers(latent_dim)
         self.heads = None
         if observation:
@@ -141,10 +141,9 @@ class Objective:
                   else z.float().reshape(self.copies, block_count, batch_size, -1).unbind(1))
         a, b, c, y, yp, *replicas = blocks
         replica = replicas[0] if replicas else None
-        # Use V1's horizon embedding and residual MLP with one lookup per example.
+        # Share one horizon lookup per example across context views and copies.
         contexts = torch.stack((a, c))
-        horizon_vectors = model.predictor.horizons(h_idx).expand(*contexts.shape[:-1], -1)
-        predictions = contexts + model.predictor.mlp(torch.cat((contexts, horizon_vectors), dim=-1))
+        predictions = model.predictor.predict_with_vectors(contexts, model.predictor.horizons(h_idx))
         errors = (predictions - torch.stack((y, yp))).square().mean(-1).mean(0)
         if self.copies > 1:
             errors = errors.mean(0)
