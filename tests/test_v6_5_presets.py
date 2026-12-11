@@ -22,6 +22,10 @@ EXPECTED_CHANGES = {
         "sampling.replica_mining": ABSENT,
     },
     "v6_5_a8_nohorizon": {"model.horizon_embedding": False},
+    "v6_5_a9_meanminer": {
+        "sampling.replica_mining.descriptor": ABSENT,
+        "sampling.replica_mining.lda_dims": ABSENT,
+    },
     "v6_5_b1_copies3": {"sampling.copies": 3},
     "v6_5_b2_lam02": {"criterion.lam": 0.2},
     "v6_5_b3_lam05": {"criterion.lam": 0.5},
