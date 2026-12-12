@@ -1,0 +1,877 @@
+[
+  {
+    "trajectory": 0,
+    "alpha": -1.0,
+    "zeta": 1.0
+  },
+  {
+    "trajectory": 1,
+    "alpha": -1.0,
+    "zeta": 1.0
+  },
+  {
+    "trajectory": 2,
+    "alpha": -1.0,
+    "zeta": 1.0
+  },
+  {
+    "trajectory": 3,
+    "alpha": -2.0,
+    "zeta": 1.0
+  },
+  {
+    "trajectory": 4,
+    "alpha": -2.0,
+    "zeta": 1.0
+  },
+  {
+    "trajectory": 5,
+    "alpha": -2.0,
+    "zeta": 1.0
+  },
+  {
+    "trajectory": 6,
+    "alpha": -2.0,
+    "zeta": 1.0
+  },
+  {
+    "trajectory": 7,
+    "alpha": -3.0,
+    "zeta": 1.0
+  },
+  {
+    "trajectory": 8,
+    "alpha": -3.0,
+    "zeta": 1.0
+  },
+  {
+    "trajectory": 9,
+    "alpha": -3.0,
+    "zeta": 1.0
+  },
+  {
+    "trajectory": 10,
+    "alpha": -4.0,
+    "zeta": 1.0
+  },
+  {
+    "trajectory": 11,
+    "alpha": -4.0,
+    "zeta": 1.0
+  },
+  {
+    "trajectory": 12,
+    "alpha": -4.0,
+    "zeta": 1.0
+  },
+  {
+    "trajectory": 13,
+    "alpha": -4.0,
+    "zeta": 1.0
+  },
+  {
+    "trajectory": 14,
+    "alpha": -5.0,
+    "zeta": 1.0
+  },
+  {
+    "trajectory": 15,
+    "alpha": -5.0,
+    "zeta": 1.0
+  },
+  {
+    "trajectory": 16,
+    "alpha": -5.0,
+    "zeta": 1.0
+  },
+  {
+    "trajectory": 17,
+    "alpha": -5.0,
+    "zeta": 1.0
+  },
+  {
+    "trajectory": 18,
+    "alpha": -5.0,
+    "zeta": 1.0
+  },
+  {
+    "trajectory": 19,
+    "alpha": -1.0,
+    "zeta": 11.0
+  },
+  {
+    "trajectory": 20,
+    "alpha": -1.0,
+    "zeta": 11.0
+  },
+  {
+    "trajectory": 21,
+    "alpha": -1.0,
+    "zeta": 11.0
+  },
+  {
+    "trajectory": 22,
+    "alpha": -1.0,
+    "zeta": 11.0
+  },
+  {
+    "trajectory": 23,
+    "alpha": -2.0,
+    "zeta": 11.0
+  },
+  {
+    "trajectory": 24,
+    "alpha": -2.0,
+    "zeta": 11.0
+  },
+  {
+    "trajectory": 25,
+    "alpha": -2.0,
+    "zeta": 11.0
+  },
+  {
+    "trajectory": 26,
+    "alpha": -3.0,
+    "zeta": 11.0
+  },
+  {
+    "trajectory": 27,
+    "alpha": -3.0,
+    "zeta": 11.0
+  },
+  {
+    "trajectory": 28,
+    "alpha": -3.0,
+    "zeta": 11.0
+  },
+  {
+    "trajectory": 29,
+    "alpha": -4.0,
+    "zeta": 11.0
+  },
+  {
+    "trajectory": 30,
+    "alpha": -5.0,
+    "zeta": 11.0
+  },
+  {
+    "trajectory": 31,
+    "alpha": -5.0,
+    "zeta": 11.0
+  },
+  {
+    "trajectory": 32,
+    "alpha": -5.0,
+    "zeta": 11.0
+  },
+  {
+    "trajectory": 33,
+    "alpha": -5.0,
+    "zeta": 11.0
+  },
+  {
+    "trajectory": 34,
+    "alpha": -5.0,
+    "zeta": 11.0
+  },
+  {
+    "trajectory": 35,
+    "alpha": -1.0,
+    "zeta": 13.0
+  },
+  {
+    "trajectory": 36,
+    "alpha": -1.0,
+    "zeta": 13.0
+  },
+  {
+    "trajectory": 37,
+    "alpha": -1.0,
+    "zeta": 13.0
+  },
+  {
+    "trajectory": 38,
+    "alpha": -1.0,
+    "zeta": 13.0
+  },
+  {
+    "trajectory": 39,
+    "alpha": -2.0,
+    "zeta": 13.0
+  },
+  {
+    "trajectory": 40,
+    "alpha": -2.0,
+    "zeta": 13.0
+  },
+  {
+    "trajectory": 41,
+    "alpha": -2.0,
+    "zeta": 13.0
+  },
+  {
+    "trajectory": 42,
+    "alpha": -2.0,
+    "zeta": 13.0
+  },
+  {
+    "trajectory": 43,
+    "alpha": -3.0,
+    "zeta": 13.0
+  },
+  {
+    "trajectory": 44,
+    "alpha": -3.0,
+    "zeta": 13.0
+  },
+  {
+    "trajectory": 45,
+    "alpha": -3.0,
+    "zeta": 13.0
+  },
+  {
+    "trajectory": 46,
+    "alpha": -4.0,
+    "zeta": 13.0
+  },
+  {
+    "trajectory": 47,
+    "alpha": -4.0,
+    "zeta": 13.0
+  },
+  {
+    "trajectory": 48,
+    "alpha": -4.0,
+    "zeta": 13.0
+  },
+  {
+    "trajectory": 49,
+    "alpha": -4.0,
+    "zeta": 13.0
+  },
+  {
+    "trajectory": 50,
+    "alpha": -4.0,
+    "zeta": 13.0
+  },
+  {
+    "trajectory": 51,
+    "alpha": -5.0,
+    "zeta": 13.0
+  },
+  {
+    "trajectory": 52,
+    "alpha": -5.0,
+    "zeta": 13.0
+  },
+  {
+    "trajectory": 53,
+    "alpha": -5.0,
+    "zeta": 13.0
+  },
+  {
+    "trajectory": 54,
+    "alpha": -5.0,
+    "zeta": 13.0
+  },
+  {
+    "trajectory": 55,
+    "alpha": -1.0,
+    "zeta": 15.0
+  },
+  {
+    "trajectory": 56,
+    "alpha": -1.0,
+    "zeta": 15.0
+  },
+  {
+    "trajectory": 57,
+    "alpha": -1.0,
+    "zeta": 15.0
+  },
+  {
+    "trajectory": 58,
+    "alpha": -1.0,
+    "zeta": 15.0
+  },
+  {
+    "trajectory": 59,
+    "alpha": -2.0,
+    "zeta": 15.0
+  },
+  {
+    "trajectory": 60,
+    "alpha": -2.0,
+    "zeta": 15.0
+  },
+  {
+    "trajectory": 61,
+    "alpha": -2.0,
+    "zeta": 15.0
+  },
+  {
+    "trajectory": 62,
+    "alpha": -2.0,
+    "zeta": 15.0
+  },
+  {
+    "trajectory": 63,
+    "alpha": -3.0,
+    "zeta": 15.0
+  },
+  {
+    "trajectory": 64,
+    "alpha": -3.0,
+    "zeta": 15.0
+  },
+  {
+    "trajectory": 65,
+    "alpha": -3.0,
+    "zeta": 15.0
+  },
+  {
+    "trajectory": 66,
+    "alpha": -3.0,
+    "zeta": 15.0
+  },
+  {
+    "trajectory": 67,
+    "alpha": -3.0,
+    "zeta": 15.0
+  },
+  {
+    "trajectory": 68,
+    "alpha": -4.0,
+    "zeta": 15.0
+  },
+  {
+    "trajectory": 69,
+    "alpha": -4.0,
+    "zeta": 15.0
+  },
+  {
+    "trajectory": 70,
+    "alpha": -4.0,
+    "zeta": 15.0
+  },
+  {
+    "trajectory": 71,
+    "alpha": -4.0,
+    "zeta": 15.0
+  },
+  {
+    "trajectory": 72,
+    "alpha": -5.0,
+    "zeta": 15.0
+  },
+  {
+    "trajectory": 73,
+    "alpha": -5.0,
+    "zeta": 15.0
+  },
+  {
+    "trajectory": 74,
+    "alpha": -1.0,
+    "zeta": 17.0
+  },
+  {
+    "trajectory": 75,
+    "alpha": -1.0,
+    "zeta": 17.0
+  },
+  {
+    "trajectory": 76,
+    "alpha": -1.0,
+    "zeta": 17.0
+  },
+  {
+    "trajectory": 77,
+    "alpha": -1.0,
+    "zeta": 17.0
+  },
+  {
+    "trajectory": 78,
+    "alpha": -1.0,
+    "zeta": 17.0
+  },
+  {
+    "trajectory": 79,
+    "alpha": -2.0,
+    "zeta": 17.0
+  },
+  {
+    "trajectory": 80,
+    "alpha": -2.0,
+    "zeta": 17.0
+  },
+  {
+    "trajectory": 81,
+    "alpha": -2.0,
+    "zeta": 17.0
+  },
+  {
+    "trajectory": 82,
+    "alpha": -2.0,
+    "zeta": 17.0
+  },
+  {
+    "trajectory": 83,
+    "alpha": -2.0,
+    "zeta": 17.0
+  },
+  {
+    "trajectory": 84,
+    "alpha": -3.0,
+    "zeta": 17.0
+  },
+  {
+    "trajectory": 85,
+    "alpha": -3.0,
+    "zeta": 17.0
+  },
+  {
+    "trajectory": 86,
+    "alpha": -3.0,
+    "zeta": 17.0
+  },
+  {
+    "trajectory": 87,
+    "alpha": -4.0,
+    "zeta": 17.0
+  },
+  {
+    "trajectory": 88,
+    "alpha": -4.0,
+    "zeta": 17.0
+  },
+  {
+    "trajectory": 89,
+    "alpha": -4.0,
+    "zeta": 17.0
+  },
+  {
+    "trajectory": 90,
+    "alpha": -5.0,
+    "zeta": 17.0
+  },
+  {
+    "trajectory": 91,
+    "alpha": -5.0,
+    "zeta": 17.0
+  },
+  {
+    "trajectory": 92,
+    "alpha": -5.0,
+    "zeta": 17.0
+  },
+  {
+    "trajectory": 93,
+    "alpha": -5.0,
+    "zeta": 17.0
+  },
+  {
+    "trajectory": 94,
+    "alpha": -5.0,
+    "zeta": 17.0
+  },
+  {
+    "trajectory": 95,
+    "alpha": -1.0,
+    "zeta": 3.0
+  },
+  {
+    "trajectory": 96,
+    "alpha": -1.0,
+    "zeta": 3.0
+  },
+  {
+    "trajectory": 97,
+    "alpha": -1.0,
+    "zeta": 3.0
+  },
+  {
+    "trajectory": 98,
+    "alpha": -1.0,
+    "zeta": 3.0
+  },
+  {
+    "trajectory": 99,
+    "alpha": -1.0,
+    "zeta": 3.0
+  },
+  {
+    "trajectory": 100,
+    "alpha": -2.0,
+    "zeta": 3.0
+  },
+  {
+    "trajectory": 101,
+    "alpha": -2.0,
+    "zeta": 3.0
+  },
+  {
+    "trajectory": 102,
+    "alpha": -2.0,
+    "zeta": 3.0
+  },
+  {
+    "trajectory": 103,
+    "alpha": -2.0,
+    "zeta": 3.0
+  },
+  {
+    "trajectory": 104,
+    "alpha": -3.0,
+    "zeta": 3.0
+  },
+  {
+    "trajectory": 105,
+    "alpha": -3.0,
+    "zeta": 3.0
+  },
+  {
+    "trajectory": 106,
+    "alpha": -3.0,
+    "zeta": 3.0
+  },
+  {
+    "trajectory": 107,
+    "alpha": -4.0,
+    "zeta": 3.0
+  },
+  {
+    "trajectory": 108,
+    "alpha": -4.0,
+    "zeta": 3.0
+  },
+  {
+    "trajectory": 109,
+    "alpha": -4.0,
+    "zeta": 3.0
+  },
+  {
+    "trajectory": 110,
+    "alpha": -4.0,
+    "zeta": 3.0
+  },
+  {
+    "trajectory": 111,
+    "alpha": -5.0,
+    "zeta": 3.0
+  },
+  {
+    "trajectory": 112,
+    "alpha": -5.0,
+    "zeta": 3.0
+  },
+  {
+    "trajectory": 113,
+    "alpha": -5.0,
+    "zeta": 3.0
+  },
+  {
+    "trajectory": 114,
+    "alpha": -5.0,
+    "zeta": 3.0
+  },
+  {
+    "trajectory": 115,
+    "alpha": -5.0,
+    "zeta": 3.0
+  },
+  {
+    "trajectory": 116,
+    "alpha": -1.0,
+    "zeta": 5.0
+  },
+  {
+    "trajectory": 117,
+    "alpha": -1.0,
+    "zeta": 5.0
+  },
+  {
+    "trajectory": 118,
+    "alpha": -1.0,
+    "zeta": 5.0
+  },
+  {
+    "trajectory": 119,
+    "alpha": -2.0,
+    "zeta": 5.0
+  },
+  {
+    "trajectory": 120,
+    "alpha": -2.0,
+    "zeta": 5.0
+  },
+  {
+    "trajectory": 121,
+    "alpha": -2.0,
+    "zeta": 5.0
+  },
+  {
+    "trajectory": 122,
+    "alpha": -2.0,
+    "zeta": 5.0
+  },
+  {
+    "trajectory": 123,
+    "alpha": -3.0,
+    "zeta": 5.0
+  },
+  {
+    "trajectory": 124,
+    "alpha": -3.0,
+    "zeta": 5.0
+  },
+  {
+    "trajectory": 125,
+    "alpha": -3.0,
+    "zeta": 5.0
+  },
+  {
+    "trajectory": 126,
+    "alpha": -4.0,
+    "zeta": 5.0
+  },
+  {
+    "trajectory": 127,
+    "alpha": -4.0,
+    "zeta": 5.0
+  },
+  {
+    "trajectory": 128,
+    "alpha": -4.0,
+    "zeta": 5.0
+  },
+  {
+    "trajectory": 129,
+    "alpha": -4.0,
+    "zeta": 5.0
+  },
+  {
+    "trajectory": 130,
+    "alpha": -5.0,
+    "zeta": 5.0
+  },
+  {
+    "trajectory": 131,
+    "alpha": -5.0,
+    "zeta": 5.0
+  },
+  {
+    "trajectory": 132,
+    "alpha": -5.0,
+    "zeta": 5.0
+  },
+  {
+    "trajectory": 133,
+    "alpha": -5.0,
+    "zeta": 5.0
+  },
+  {
+    "trajectory": 134,
+    "alpha": -1.0,
+    "zeta": 7.0
+  },
+  {
+    "trajectory": 135,
+    "alpha": -1.0,
+    "zeta": 7.0
+  },
+  {
+    "trajectory": 136,
+    "alpha": -1.0,
+    "zeta": 7.0
+  },
+  {
+    "trajectory": 137,
+    "alpha": -1.0,
+    "zeta": 7.0
+  },
+  {
+    "trajectory": 138,
+    "alpha": -1.0,
+    "zeta": 7.0
+  },
+  {
+    "trajectory": 139,
+    "alpha": -2.0,
+    "zeta": 7.0
+  },
+  {
+    "trajectory": 140,
+    "alpha": -2.0,
+    "zeta": 7.0
+  },
+  {
+    "trajectory": 141,
+    "alpha": -2.0,
+    "zeta": 7.0
+  },
+  {
+    "trajectory": 142,
+    "alpha": -3.0,
+    "zeta": 7.0
+  },
+  {
+    "trajectory": 143,
+    "alpha": -3.0,
+    "zeta": 7.0
+  },
+  {
+    "trajectory": 144,
+    "alpha": -3.0,
+    "zeta": 7.0
+  },
+  {
+    "trajectory": 145,
+    "alpha": -4.0,
+    "zeta": 7.0
+  },
+  {
+    "trajectory": 146,
+    "alpha": -4.0,
+    "zeta": 7.0
+  },
+  {
+    "trajectory": 147,
+    "alpha": -4.0,
+    "zeta": 7.0
+  },
+  {
+    "trajectory": 148,
+    "alpha": -4.0,
+    "zeta": 7.0
+  },
+  {
+    "trajectory": 149,
+    "alpha": -4.0,
+    "zeta": 7.0
+  },
+  {
+    "trajectory": 150,
+    "alpha": -5.0,
+    "zeta": 7.0
+  },
+  {
+    "trajectory": 151,
+    "alpha": -5.0,
+    "zeta": 7.0
+  },
+  {
+    "trajectory": 152,
+    "alpha": -5.0,
+    "zeta": 7.0
+  },
+  {
+    "trajectory": 153,
+    "alpha": -5.0,
+    "zeta": 7.0
+  },
+  {
+    "trajectory": 154,
+    "alpha": -1.0,
+    "zeta": 9.0
+  },
+  {
+    "trajectory": 155,
+    "alpha": -1.0,
+    "zeta": 9.0
+  },
+  {
+    "trajectory": 156,
+    "alpha": -1.0,
+    "zeta": 9.0
+  },
+  {
+    "trajectory": 157,
+    "alpha": -2.0,
+    "zeta": 9.0
+  },
+  {
+    "trajectory": 158,
+    "alpha": -2.0,
+    "zeta": 9.0
+  },
+  {
+    "trajectory": 159,
+    "alpha": -2.0,
+    "zeta": 9.0
+  },
+  {
+    "trajectory": 160,
+    "alpha": -2.0,
+    "zeta": 9.0
+  },
+  {
+    "trajectory": 161,
+    "alpha": -2.0,
+    "zeta": 9.0
+  },
+  {
+    "trajectory": 162,
+    "alpha": -3.0,
+    "zeta": 9.0
+  },
+  {
+    "trajectory": 163,
+    "alpha": -3.0,
+    "zeta": 9.0
+  },
+  {
+    "trajectory": 164,
+    "alpha": -3.0,
+    "zeta": 9.0
+  },
+  {
+    "trajectory": 165,
+    "alpha": -3.0,
+    "zeta": 9.0
+  },
+  {
+    "trajectory": 166,
+    "alpha": -4.0,
+    "zeta": 9.0
+  },
+  {
+    "trajectory": 167,
+    "alpha": -4.0,
+    "zeta": 9.0
+  },
+  {
+    "trajectory": 168,
+    "alpha": -4.0,
+    "zeta": 9.0
+  },
+  {
+    "trajectory": 169,
+    "alpha": -4.0,
+    "zeta": 9.0
+  },
+  {
+    "trajectory": 170,
+    "alpha": -5.0,
+    "zeta": 9.0
+  },
+  {
+    "trajectory": 171,
+    "alpha": -5.0,
+    "zeta": 9.0
+  },
+  {
+    "trajectory": 172,
+    "alpha": -5.0,
+    "zeta": 9.0
+  },
+  {
+    "trajectory": 173,
+    "alpha": -5.0,
+    "zeta": 9.0
+  },
+  {
+    "trajectory": 174,
+    "alpha": -5.0,
+    "zeta": 9.0
+  }
+]
