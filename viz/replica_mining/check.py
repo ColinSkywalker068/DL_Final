@@ -254,6 +254,30 @@ def check_partners_and_rings(archive, table, table_order, values, cosine):
     print(f"Bullseye: {len(bull['points'])} points verified; minimum partner separation {np.degrees(angle_gaps.min()):.1f}°")
 
 
+def check_posthoc(table, table_order, values):
+    labels = {
+        row["trajectory"]: (row["alpha"], row["zeta"])
+        for row in json.loads((DATA / "labels_posthoc.json").read_text())
+    }
+    indices = {key: i for i, key in enumerate(table_order)}
+    assert labels.keys() == set(indices.values())
+    matches = [
+        [labels[i] == labels[indices[partner]] for partner in table["partners"][key]]
+        for i, key in enumerate(table_order)
+    ]
+    query = values["example"]["query_trajectory"]
+    alpha, zeta = labels[query]
+    result = values["footer"]
+    assert labels[query] == (result["query_alpha"], result["query_zeta"]) == (-2, 17)
+    assert sum(matches[query]) == result["matching_partners"] == len(matches[query]) == 3
+    top1 = sum(row[0] for row in matches)
+    top3 = sum(all(row) for row in matches)
+    aggregate = values["aggregate"]
+    assert (len(matches), top1, top3) == (aggregate["queries"], aggregate["top1_matches"], aggregate["top3_matches"])
+    print(f"Post-hoc: 3/3 partners share α = {alpha:g}, ζ = {zeta:g}. "
+          f"Across {len(matches)} queries, {top1} match rank 1 and {top3} match all three.")
+
+
 def main():
     values = json.loads((DATA / "figure_values.json").read_text())
     table = json.loads((DATA / "partners_u3000.json").read_text())
@@ -284,6 +308,7 @@ def main():
         check_partners_and_rings(archive, table, snapshots["pack_trajectory_ids"].tolist(), values, cosines)
         errors = check_snapshots(snapshots, values, table, source["pack_identity"].item(),
                                  source["pack_max_abs_frame_error_vs_fp32"].item())
+        check_posthoc(table, snapshots["pack_trajectory_ids"].tolist(), values)
     print(f'Draw verified: update {example["update"]}, t = {example["start"]}, '
           f'replica {ids[1]}, rank {example["partner_rank"]}, p = {example["partner_probability"]:.3f}')
     print(f"Contrasts {ids[2:]}, panel coordinates, saved cosines, probabilities and variance ratios verified")

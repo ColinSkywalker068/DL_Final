@@ -27,8 +27,15 @@ PURPLE, GREEN, ORANGE, BLUE = "#5b2fc9", "#17a673", "#ef7d22", "#4aa3ee"
 TRAJECTORY_COLORS = (PURPLE, GREEN, ORANGE, BLUE)
 RING_LEVELS = (0.999, 0.99, 0.9, 0)
 RING_COLOR = "#e1e4e9"
-WIDTH, HEIGHT = 13.333, 5.0
-SIDE, GAP, BOTTOM = 2.98, 0.36, 1.47
+WIDTH = HEIGHT = 10.0
+MARGIN, VERTICAL_MARGIN = 0.35, 0.27
+COLUMN_GAP, ROW_GAP = 0.44, 0.24
+CELL_WIDTH = (WIDTH - 2 * MARGIN - COLUMN_GAP) / 2
+CELL_HEIGHT = (HEIGHT - 2 * VERTICAL_MARGIN - ROW_GAP) / 2
+SIDE = 3.4
+ORIGINAL_SIDE = 2.98
+MARK_SCALE = SIDE / ORIGINAL_SIDE
+LABEL_SIZE = 14
 WINDOW_PADDING = 0.08
 FIELD_CHANNELS = (0, 1, 3, 4)
 
@@ -132,7 +139,7 @@ def bullseye(descriptors, query, partners, scores, cosine):
     }
 
 
-def posthoc_footer(data, query, partners):
+def posthoc_result(data, query, partners):
     labels = {row["trajectory"]: (row["alpha"], row["zeta"])
               for row in read_json(data, "labels_posthoc.json")}
     alpha, zeta = labels[query]
@@ -249,7 +256,6 @@ def load_values(data, style):
         for rank, (index, score, prob) in enumerate(zip(partners, scores, probabilities, strict=True), 1)
     ]
     remine = stats["mining_agreement"]
-    footer = posthoc_footer(data, query, partners)
     values = {
         "example": {"source": "draws.csv, run.json, and partners_u3000.json meta",
                     "seed": run["config"]["seed"], **draw},
@@ -263,7 +269,8 @@ def load_values(data, style):
         "temperature": saved["meta"]["soft"]["temperature"],
         "mining_min_start": min_start,
         "window_limits": {"padding": WINDOW_PADDING, "x": limits[0].tolist(), "y": limits[1].tolist()},
-        "window_panels": panels, "bullseye": panel3, "snapshots": snapshot_values, "footer": footer,
+        "window_panels": panels, "bullseye": panel3, "snapshots": snapshot_values,
+        "footer": posthoc_result(data, query, partners),
         "aggregate": {
             "source": "stats.json",
             "queries": remine["queries"], "same_top3_sets": remine["identical_unordered_top3_rows"],
@@ -295,18 +302,20 @@ def plot_windows(ax, panel, limits):
         color = TRAJECTORY_COLORS[i]
         x, y = np.asarray(panel["windows"][i]["xy"]).T
         rgba = [colors.to_rgba(color, a) for a in np.linspace(0.25, 1, len(x))]
-        ax.plot(x, y, color=color, alpha=0.55, lw=1.2, zorder=1)
-        ax.scatter(x, y, s=40 if i == 1 else 16, color=rgba, linewidths=0, zorder=2)
+        ax.plot(x, y, color=color, alpha=0.55, lw=1.2 * MARK_SCALE, zorder=1)
+        ax.scatter(x, y, s=(40 if i == 1 else 16) * MARK_SCALE**2,
+                   color=rgba, linewidths=0, zorder=2)
 
     separation = np.linalg.norm(means[0] - means[1]) * SIDE * 72 / np.ptp(limits["x"])
     halves = ("left", "right") if means[0, 0] < means[1, 0] else ("right", "left")
     for i in (2, 3, 1, 0):
         # Give coincident means separate half markers centered on their actual positions.
-        fill = halves[i] if i < 2 and separation < 9 else "full"
+        fill = halves[i] if i < 2 and separation < 9 * MARK_SCALE else "full"
         for size, edge, stroke, face, order in (
             (9.2, TEXT, 0.5, "none", 3), (8.4, "white", 0.8, TRAJECTORY_COLORS[i], 4),
         ):
-            ax.plot(*means[i], ls="none", marker="o", markersize=size, markeredgewidth=stroke,
+            ax.plot(*means[i], ls="none", marker="o", markersize=size * MARK_SCALE,
+                    markeredgewidth=stroke * MARK_SCALE,
                     markerfacecolor=face, markerfacecoloralt="none", markeredgecolor=edge,
                     fillstyle=fill, zorder=order)
 
@@ -314,19 +323,22 @@ def plot_windows(ax, panel, limits):
     offsets = [(26, 3), (9, -13)] if sample else [(9, 9), (9, -9)]
     for i, label in enumerate(("Query", "Partner")):
         dx, dy = offsets[i]
-        ax.annotate(label, means[i], xytext=(dx, dy), textcoords="offset points",
-                    va="bottom" if dy > 0 else "top",
+        ax.annotate(label, means[i], xytext=(dx * MARK_SCALE, dy * MARK_SCALE),
+                    textcoords="offset points", va="bottom" if dy > 0 else "top", fontsize=LABEL_SIZE,
                     fontweight="bold", color=TRAJECTORY_COLORS[i], zorder=5)
-    ax.annotate("Other", means[2], xytext=(10, 0), textcoords="offset points",
-                va="center", fontweight="bold", color="#ac4b09", zorder=5)
-    ax.annotate("Other", means[3], xytext=(-10, 8), textcoords="offset points",
-                ha="right", va="bottom", fontweight="bold", color="#226aa8", zorder=5)
+    ax.annotate("Other", means[2], xytext=(10 * MARK_SCALE, 0), textcoords="offset points",
+                va="center", fontsize=LABEL_SIZE, fontweight="bold", color="#ac4b09", zorder=5)
+    blue_dy, blue_va = (8, "bottom") if sample else (3, "center")
+    ax.annotate("Other", means[3], xytext=(-10 * MARK_SCALE, blue_dy * MARK_SCALE),
+                textcoords="offset points", ha="right", va=blue_va, fontsize=LABEL_SIZE,
+                fontweight="bold", color="#226aa8", zorder=5)
     if sample:
-        ax.scatter(*sample["xy"], s=16, c=PURPLE, linewidths=0, zorder=6)
+        ax.scatter(*sample["xy"], s=16 * MARK_SCALE**2, c=PURPLE, linewidths=0, zorder=6)
         for edge, width in (("white", 1.6), (TEXT, 0.65)):
-            ax.scatter(*sample["xy"], s=36, facecolors="none", edgecolors=edge, linewidths=width, zorder=6)
-        ax.annotate(f't = {sample["start"]}', sample["xy"], xytext=(0, 11), textcoords="offset points",
-                    ha="center", va="bottom", zorder=6)
+            ax.scatter(*sample["xy"], s=36 * MARK_SCALE**2, facecolors="none", edgecolors=edge,
+                       linewidths=width * MARK_SCALE, zorder=6)
+        ax.annotate(f't = {sample["start"]}', sample["xy"], xytext=(0, 11 * MARK_SCALE),
+                    textcoords="offset points", ha="center", va="bottom", fontsize=LABEL_SIZE, zorder=6)
 
 
 def box_distance(points, box):
@@ -347,7 +359,7 @@ def plot_bullseye_labels(ax, rings, points, sizes, strokes, partner_points, scor
 
     def is_clear(box, placed_boxes):
         bounds = Bbox(box)
-        spoke_bounds = bounds.padded(0.5 * units_per_point)
+        spoke_bounds = bounds.padded(MARK_SCALE / 2 * units_per_point)
         return (np.all(box_distance(points, box) > point_padding)
                 and not any(spoke.intersects_bbox(spoke_bounds, filled=False) for spoke in spokes)
                 and not any(bounds.overlaps(Bbox(other)) for other in placed_boxes))
@@ -356,7 +368,8 @@ def plot_bullseye_labels(ax, rings, points, sizes, strokes, partner_points, scor
     labels.append((np.zeros(2), "Query", PURPLE))
     boxes = []
     for point, label, color in labels:
-        artist = ax.text(*point, label, ha="center", va="center", fontweight="bold", color=color, zorder=6)
+        artist = ax.text(*point, label, ha="center", va="center", fontsize=LABEL_SIZE,
+                         fontweight="bold", color=color, zorder=6)
         if color == GREEN:
             initial = label_box(ax, artist) - point
             angle = np.arctan2(point[1], point[0])
@@ -383,7 +396,7 @@ def plot_bullseye_labels(ax, rings, points, sizes, strokes, partner_points, scor
 
     ring_radii = np.array([ring["radius"] for ring in rings])
     guide_labels = [ax.text(0, 0, f'{ring["cosine"]:g}', ha="center", va="center",
-                            color=SECONDARY, zorder=3) for ring in rings]
+                            fontsize=12, color=SECONDARY, zorder=3) for ring in rings]
     for offset in sorted(range(-180, 180), key=abs):
         angle = np.deg2rad(150 + offset)
         direction = np.array([np.cos(angle), np.sin(angle)])
@@ -409,7 +422,7 @@ def plot_bullseye_labels(ax, rings, points, sizes, strokes, partner_points, scor
         for start, stop in edges.reshape(-1, 2):
             # Suppress short fragments between neighboring label gaps.
             if (stop - start - 1) * radius * angle_step >= 4 * units_per_point:
-                ax.plot(*line[start:stop].T, color=RING_COLOR, lw=0.6, zorder=1)
+                ax.plot(*line[start:stop].T, color=RING_COLOR, lw=0.6 * MARK_SCALE, zorder=1)
 
 
 def plot_bullseye(ax, values):
@@ -429,16 +442,21 @@ def plot_bullseye(ax, values):
     sizes[np.isin(ids, contrast_ids)] = 40
     strokes = np.select([sizes == 45, sizes == 40], [0.75, 0.7], default=0)
     ordinary = sizes == 6
+    sizes, strokes = sizes * MARK_SCALE**2, strokes * MARK_SCALE
     ax.scatter(*xy[ordinary].T, s=sizes[ordinary], c=GREY, lw=0, zorder=2)
     for key, color in zip(contrast_ids, (ORANGE, BLUE), strict=True):
-        ax.scatter(*xy[ids.index(key)], s=40, c=color, edgecolors="white", lw=0.7, zorder=4)
-    for row in partners:
-        point = xy[ids.index(row["trajectory"])]
-        ax.plot([0, point[0]], [0, point[1]], color=GREEN, lw=1, alpha=0.75, zorder=3)
-        ax.scatter(*point, s=45, c=GREEN, edgecolors="white", lw=0.75, zorder=4)
-    ax.scatter(0, 0, s=75, c=PURPLE, edgecolors="white", lw=0.85, zorder=5)
-    plot_bullseye_labels(ax, bull["rings"], np.vstack((xy, [0, 0])), np.r_[sizes, 75], np.r_[strokes, 0.85],
-                         xy[[ids.index(key) for key in partner_ids]], [row["cosine_text"] for row in partners])
+        i = ids.index(key)
+        ax.scatter(*xy[i], s=sizes[i], c=color, edgecolors="white", lw=strokes[i], zorder=4)
+    partner_indices = [ids.index(key) for key in partner_ids]
+    for i in partner_indices:
+        point = xy[i]
+        ax.plot([0, point[0]], [0, point[1]], color=GREEN, lw=MARK_SCALE, alpha=0.75, zorder=3)
+        ax.scatter(*point, s=sizes[i], c=GREEN, edgecolors="white", lw=strokes[i], zorder=4)
+    query_size, query_stroke = 75 * MARK_SCALE**2, 0.85 * MARK_SCALE
+    ax.scatter(0, 0, s=query_size, c=PURPLE, edgecolors="white", lw=query_stroke, zorder=5)
+    plot_bullseye_labels(ax, bull["rings"], np.vstack((xy, [0, 0])),
+                         np.r_[sizes, query_size], np.r_[strokes, query_stroke],
+                         xy[partner_indices], [row["cosine_text"] for row in partners])
 
 
 def field_image(ax, field, row, style):
@@ -473,64 +491,139 @@ def plot_replica(fig, ax, values, fields, style):
     snapshots = values["snapshots"]
     shown = snapshots["shown_channel"]
     row = next(row for row in snapshots["contact_sheet_rows"] if row["channel"] == shown)
-    ax.set(xlim=(0, SIDE), ylim=(0, SIDE), aspect="equal")
+    ax.set(xlim=(0, CELL_WIDTH), ylim=(0, SIDE))
     ax.set_axis_off()
-    side, base = 1.33, 1.30
+    side, base, image_gap = 1.52, 1.55, 0.26
+    left = (CELL_WIDTH - 2 * side - image_gap) / 2
     anchor = ax.get_position()
-    for x, label, color, field in zip((0.06, SIDE - side - 0.06), ("Query", "Replica"),
+    images = []
+    for x, label, color, field in zip((left, left + side + image_gap), ("Query", "Replica"),
                                       (PURPLE, GREEN), fields[:, shown], strict=True):
-        ax.text(x + side / 2, 2.83, label, ha="center", va="center", fontweight="bold", color=color)
+        ax.text(x + side / 2, 3.29, label, ha="center", va="center",
+                fontsize=LABEL_SIZE, fontweight="bold", color=color)
         image_ax = fig.add_axes([anchor.x0 + x / WIDTH, anchor.y0 + base / HEIGHT,
                                  side / WIDTH, side / HEIGHT])
         field_image(image_ax, field, row, style)
         image_ax.add_patch(Rectangle((0, 0), 1, 1, transform=image_ax.transAxes, fill=False,
-                                     edgecolor=color, lw=3, clip_on=False))
+                                     edgecolor=color, lw=3 * MARK_SCALE, clip_on=False))
+        images.append(image_ax)
 
-    ax.text(SIDE / 2, 1.09, f'same start, t = {snapshots["frame"][0]}',
-            ha="center", va="center", color=TEXT)
-    ys = (0.69, 0.41, 0.13)
+    start = ax.text(CELL_WIDTH / 2, 1.29, f'same start, t = {snapshots["frame"][0]}',
+                    ha="center", va="center", fontsize=LABEL_SIZE, color=TEXT)
+    ys = (0.96, 0.59, 0.23)
+    renderer = fig.canvas.get_renderer()
+    inset, gap = 0.04, 0.10
+    tag_pad = 0.25 * LABEL_SIZE / 72
+    ranks, probabilities = [], []
     for row, y in zip(values["partners"], ys, strict=True):
         sampled = row["sampled"]
-        ax.text(0.06, y, f'Rank {row["rank"]}', va="center")
-        ax.barh(y, 2.8 * row["probability"], left=0.62, height=0.102,
-                color=GREEN if sampled else "#b7e3d4")
-        ax.text(1.69, y, row["probability_text"], va="center", fontweight="bold" if sampled else "regular")
+        ranks.append(ax.text(inset, y, f'Rank {row["rank"]}', va="center", fontsize=LABEL_SIZE))
+        probabilities.append(ax.text(0, y, row["probability_text"], ha="right", va="center",
+                                     fontsize=LABEL_SIZE, fontweight="bold" if sampled else "regular"))
         if sampled:
-            ax.text(2.21, y, "sampled", va="center", color="#0c7652", fontweight="bold",
-                    bbox={"boxstyle": "round,pad=0.25", "fc": "#e9f6f0", "ec": "none"})
+            tag = ax.text(CELL_WIDTH - inset - tag_pad, y, "sampled", ha="right", va="center",
+                          fontsize=LABEL_SIZE, color="#0c7652", fontweight="bold",
+                          bbox={"boxstyle": "round,pad=0.25", "fc": "#e9f6f0", "ec": "none"})
+    tag.update_bbox_position_size(renderer)
+    tag_left = tag.get_bbox_patch().get_window_extent(renderer).x0
+    probability_x = (tag_left - ax.bbox.x0) / fig.dpi - gap
+    for probability in probabilities:
+        probability.set_x(probability_x)
+    bar_left = (max(rank.get_window_extent(renderer).x1 for rank in ranks) - ax.bbox.x0) / fig.dpi + gap
+    bar_right = (min(prob.get_window_extent(renderer).x0 for prob in probabilities) - ax.bbox.x0) / fig.dpi - gap
+    scale = (bar_right - bar_left) / max(row["probability"] for row in values["partners"])
+    for row, y in zip(values["partners"], ys, strict=True):
+        ax.barh(y, scale * row["probability"], left=bar_left, height=0.12,
+                color=GREEN if row["sampled"] else "#b7e3d4")
+    return images, start, [*ranks, *probabilities, tag]
 
 
-def check_layout(fig, axes, panel_texts, footer):
-    """Reject text collisions in display coordinates before exporting any format."""
+def check_spacing(fig, axes, panel_texts, marks, boxes, replica, down_chevron):
+    """Measure the vertical clearances against the rendered artist extents."""
+    images, start, bar_labels = replica
+    bar_top = max(box.y1 for box in [*marks[axes[3]], *(boxes[text] for text in bar_labels)])
+    image_bottom = min(box.y0 for ax in images for box in marks[ax])
+    image_gap = (image_bottom - boxes[start].y1) / fig.dpi
+    bar_gap = (boxes[start].y0 - bar_top) / fig.dpi
+    if min(image_gap, bar_gap) <= 0 or abs(image_gap - bar_gap) > 0.03:
+        raise ValueError(f"Panel 4 start label has uneven gaps: {image_gap:.3f} and {bar_gap:.3f} in")
+
+    def require_gap(label, upper_edge, lower_edge, minimum):
+        gap = (upper_edge - lower_edge) / fig.dpi
+        if gap < minimum:
+            raise ValueError(f"{label}: {gap:.3f} in of clearance (minimum {minimum:.2f} in)")
+        return gap
+
+    for i, (ax, (title, caption, *ratio)) in enumerate(zip(axes, panel_texts, strict=True), 1):
+        content = [*marks[ax], *(boxes[text] for text in ax.texts)]
+        if i == 4:
+            content.extend(box for image_ax in images for box in marks[image_ax])
+        plot_top = max(ax.bbox.y1, *(box.y1 for box in content))
+        plot_bottom = min(box.y0 for box in content)
+        title_gap = require_gap(f"Panel {i} title to plot", boxes[title].y0, plot_top, 0.15)
+        if ratio:
+            ratio_box = Bbox.union([boxes[text] for text in ratio])
+            ratio_gap = require_gap(f"Panel {i} plot to ratio", plot_bottom, ratio_box.y1, 0.25)
+            caption_gap = require_gap(f"Panel {i} ratio to caption", ratio_box.y0, boxes[caption].y1, 0.10)
+            print(f"Panel {i} gaps (in): title {title_gap:.3f}, ratio {ratio_gap:.3f}, caption {caption_gap:.3f}")
+        else:
+            caption_gap = require_gap(f"Panel {i} plot to caption", plot_bottom, boxes[caption].y1, 0.22)
+            print(f"Panel {i} gaps (in): title {title_gap:.3f}, caption {caption_gap:.3f}")
+
+    top_captions = min(boxes[texts[1]].y0 for texts in panel_texts[:2])
+    bottom_titles = max(boxes[texts[0]].y1 for texts in panel_texts[2:])
+    row_gap = require_gap("Top-row captions to bottom-row titles", top_captions, bottom_titles, 0.60)
+    chevron = down_chevron.get_window_extent(fig.canvas.get_renderer())
+    if abs(chevron.y0 + chevron.y1 - top_captions - bottom_titles) > 1:
+        raise ValueError("Down chevron is not centred between the captions and titles")
+    print(f"Row gap: {row_gap:.3f} in; panel 4 start label gaps: {image_gap:.3f} / {bar_gap:.3f} in")
+
+
+def check_layout(fig, axes, cells, panel_texts, replica, down_chevron):
+    """Reject overlaps and insufficient clearances before exporting any format."""
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
     px_per_point = renderer.points_to_pixels(1)
     clearance = 0.5 * px_per_point
-    panel_bounds = {text: ax.bbox for ax, texts in zip(axes, panel_texts, strict=True)
-                    for text in (*ax.texts, *texts)}
-    panel_bounds[footer] = fig.bbox
+    panel_bounds = {text: ax.bbox for ax in axes for text in ax.texts}
+    for cell, texts in zip(cells, panel_texts, strict=True):
+        bounds = cell.transformed(fig.dpi_scale_trans)
+        panel_bounds.update({text: bounds for text in texts})
 
     lines = [*fig.lines, *(artist for artist in fig.artists if isinstance(artist, Line2D))]
     paths, disks, rectangles = [], [], []
+    marks = {ax: [] for ax in fig.axes}
     for ax in fig.axes:
         lines.extend(ax.lines)
         for dots in ax.collections:  # Every collection in this figure is a circular scatter.
             centers = dots.get_offset_transform().transform(dots.get_offsets())
             radii = (np.sqrt(dots.get_sizes()) + dots.get_linewidths()) / 2 * px_per_point
             disks.append((centers, radii))
+            low = np.min(centers - radii[:, None], axis=0)
+            high = np.max(centers + radii[:, None], axis=0)
+            marks[ax].append(Bbox([low, high]))
         for patch in ax.patches:
             stroke = patch.get_linewidth() if patch.get_edgecolor()[-1] else 0
-            rectangles.append(patch.get_window_extent(renderer).padded(stroke / 2 * px_per_point))
-        rectangles.extend(image.get_window_extent(renderer) for image in ax.images)
+            box = patch.get_window_extent(renderer).padded(stroke / 2 * px_per_point)
+            marks[ax].append(box)
+            rectangles.append(box)
+        for image in ax.images:
+            box = image.get_window_extent(renderer)
+            marks[ax].append(box)
+            rectangles.append(box)
     for line in lines:
         path = line.get_path().transformed(line.get_transform())
         if line.get_linestyle().lower() != "none":
-            paths.append((path.cleaned(remove_nans=True, simplify=False), line.get_linewidth() / 2 * px_per_point))
+            radius = line.get_linewidth() / 2 * px_per_point
+            paths.append((path.cleaned(remove_nans=True, simplify=False), radius))
+            if line.axes is not None:
+                marks[line.axes].append(path.get_extents().padded(radius))
         if line.get_marker() == "o":
             radius = (line.get_markersize() + line.get_markeredgewidth()) / 2 * px_per_point
             disks.append((path.vertices, radius))
+            marks[line.axes].append(path.get_extents().padded(radius))
 
-    boxes = []
+    boxes = {}
     texts = [*fig.texts, *(text for ax in fig.axes for text in ax.texts)]
     for text in texts:
         label = text.get_text()
@@ -540,61 +633,73 @@ def check_layout(fig, axes, panel_texts, footer):
         bounds = panel_bounds[text]
         tolerance = 0.05 * px_per_point
         if (box.x0 < bounds.x0 - tolerance or box.x1 > bounds.x1 + tolerance
-                or box.y0 < fig.bbox.y0 or box.y1 > fig.bbox.y1):
+                or box.y0 < bounds.y0 - tolerance or box.y1 > bounds.y1 + tolerance):
             raise ValueError(f"Text crosses its panel or figure boundary: {label!r}")
         padded = box.padded(clearance)
-        for other, other_box in boxes:
+        for other, other_box in boxes.items():
             if padded.overlaps(other_box):
-                raise ValueError(f"Text overlap: {label!r} and {other!r}")
+                raise ValueError(f"Text overlap: {label!r} and {other.get_text()!r}")
         if (any(padded.overlaps(rectangle) for rectangle in rectangles)
                 or any(np.any(box_distance(centers, padded.get_points()) <= radii) for centers, radii in disks)
                 or any(path.intersects_bbox(padded.padded(radius), filled=False) for path, radius in paths)):
             raise ValueError(f"Text overlaps a mark: {label!r}")
-        boxes.append((label, box))
+        boxes[text] = box
+    check_spacing(fig, axes, panel_texts, marks, boxes, replica, down_chevron)
     print(f"Layout: {len(boxes)} text boxes clear of text, marks and panel boundaries")
+
+
+def add_chevron(fig, x, y, down=False):
+    xs = np.array([-3.5, 3.5, -3.5]) / 72
+    ys = np.array([-7, 0, 7]) / 72
+    if down:
+        xs, ys = ys, -xs
+    return fig.add_artist(Line2D((x + xs) / WIDTH, (y + ys) / HEIGHT,
+                                 transform=fig.transFigure, lw=1.5, color="#9aa1ad", solid_capstyle="round"))
 
 
 def render(values, fields, style, output):
     fig = plt.figure(figsize=(WIDTH, HEIGHT), dpi=400, facecolor="white")
-    left = (WIDTH - 4 * SIDE - 3 * GAP) / 2
-    starts = [left + i * (SIDE + GAP) for i in range(4)]
-    axes = [fig.add_axes([x / WIDTH, BOTTOM / HEIGHT, SIDE / WIDTH, SIDE / HEIGHT]) for x in starts]
+    top_row = VERTICAL_MARGIN + CELL_HEIGHT + ROW_GAP
+    cells = [Bbox.from_bounds(x, y, CELL_WIDTH, CELL_HEIGHT)
+             for y in (top_row, VERTICAL_MARGIN) for x in (MARGIN, MARGIN + CELL_WIDTH + COLUMN_GAP)]
+    plot_bottoms = (5.88, 5.88, 0.665, 0.665)
+    axes = []
+    for i, (cell, y) in enumerate(zip(cells, plot_bottoms, strict=True)):
+        width = SIDE if i < 3 else CELL_WIDTH
+        left = cell.x0 + (cell.width - width) / 2
+        axes.append(fig.add_axes([left / WIDTH, y / HEIGHT, width / WIDTH, SIDE / HEIGHT]))
     for ax, index in zip(axes[:2], ("1", "2"), strict=True):
         plot_windows(ax, values["window_panels"][index], values["window_limits"])
     plot_bullseye(axes[2], values)
-    plot_replica(fig, axes[3], values, fields, style)
+    replica = plot_replica(fig, axes[3], values, fields, style)
     captions = ("Windows over time, with trajectory means", "Time variation shrinks, identity stays",
                 f'Top-{len(values["partners"])} partners by cosine similarity',
                 f'Drawn by softmax of cosine (τ = {values["temperature"]:g})')
-    shown_field = values["snapshots"]["shown_field"].replace("D_xx", r"D$_{xx}$")
-    subtitles = []
-    panel_texts = [[] for _ in axes]
-    renderer = fig.canvas.get_renderer()
-    for x, panel, texts in zip(starts[:2], values["window_panels"].values(), panel_texts[:2], strict=True):
-        baseline = 1.10 / HEIGHT
-        number = fig.text(x / WIDTH, baseline, panel["ratio_text"], fontsize=24, fontweight="bold", va="baseline")
-        label_left = number.get_window_extent(renderer).x1 + renderer.points_to_pixels(6)
-        label_x = fig.transFigure.inverted().transform((label_left, 0))[0]
-        label = fig.text(label_x, baseline, "between ÷ within variance", color=SECONDARY, va="baseline")
-        texts.extend((number, label))
-        subtitles.append(f'{panel["input_dimensions"]}-D shown in {panel["display_dimensions"]}-D (PCA, display only)')
-    subtitles.extend(("Radius is exact; angle is for display only", f"{shown_field}, before augmentation"))
     titles = ("Encode", "Fisher projection", "Find neighbours", "Sample replica")
-    for i, (x, title, caption, subtitle, texts) in enumerate(
-        zip(starts, titles, captions, subtitles, panel_texts, strict=True), 1
-    ):
-        texts.extend((
-            fig.text(x / WIDTH, 4.70 / HEIGHT, f"{i}  {title}", fontsize=17, fontweight="bold", va="center"),
-            fig.text(x / WIDTH, 0.90 / HEIGHT, caption, va="center"),
-            fig.text(x / WIDTH, 0.65 / HEIGHT, subtitle, color=SECONDARY, va="center"),
-        ))
-    for x in starts[:-1]:
-        cx, cy = x + SIDE + GAP / 2, BOTTOM + SIDE / 2
-        fig.add_artist(Line2D([(cx - 3.5 / 72) / WIDTH, (cx + 3.5 / 72) / WIDTH, (cx - 3.5 / 72) / WIDTH],
-                              [(cy - 7 / 72) / HEIGHT, cy / HEIGHT, (cy + 7 / 72) / HEIGHT],
-                              transform=fig.transFigure, lw=1.5, color="#9aa1ad", solid_capstyle="round"))
-    footer = fig.text(0.5, 0.19 / HEIGHT, values["footer"]["text"], ha="center", va="center", color=SECONDARY)
-    check_layout(fig, axes, panel_texts, footer)
+    renderer = fig.canvas.get_renderer()
+    panel_texts = []
+    for i, (cell, title, caption) in enumerate(zip(cells, titles, captions, strict=True), 1):
+        title_y, caption_y = (9.58, 5.13) if i <= 2 else (4.365, 0.32)
+        x = cell.x0 / WIDTH
+        texts = [
+            fig.text(x, title_y / HEIGHT, f"{i}  {title}", fontsize=22, fontweight="bold", va="center"),
+            fig.text(x, caption_y / HEIGHT, caption, fontsize=16, va="bottom"),
+        ]
+        if i <= 2:
+            baseline = 5.515 / HEIGHT
+            number = fig.text(x, baseline, values["window_panels"][str(i)]["ratio_text"],
+                              fontsize=30, fontweight="bold", va="baseline")
+            label_left = number.get_window_extent(renderer).x1 + renderer.points_to_pixels(6)
+            label = fig.text(label_left / fig.bbox.width, baseline, "between ÷ within variance",
+                             fontsize=LABEL_SIZE, color=SECONDARY, va="baseline")
+            texts.extend((number, label))
+        panel_texts.append(texts)
+    for y in plot_bottoms[::2]:
+        add_chevron(fig, WIDTH / 2, y + SIDE / 2)
+    gap_top = min(texts[1].get_window_extent(renderer).y0 for texts in panel_texts[:2])
+    gap_bottom = max(texts[0].get_window_extent(renderer).y1 for texts in panel_texts[2:])
+    down_chevron = add_chevron(fig, WIDTH / 2, (gap_top + gap_bottom) / (2 * fig.dpi), down=True)
+    check_layout(fig, axes, cells, panel_texts, replica, down_chevron)
     for extension, metadata in (
         ("png", {"Software": "Matplotlib"}),
         ("pdf", {"CreationDate": None, "ModDate": None}),
