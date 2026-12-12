@@ -1,0 +1,422 @@
+{
+  "covariance": "population, equal window weights",
+  "label_round_decimals": 6,
+  "train": {
+    "counts": {
+      "groups": 45,
+      "trajectories": 175,
+      "windows": 12950,
+      "trajectories_per_group": [
+        {
+          "alpha": -5.0,
+          "zeta": 1.0,
+          "trajectories": 5
+        },
+        {
+          "alpha": -5.0,
+          "zeta": 3.0,
+          "trajectories": 5
+        },
+        {
+          "alpha": -5.0,
+          "zeta": 5.0,
+          "trajectories": 4
+        },
+        {
+          "alpha": -5.0,
+          "zeta": 7.0,
+          "trajectories": 4
+        },
+        {
+          "alpha": -5.0,
+          "zeta": 9.0,
+          "trajectories": 5
+        },
+        {
+          "alpha": -5.0,
+          "zeta": 11.0,
+          "trajectories": 5
+        },
+        {
+          "alpha": -5.0,
+          "zeta": 13.0,
+          "trajectories": 4
+        },
+        {
+          "alpha": -5.0,
+          "zeta": 15.0,
+          "trajectories": 2
+        },
+        {
+          "alpha": -5.0,
+          "zeta": 17.0,
+          "trajectories": 5
+        },
+        {
+          "alpha": -4.0,
+          "zeta": 1.0,
+          "trajectories": 4
+        },
+        {
+          "alpha": -4.0,
+          "zeta": 3.0,
+          "trajectories": 4
+        },
+        {
+          "alpha": -4.0,
+          "zeta": 5.0,
+          "trajectories": 4
+        },
+        {
+          "alpha": -4.0,
+          "zeta": 7.0,
+          "trajectories": 5
+        },
+        {
+          "alpha": -4.0,
+          "zeta": 9.0,
+          "trajectories": 4
+        },
+        {
+          "alpha": -4.0,
+          "zeta": 11.0,
+          "trajectories": 1
+        },
+        {
+          "alpha": -4.0,
+          "zeta": 13.0,
+          "trajectories": 5
+        },
+        {
+          "alpha": -4.0,
+          "zeta": 15.0,
+          "trajectories": 4
+        },
+        {
+          "alpha": -4.0,
+          "zeta": 17.0,
+          "trajectories": 3
+        },
+        {
+          "alpha": -3.0,
+          "zeta": 1.0,
+          "trajectories": 3
+        },
+        {
+          "alpha": -3.0,
+          "zeta": 3.0,
+          "trajectories": 3
+        },
+        {
+          "alpha": -3.0,
+          "zeta": 5.0,
+          "trajectories": 3
+        },
+        {
+          "alpha": -3.0,
+          "zeta": 7.0,
+          "trajectories": 3
+        },
+        {
+          "alpha": -3.0,
+          "zeta": 9.0,
+          "trajectories": 4
+        },
+        {
+          "alpha": -3.0,
+          "zeta": 11.0,
+          "trajectories": 3
+        },
+        {
+          "alpha": -3.0,
+          "zeta": 13.0,
+          "trajectories": 3
+        },
+        {
+          "alpha": -3.0,
+          "zeta": 15.0,
+          "trajectories": 5
+        },
+        {
+          "alpha": -3.0,
+          "zeta": 17.0,
+          "trajectories": 3
+        },
+        {
+          "alpha": -2.0,
+          "zeta": 1.0,
+          "trajectories": 4
+        },
+        {
+          "alpha": -2.0,
+          "zeta": 3.0,
+          "trajectories": 4
+        },
+        {
+          "alpha": -2.0,
+          "zeta": 5.0,
+          "trajectories": 4
+        },
+        {
+          "alpha": -2.0,
+          "zeta": 7.0,
+          "trajectories": 3
+        },
+        {
+          "alpha": -2.0,
+          "zeta": 9.0,
+          "trajectories": 5
+        },
+        {
+          "alpha": -2.0,
+          "zeta": 11.0,
+          "trajectories": 3
+        },
+        {
+          "alpha": -2.0,
+          "zeta": 13.0,
+          "trajectories": 4
+        },
+        {
+          "alpha": -2.0,
+          "zeta": 15.0,
+          "trajectories": 4
+        },
+        {
+          "alpha": -2.0,
+          "zeta": 17.0,
+          "trajectories": 5
+        },
+        {
+          "alpha": -1.0,
+          "zeta": 1.0,
+          "trajectories": 3
+        },
+        {
+          "alpha": -1.0,
+          "zeta": 3.0,
+          "trajectories": 5
+        },
+        {
+          "alpha": -1.0,
+          "zeta": 5.0,
+          "trajectories": 3
+        },
+        {
+          "alpha": -1.0,
+          "zeta": 7.0,
+          "trajectories": 5
+        },
+        {
+          "alpha": -1.0,
+          "zeta": 9.0,
+          "trajectories": 3
+        },
+        {
+          "alpha": -1.0,
+          "zeta": 11.0,
+          "trajectories": 4
+        },
+        {
+          "alpha": -1.0,
+          "zeta": 13.0,
+          "trajectories": 4
+        },
+        {
+          "alpha": -1.0,
+          "zeta": 15.0,
+          "trajectories": 4
+        },
+        {
+          "alpha": -1.0,
+          "zeta": 17.0,
+          "trajectories": 5
+        }
+      ]
+    },
+    "raw": {
+      "total_trace": 20.385736840323062,
+      "traces": {
+        "between_parameter_group": 14.87440033134548,
+        "within_group_between_trajectory": 0.6445692472479359,
+        "within_trajectory": 4.8667672617296445
+      },
+      "fractions": {
+        "between_parameter_group": 0.7296474220114458,
+        "within_group_between_trajectory": 0.0316186386735345,
+        "within_trajectory": 0.23873393931501954
+      },
+      "fingerprint_index": 0.04153428125389477
+    },
+    "z_scored": {
+      "total_trace": 63.999999999999964,
+      "traces": {
+        "between_parameter_group": 46.53850270894057,
+        "within_group_between_trajectory": 2.010707770591018,
+        "within_trajectory": 15.450789520468376
+      },
+      "fractions": {
+        "between_parameter_group": 0.7271641048271968,
+        "within_group_between_trajectory": 0.03141730891548468,
+        "within_trajectory": 0.24141858625731852
+      },
+      "fingerprint_index": 0.04141586960386792
+    },
+    "neighbor_reference": "train, leave-one-trajectory-out",
+    "neighbors": {
+      "5": {
+        "queries_with_neighbors": 12950,
+        "min_neighbors": 5,
+        "max_neighbors": 5,
+        "group_purity": 0.8685714285714285,
+        "mean_distinct_trajectories": 1.9414671814671816,
+        "mean_modal_trajectory_fraction": 0.7333590733590734
+      },
+      "20": {
+        "queries_with_neighbors": 12950,
+        "min_neighbors": 20,
+        "max_neighbors": 20,
+        "group_purity": 0.8446409266409265,
+        "mean_distinct_trajectories": 3.1074903474903475,
+        "mean_modal_trajectory_fraction": 0.5483745173745174
+      }
+    }
+  },
+  "val": {
+    "counts": {
+      "groups": 16,
+      "trajectories": 24,
+      "windows": 1776,
+      "trajectories_per_group": [
+        {
+          "alpha": -5.0,
+          "zeta": 15.0,
+          "trajectories": 2
+        },
+        {
+          "alpha": -4.0,
+          "zeta": 1.0,
+          "trajectories": 1
+        },
+        {
+          "alpha": -4.0,
+          "zeta": 5.0,
+          "trajectories": 1
+        },
+        {
+          "alpha": -4.0,
+          "zeta": 11.0,
+          "trajectories": 3
+        },
+        {
+          "alpha": -4.0,
+          "zeta": 15.0,
+          "trajectories": 1
+        },
+        {
+          "alpha": -4.0,
+          "zeta": 17.0,
+          "trajectories": 1
+        },
+        {
+          "alpha": -3.0,
+          "zeta": 1.0,
+          "trajectories": 2
+        },
+        {
+          "alpha": -3.0,
+          "zeta": 7.0,
+          "trajectories": 2
+        },
+        {
+          "alpha": -3.0,
+          "zeta": 13.0,
+          "trajectories": 2
+        },
+        {
+          "alpha": -2.0,
+          "zeta": 3.0,
+          "trajectories": 1
+        },
+        {
+          "alpha": -2.0,
+          "zeta": 7.0,
+          "trajectories": 1
+        },
+        {
+          "alpha": -2.0,
+          "zeta": 11.0,
+          "trajectories": 1
+        },
+        {
+          "alpha": -2.0,
+          "zeta": 13.0,
+          "trajectories": 1
+        },
+        {
+          "alpha": -1.0,
+          "zeta": 5.0,
+          "trajectories": 2
+        },
+        {
+          "alpha": -1.0,
+          "zeta": 9.0,
+          "trajectories": 2
+        },
+        {
+          "alpha": -1.0,
+          "zeta": 15.0,
+          "trajectories": 1
+        }
+      ]
+    },
+    "raw": {
+      "total_trace": 17.416418913636843,
+      "traces": {
+        "between_parameter_group": 12.605700972806405,
+        "within_group_between_trajectory": 0.07456209876481198,
+        "within_trajectory": 4.736155842065627
+      },
+      "fractions": {
+        "between_parameter_group": 0.7237826005055663,
+        "within_group_between_trajectory": 0.004281138340467384,
+        "within_trajectory": 0.27193626115396635
+      },
+      "fingerprint_index": 0.005880169704994375
+    },
+    "z_scored": {
+      "total_trace": 55.086557686918624,
+      "traces": {
+        "between_parameter_group": 39.785900647656646,
+        "within_group_between_trajectory": 0.2374224585718766,
+        "within_trajectory": 15.063234580690098
+      },
+      "fractions": {
+        "between_parameter_group": 0.7222433624147944,
+        "within_group_between_trajectory": 0.0043099890162179655,
+        "within_trajectory": 0.2734466485689876
+      },
+      "fingerprint_index": 0.0059321025878265555
+    },
+    "neighbor_reference": "train",
+    "neighbors": {
+      "5": {
+        "queries_with_neighbors": 1776,
+        "min_neighbors": 5,
+        "max_neighbors": 5,
+        "group_purity": 0.8716216216216216,
+        "mean_distinct_trajectories": 1.6407657657657657,
+        "mean_modal_trajectory_fraction": 0.8245495495495496
+      },
+      "20": {
+        "queries_with_neighbors": 1776,
+        "min_neighbors": 20,
+        "max_neighbors": 20,
+        "group_purity": 0.8517454954954954,
+        "mean_distinct_trajectories": 2.9251126126126126,
+        "mean_modal_trajectory_fraction": 0.6364301801801802
+      }
+    },
+    "parameter_groups_shared_with_train": 16
+  }
+}

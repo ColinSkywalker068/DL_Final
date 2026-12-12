@@ -109,3 +109,7 @@ python instructions/score.py --test --data /path/to/active_matter results/npz/{v
 ```
 
 These files contain embeddings only (no model weights). The checkpoints stay in the archives listed above.
+
+## OOD reruns
+
+See the [13 seed-137 OOD results](ood/README.md) for the official validation and test scores, including both sampling-copy settings and their matched horizon ablations. Their rows in the official CSV use the archive label `ood-2026-12-12`.

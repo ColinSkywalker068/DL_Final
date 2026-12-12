@@ -1,0 +1,3 @@
+MSE on val
+file                      F  linear α  linear ζ  linear      λ   kNN α   kNN ζ     kNN   k
+/scratch/yz11445/fall26/checkpoints/active_matter_v2_1/ood-10-fulld4-s137/team.npz  4    0.0113    0.0127  0.0120      1  0.0022  0.0073  0.0048  10

@@ -1,6 +1,6 @@
 # Ranked OOD reruns
 
-Use one sampling copy and seed 137 in every run. Keep `train.updates=3150` and pass `--stop-after 3000` so the warmup and cosine decay follow the original V6.3 schedule through u3000, the best packed-validation checkpoint for all three original V6.3 seeds. Setting `train.updates=3000` would change both warmup and decay. Rank 9 intentionally changes the schedule, and rank 4 has a GPU-scarcity option. [Technical report §11.2](docs/v6.3_technical_report.md#112-long-run-curves-is-v63-overfitting), [LR scheduler](physics_jepa/v1/training.py#L72)
+Use one sampling copy and seed 137 for the ranked runs. Keep `train.updates=3150` and pass `--stop-after 3000` so the warmup and cosine decay follow the original V6.3 schedule through u3000, the best packed-validation checkpoint for all three original V6.3 seeds. Setting `train.updates=3000` would change both warmup and decay. Rank 10 intentionally changes the schedule, and rank 4 has a GPU-scarcity option. [Technical report §11.2](docs/v6.3_technical_report.md#112-long-run-curves-is-v63-overfitting), [LR scheduler](physics_jepa/v1/training.py#L72)
 
 | Rank | Run | Rationale |
 | ---: | --- | --- |
@@ -16,7 +16,7 @@ Use one sampling copy and seed 137 in every run. Keep `train.updates=3150` and p
 | 10 | Short schedule | +6% MSE, below single-seed resolution. Ends at u2100. |
 | 11 | D4 on every clip | +5% MSE, effectively neutral and lowest priority. |
 
-Use roughly 2× as the minimum effect size interpretable from one seed. Treat ranks 9–11 as descriptive. The copies question was measured on SHHPC (seed 137 A1 vs two-copy V6.3, 0.0056 vs 0.0071 val, with worse corner and early-α diagnostics for A1). Leave the copies comparison, Tier B tuning (none beat V6.3), and long continuation (V6.3 best at u3000) off OOD.
+Use roughly 2× as the minimum effect size interpretable from one seed. Treat ranks 9–11 as descriptive. The copies question was measured on SHHPC (seed 137 A1 vs two-copy V6.3, 0.0056 vs 0.0071 val, with worse corner and early-α diagnostics for A1). The OOD follow-up adds the two-copy comparison and its matched horizon ablation. Tier B tuning and the long continuation are outside this experiment set.
 
 ## Before rank 1
 
@@ -121,7 +121,7 @@ Used `/scratch/$USER/fall26/env/DL_Final/bin/python` on the SHHPC login node in 
 
 ### Stop and restart
 
-- The cap leaves the schedule intact. [`run.py:113–115`](physics_jepa/v2_1/run.py#L113) sets `stop_at = args.stop_after or settings["updates"]`. At u3000 the 250-update validation cadence makes `due` true. The loop calls `train_features = validate(reuse_train_features=refresh)` before `if reason or update >= stop_at:`, then logs `state["stop_reason"] = reason or "stop_after"`, checkpoints and returns. Check the actual stop update and reason because the GPU-hour cap can end a run early. Rank 9 finishes with `completed`. [`run.py:285–290, 342–365`](physics_jepa/v2_1/run.py#L342)
+- The cap leaves the schedule intact. [`run.py:113–115`](physics_jepa/v2_1/run.py#L113) sets `stop_at = args.stop_after or settings["updates"]`. At u3000 the 250-update validation cadence makes `due` true. The loop calls `train_features = validate(reuse_train_features=refresh)` before `if reason or update >= stop_at:`, then logs `state["stop_reason"] = reason or "stop_after"`, checkpoints and returns. Check the actual stop update and reason because the GPU-hour cap can end a run early. Rank 10 finishes with `completed`. [`run.py:285–290, 342–365`](physics_jepa/v2_1/run.py#L342)
 - The u3000 validation is logged even if an earlier checkpoint wins. The encoder is saved under `if selection["score"] is None or score < selection["score"]:` to `args.output / "best-encoder.pth"`. The bare trainer writes `latest.pth` and the stop event. The Slurm wrapper accepts `"stop_after"` and calls `write_json DONE "$summary"` on successful terminal exit. [`run.py:198–216`](physics_jepa/v2_1/run.py#L198), [`v2_1.sbatch:75–87`](scripts/active_matter/v2_1.sbatch#L75)
 - After preemption, `if latest.is_file():` leads to `saved = trainer.load(latest, manifest=pack.identity)`. It restores update, optimizer, scheduler, RNG and run state and requires the same config and pack. Checkpoints are spaced 25 updates apart. A handled signal sets `state["stop_reason"] = "slurm_signal"`, calls `checkpoint()` and returns `REQUEUE`. The batch wrapper requeues or replays the same arguments. A hard eviction resumes from the last saved state. If needed after preemption, use `scripts/active_matter/submit_v2_1.sh --resume "$run"` with the original run directory and no active job. [`run.py:128–139, 396–410`](physics_jepa/v2_1/run.py#L128), [Checkpoint load](physics_jepa/v2_1/training.py#L249), [Requeue handling](scripts/active_matter/v2_1.sbatch#L93)
 
@@ -146,7 +146,7 @@ Read `world_size` and GPU from SHHPC `run.json`, the terminal `total_gpu_hours` 
 | **1–8** | **Sequential total** | **34.20** | **17.11** | |
 | **1–11** | **Sequential total** | **46.59** | **23.30** | |
 
-Ablation estimates apply the measured two-copy ablation/V6.3 cost ratio to rank 1's one-copy cost. Ratios use the same GPU type within each pair. L20's two-copy V6.3 reference is s137, so the L20 ratios also include seed variation. Rank 9's ratio already accounts for the shorter run. Peaks above are from the measured source, including two-copy sources. On 24 GB cards, `train.microbatch=16` preserves the full-batch objective. The RTX 4090 probe measured 3.686 s/update and 21,330 MiB used per card via `nvidia-smi`. RTX 3090 measured 6.725 s/update and 21,144 MiB. The 40 GB OOD cards should use auto sizing unless a fixed microbatch is needed. [Technical report §11.3](docs/v6.3_technical_report.md#113-engineering-parity-checks), `tasks/v65-launch/extra-gpus.md`
+Ablation estimates apply the measured two-copy ablation/V6.3 cost ratio to rank 1's one-copy cost. Ratios use the same GPU type within each pair. L20's two-copy V6.3 reference is s137, so the L20 ratios also include seed variation. Rank 10's ratio already accounts for the shorter run. Peaks above are from the measured source, including two-copy sources. On 24 GB cards, `train.microbatch=16` preserves the full-batch objective. The RTX 4090 probe measured 3.686 s/update and 21,330 MiB used per card via `nvidia-smi`. RTX 3090 measured 6.725 s/update and 21,144 MiB. The 40 GB OOD cards should use auto sizing unless a fixed microbatch is needed. [Technical report §11.3](docs/v6.3_technical_report.md#113-engineering-parity-checks), `tasks/v65-launch/extra-gpus.md`
 
 ## Validation references
 
@@ -187,19 +187,7 @@ python instructions/score.py --data "$data" "$run/team.npz" | tee "$run/eval/off
 python instructions/score.py --test --data "$data" "$run/team.npz" | tee "$run/eval/official_test.txt"
 ```
 
-| Rank | Run | Val official | Linear | kNN | u3000 packed val | GPU-h | Notes |
-| ---: | --- | --- | --- | --- | --- | --- | --- |
-| 1 | V6.3 / A1 | | | | | | |
-| 2 | SIGReg | | | | | | |
-| 3 | VICReg | | | | | | |
-| 4 | JEPA-only | | | | | | If stopped at u1000, not budget-matched. |
-| 5 | No replica miner | | | | | | |
-| 6 | No anchors | | | | | | |
-| 7 | No D4 | | | | | | |
-| 8 | No predictor horizon embedding | | | | | | |
-| 9 | Hard top-1 partners | | | | | | |
-| 10 | Short schedule | | | | — | | Record u2100 packed val here in notes. |
-| 11 | D4 on every clip | | | | | | |
+The [completed OOD results](results/ood/README.md) include the eleven ranked runs, full two-copy V6.3, and the matched two-copy horizon ablation. The [per-run CSV](results/ood/runs.csv) records the packed endpoints and GPU-hours.
 
 ### What consistency means
 

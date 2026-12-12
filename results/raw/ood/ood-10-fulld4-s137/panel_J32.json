@@ -1,0 +1,211 @@
+{
+  "sampling": {
+    "n_traj": 24,
+    "pairs_per_trajectory": 32,
+    "max_start": 61,
+    "seed": 42,
+    "horizons": [
+      4,
+      8,
+      16
+    ],
+    "latent_dim": 64,
+    "bootstrap_reps": 1000,
+    "bootstrap_seed": 0,
+    "n_permutations": 200,
+    "null_seed": 0
+  },
+  "geometry": {
+    "total_variance": 20.12631925033174,
+    "effective_rank": 30.191406576566237
+  },
+  "composition": {
+    "traces": {
+      "A": 0.00455719412421729,
+      "D": 5.996183193217443,
+      "P": 14.916499352157203
+    },
+    "total_trace": 20.917239739498864,
+    "trace_ci95": {
+      "A": [
+        0.0028430498248101324,
+        0.006727383404111482
+      ],
+      "D": [
+        4.687393825691249,
+        7.428000376250524
+      ],
+      "P": [
+        12.092894830544365,
+        16.72760724273671
+      ]
+    },
+    "fractions": {
+      "A": 0.0002178678535491352,
+      "D": 0.28666225887800145,
+      "P": 0.7131198732684494
+    },
+    "fraction_ci95": {
+      "A": [
+        0.00014155533104775466,
+        0.00033106842943702463
+      ],
+      "D": [
+        0.23141869771178128,
+        0.36598994658710426
+      ],
+      "P": [
+        0.6337844468456026,
+        0.7683585454420029
+      ]
+    }
+  },
+  "lag_curve": [
+    {
+      "horizon": 4,
+      "tau": 0.5322437972690052,
+      "support_ranks": {
+        "context": 64,
+        "future": 64
+      },
+      "difference_variance": {
+        "context": 11.997189549682682,
+        "future": 6.025943240132711
+      },
+      "unreliable": false,
+      "null_mean": 0.09215129351816584,
+      "null_std": 0.0054674576640712045
+    },
+    {
+      "horizon": 8,
+      "tau": 0.4753500115925033,
+      "support_ranks": {
+        "context": 64,
+        "future": 64
+      },
+      "difference_variance": {
+        "context": 11.997189549682682,
+        "future": 3.42593228174254
+      },
+      "unreliable": false,
+      "null_mean": 0.09179433473934845,
+      "null_std": 0.004634894707547213
+    },
+    {
+      "horizon": 16,
+      "tau": 0.4126759705286362,
+      "support_ranks": {
+        "context": 64,
+        "future": 64
+      },
+      "difference_variance": {
+        "context": 11.997189549682682,
+        "future": 1.4963675476071674
+      },
+      "unreliable": false,
+      "null_mean": 0.0907376997273937,
+      "null_std": 0.004777011093081027
+    }
+  ],
+  "split": "valid",
+  "checkpoint": "/scratch/yz11445/fall26/checkpoints/active_matter_v2_1/ood-10-fulld4-s137/eval/.eval.u3h8v3/best-encoder.pth",
+  "trajectories": [
+    [
+      "active_matter_L_10.0_zeta_1.0_alpha_-3.0.hdf5",
+      0
+    ],
+    [
+      "active_matter_L_10.0_zeta_1.0_alpha_-3.0.hdf5",
+      1
+    ],
+    [
+      "active_matter_L_10.0_zeta_1.0_alpha_-4.0.hdf5",
+      0
+    ],
+    [
+      "active_matter_L_10.0_zeta_11.0_alpha_-2.0.hdf5",
+      0
+    ],
+    [
+      "active_matter_L_10.0_zeta_11.0_alpha_-4.0.hdf5",
+      0
+    ],
+    [
+      "active_matter_L_10.0_zeta_11.0_alpha_-4.0.hdf5",
+      1
+    ],
+    [
+      "active_matter_L_10.0_zeta_11.0_alpha_-4.0.hdf5",
+      2
+    ],
+    [
+      "active_matter_L_10.0_zeta_13.0_alpha_-2.0.hdf5",
+      0
+    ],
+    [
+      "active_matter_L_10.0_zeta_13.0_alpha_-3.0.hdf5",
+      0
+    ],
+    [
+      "active_matter_L_10.0_zeta_13.0_alpha_-3.0.hdf5",
+      1
+    ],
+    [
+      "active_matter_L_10.0_zeta_15.0_alpha_-1.0.hdf5",
+      0
+    ],
+    [
+      "active_matter_L_10.0_zeta_15.0_alpha_-4.0.hdf5",
+      0
+    ],
+    [
+      "active_matter_L_10.0_zeta_15.0_alpha_-5.0.hdf5",
+      0
+    ],
+    [
+      "active_matter_L_10.0_zeta_15.0_alpha_-5.0.hdf5",
+      1
+    ],
+    [
+      "active_matter_L_10.0_zeta_17.0_alpha_-4.0.hdf5",
+      0
+    ],
+    [
+      "active_matter_L_10.0_zeta_3.0_alpha_-2.0.hdf5",
+      0
+    ],
+    [
+      "active_matter_L_10.0_zeta_5.0_alpha_-1.0.hdf5",
+      0
+    ],
+    [
+      "active_matter_L_10.0_zeta_5.0_alpha_-1.0.hdf5",
+      1
+    ],
+    [
+      "active_matter_L_10.0_zeta_5.0_alpha_-4.0.hdf5",
+      0
+    ],
+    [
+      "active_matter_L_10.0_zeta_7.0_alpha_-2.0.hdf5",
+      0
+    ],
+    [
+      "active_matter_L_10.0_zeta_7.0_alpha_-3.0.hdf5",
+      0
+    ],
+    [
+      "active_matter_L_10.0_zeta_7.0_alpha_-3.0.hdf5",
+      1
+    ],
+    [
+      "active_matter_L_10.0_zeta_9.0_alpha_-1.0.hdf5",
+      0
+    ],
+    [
+      "active_matter_L_10.0_zeta_9.0_alpha_-1.0.hdf5",
+      1
+    ]
+  ],
+  "update": 2750
+}
