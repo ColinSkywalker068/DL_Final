@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Active matter clip stack</title>
+<meta name="claude:search" content="An interactive figure of one four-frame clip from the active matter simulation dataset. Each frame is a stack of 11 tilted heat maps, one per channel: concentration, velocity, orientation tensor and strain-rate tensor. Drag to turn the stacks, spread the layers, hover to read values, and pick a channel to see it flat across the four frames. Also called a tensor stack or channel stack.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,400;0,500;0,600;1,400&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#191919);--ink:light-dark(#191919,#efefef);--muted:light-dark(#5f5f5f,#a6a6a6);--line:light-dark(#d4d4d4,#444444);--pick:light-dark(#eef4fc,#26303c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:clamp(20px,3vw,40px) max(16px,3vw)}
+h1{font-size:clamp(26px,3.4vw,38px);line-height:1.08;font-weight:600;margin:0 0 8px;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;font-weight:600;margin:0 0 4px}
+p{margin:0;max-width:70ch;color:var(--muted)}
+#scene{position:relative;margin-top:20px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+#scene.drag{cursor:grabbing}
+#scene canvas{position:absolute;left:0;top:0;width:256px;height:256px;transform-origin:0 0;outline:3px solid var(--bg)}
+#scene canvas.on{outline:5px solid var(--ink)}
+.lab{position:absolute;transform:translateY(-50%);white-space:nowrap;line-height:1.15}
+.lab.sym{border:0;background:none;color:inherit;font:inherit;font-size:17px;padding:4px 6px;cursor:pointer;border-radius:4px;text-align:right}
+.lab.sym.on{background:var(--pick);font-weight:600}
+.lab.grp{white-space:normal;text-align:right;font-size:15px;color:var(--muted)}
+.rule{position:absolute;width:1px;background:var(--line)}
+.lab.time{text-align:center;transform:translateX(-50%);font-weight:600}
+.lab.time span{display:block;font-weight:400;color:var(--muted);font-size:14px}
+.bar{position:absolute;width:106px;transform:translateY(-50%);font-size:14px}
+.ramp{height:9px;margin:3px 0 2px}
+.ticks{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+sub{font-size:.72em;line-height:0}i{font-style:italic}
+#ctl{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+#ctl label{display:flex;align-items:center;gap:10px;min-height:44px}
+input[type=range]{width:130px;accent-color:#257de0;height:44px}
+button.plain{font:inherit;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:6px;background:none;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid #257de0;outline-offset:2px}
+#flat{display:grid;grid-template-columns:270px minmax(0,1fr);gap:32px;margin-top:36px;align-items:start}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+th{font-weight:400;color:var(--muted);text-align:right;padding:4px 8px}td{text-align:right;padding:0 8px;border-top:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+tr.on td{background:var(--pick)}
+td button{font:inherit;font-size:16px;border:0;background:none;color:inherit;padding:0;height:32px;width:100%;text-align:left;cursor:pointer}
+#four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+#four canvas{display:block;width:100%;height:auto;cursor:crosshair}
+#four div{font-size:14px;color:var(--muted);margin-top:4px}
+#note{margin-top:20px}
+#tip{position:fixed;z-index:9999;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:5px;font-size:14px;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums}
+#tip[hidden]{display:none}#tip b{font-weight:600;font-size:16px}
+@media(max-width:860px){#flat{grid-template-columns:minmax(0,1fr)}#fourbox{order:-1}}
+@media(max-width:600px){#four{grid-template-columns:repeat(2,minmax(0,1fr))}.lab.sym{font-size:14px;padding:2px}.lab.time{font-size:13px}.lab.time span{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+<h1>One four-frame clip, all 11 channels</h1>
+<p id="sub"></p>
+<div id="scene" aria-label="Four stacks of 11 heat maps, one stack per frame"></div>
+<div id="ctl">
+<label for="turn">Turn <input id="turn" type="range" min="-80" max="80" value="-28"></label>
+<label for="tilt">Tilt <input id="tilt" type="range" min="12" max="65" value="27"></label>
+<label for="spread">Spread <input id="spread" type="range" min="10" max="100" value="46"></label>
+<button class="plain" id="reset" type="button">Reset view</button>
+</div>
+<section id="flat">
+<div><table><thead><tr><th>Channel</th><th>Min</th><th>Max</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="fourbox"><h2 id="name"></h2><p>Seen straight on, <i>x</i> to the right and <i>y</i> up.</p><div id="four"></div>
+<p id="note">Four of the 11 layers repeat the others: <i>D</i><sub>yx</sub> = <i>D</i><sub>xy</sub> and <i>E</i><sub>yx</sub> = <i>E</i><sub>xy</sub> because both tensors are symmetric, <i>E</i><sub>yy</sub> = −<i>E</i><sub>xx</sub> because the flow is incompressible, and <i>c</i> = <i>D</i><sub>xx</sub> + <i>D</i><sub>yy</sub>. Each colour scale is fixed across the four frames. Values read from the maps are rounded to 1/254 of the colour scale.</p></div>
+</section>
+</main>
+<div id="tip" hidden></div>
+<script>
+{
+const M=/*META*/null, ATLAS="/*ATLAS*/";
+const $=id=>document.getElementById(id), N=256, F=M.time.length, C=M.channels.length;
+const sym=c=>`<i>${M.channels[c].s}</i>`+(M.channels[c].sub?`<sub>${M.channels[c].sub}</sub>`:"");
+const num=(v,d)=>v.toFixed(d).replace("-","−");
+$("sub").textContent=`The Well, active_matter, training split: α = ${num(M.alpha,0)}, ζ = ${num(M.zeta,0)}, trajectory ${M.trajectory}, frames ${M.start}–${M.start+F-1}. Raw simulation values on the full 256 × 256 grid. Drag the stacks to turn them, hover to read a value, click a layer to see it flat.`;
+const scene=$("scene"), start={turn:-28,tilt:27,spread:46}, view={...start};
+let picked=3, bytes=null, dark=false;
+
+// Colour ramps: 256-step lookup tables, one set per theme.
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const table=stops=>{const s=stops.map(hex),t=new Uint8Array(768);for(let i=0;i<256;i++){const p=i/255*(s.length-1),k=Math.min(s.length-2,p|0),f=p-k;for(let j=0;j<3;j++)t[i*3+j]=s[k][j]+(s[k+1][j]-s[k][j])*f}return t};
+const isDark=()=>getComputedStyle(document.documentElement).colorScheme==="dark"||(getComputedStyle(document.documentElement).colorScheme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);
+const ramp=c=>M.ramps[dark?"dark":"light"][M.groups[M.channels[c].g].ramp];
+const paint=(cv,f,c)=>{const x=cv.getContext("2d"),im=x.createImageData(N,N),t=table(ramp(c));
+  for(let r=0;r<N;r++)for(let q=0;q<N;q++){const v=(bytes[(c*N+r)*N*F+f*N+q]-1)/254*255|0,i=(r*N+q)*4;im.data[i]=t[v*3];im.data[i+1]=t[v*3+1];im.data[i+2]=t[v*3+2];im.data[i+3]=255}
+  x.putImageData(im,0,0)};
+const value=(f,c,q,r)=>{const g=M.groups[M.channels[c].g];return g.lo+(bytes[(c*N+r)*N*F+f*N+q]-1)/254*(g.hi-g.lo)};
+
+// Elements of the stacked view.
+const add=(tag,cls,html="")=>{const e=document.createElement(tag);e.className=cls;e.innerHTML=html;scene.append(e);return e};
+const sheets=[];
+for(let f=0;f<F;f++)for(let c=0;c<C;c++){const cv=add("canvas","");cv.width=cv.height=N;cv.dataset.f=f;cv.dataset.c=c;sheets.push({cv,f,c})}
+const syms=M.channels.map((_,c)=>{const b=add("button","lab sym",sym(c));b.type="button";b.onclick=()=>pick(c);return b});
+const grps=M.blocks.map(b=>({...b,el:add("div","lab grp",b.name),rule:add("div","rule")}));
+const times=M.time.map((t,f)=>add("div","lab time",`Frame ${M.start+f}<span>t = ${t.toFixed(2)}</span>`));
+const bars=M.groups.map(g=>({g,el:add("div","bar",g.label+`<div class="ramp"></div><div class="ticks">${g.ticks.map(t=>`<span>${t}</span>`).join("")}</div>`)}));
+
+// Every sheet is a horizontal square seen in parallel projection, so it maps to the screen by a 2D affine matrix.
+function layout(){
+  const w=scene.clientWidth, small=w<760, left=small?46:176, right=small?4:124, room=(w-left-right)/F;
+  const a=view.turn*Math.PI/180, b=view.tilt*Math.PI/180, ca=Math.cos(a), sa=Math.sin(a), sb=Math.sin(b), cb=Math.cos(b);
+  const size=room*.98/1.36, step=size*view.spread/100*cb*1.02, gap=step*.32, half=size*(Math.abs(sa)+ca)/2*sb;
+  const level=[];let y=half+6;M.blocks.forEach((k,i)=>{if(i)y+=gap;k.members.forEach(()=>{level.push(y);y+=step})});
+  const last=level[C-1], height=last+half+66;scene.style.height=height+"px";
+  // Image pixel (q,r): x = q/N-1/2 to the right, depth = 1/2-r/N away from the viewer.
+  const k=size/N, m=[ca*k, sa*sb*-k, sa*k, ca*sb*k];
+  for(const s of sheets){const cx=left+room*(s.f+.5), cy=level[s.c];
+    s.cv.style.transform=`matrix(${m[0]},${m[1]},${m[2]},${m[3]},${cx-(m[0]+m[2])*N/2},${cy-(m[1]+m[3])*N/2})`;
+    s.cv.style.zIndex=C-s.c;s.cv.classList.toggle("on",s.c===picked)}
+  syms.forEach((e,c)=>{e.style.right=w-left+(small?0:4)+"px";e.style.top=level[c]+"px";e.classList.toggle("on",c===picked)});
+  for(const g of grps){const p=level[g.members[0]],q=level[g.members.at(-1)],h=Math.max(8,step*.36);
+    g.el.style.cssText=`right:${w-left+62}px;width:${left-62}px;top:${(p+q)/2}px;display:${small?"none":"block"}`;
+    g.rule.style.cssText=`right:${w-left+52}px;top:${p-h}px;height:${q-p+2*h}px;display:${small?"none":"block"}`}
+  times.forEach((e,f)=>{e.style.left=left+room*(f+.5)+"px";e.style.top=last+half+10+"px"});
+  for(const b of bars){const ls=b.g.at.map(c=>level[c]);b.el.style.display=small?"none":"";b.el.style.left=w-right+18+"px";b.el.style.top=ls.reduce((p,q)=>p+q)/ls.length+"px"}
+}
+const four=$("four");
+for(let f=0;f<F;f++){const d=document.createElement("section"),cv=document.createElement("canvas"),t=document.createElement("div");cv.width=cv.height=N;cv.dataset.f=f;t.textContent=`Frame ${M.start+f}`;d.append(cv,t);four.append(d)}
+$("rows").innerHTML=M.channels.map((ch,c)=>`<tr><td><button type="button" data-c="${c}">${sym(c)}</button></td><td>${num(ch.min,ch.d)}</td><td>${num(ch.max,ch.d)}</td></tr>`).join("");
+$("rows").onclick=e=>{const b=e.target.closest("tr")?.querySelector("button");if(b)pick(+b.dataset.c)};
+function pick(c){picked=c;$("name").innerHTML=`${M.channels[c].name}, ${sym(c)}`;
+  [...$("rows").rows].forEach((r,i)=>{r.classList.toggle("on",i===c);r.querySelector("button").setAttribute("aria-pressed",i===c)});
+  if(bytes)four.querySelectorAll("canvas").forEach((cv,f)=>{cv.dataset.c=c;paint(cv,f,c)});layout()}
+function recolour(){dark=isDark();if(bytes){for(const s of sheets)paint(s.cv,s.f,s.c)}
+  for(const b of bars)b.el.querySelector(".ramp").style.background=`linear-gradient(90deg,${M.ramps[dark?"dark":"light"][b.g.ramp].join(",")})`;pick(picked)}
+
+// Hover readout, shared by both views.
+const tip=$("tip");
+function hover(e){const cv=e.target;if(!bytes||cv.tagName!=="CANVAS"||drag?.moved){tip.hidden=true;return}
+  const k=cv.parentElement===scene?1:N/cv.clientWidth, q=Math.max(0,Math.min(N-1,e.offsetX*k|0)), r=Math.max(0,Math.min(N-1,e.offsetY*k|0)), f=+cv.dataset.f, c=+cv.dataset.c;
+  tip.innerHTML=`<b>${sym(c)} = ${num(value(f,c,q,r),M.channels[c].d)}</b><br>frame ${M.start+f}, <i>x</i> ${(q*M.L/(N-1)).toFixed(1)}, <i>y</i> ${((N-1-r)*M.L/(N-1)).toFixed(1)}`;
+  tip.hidden=false;const b=tip.getBoundingClientRect();
+  tip.style.left=Math.min(innerWidth-b.width-8,e.clientX+14)+"px";tip.style.top=(e.clientY+b.height+24>innerHeight?e.clientY-b.height-12:e.clientY+16)+"px"}
+let drag=null;
+const clamp=(v,id)=>Math.max(+$(id).min,Math.min(+$(id).max,v));
+scene.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;drag={x:e.clientX,y:e.clientY,turn:view.turn,tilt:view.tilt,hit:e.target,moved:false}});
+addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<5)return;
+  drag.moved=true;tip.hidden=true;scene.classList.add("drag");view.turn=clamp(drag.turn+dx*.35,"turn");if(e.pointerType==="mouse")view.tilt=clamp(drag.tilt+dy*.25,"tilt");sync()});
+addEventListener("pointerup",()=>{if(drag&&!drag.moved&&drag.hit.dataset?.c)pick(+drag.hit.dataset.c);drag=null;scene.classList.remove("drag")});
+addEventListener("pointercancel",()=>{drag=null;scene.classList.remove("drag")});
+for(const el of [scene,four]){el.addEventListener("pointermove",hover);el.addEventListener("pointerleave",()=>tip.hidden=true)}
+const sync=()=>{for(const id in view)$(id).value=view[id];layout()};
+for(const id in view)$(id).oninput=e=>{view[id]=+e.target.value;layout()};
+$("reset").onclick=()=>{Object.assign(view,start);sync()};
+const sized=new ResizeObserver(layout);sized.observe(scene.parentElement);
+const themed=new MutationObserver(recolour);themed.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",recolour);
+recolour();
+const img=new Image();
+img.onload=()=>{const cv=document.createElement("canvas");cv.width=img.width;cv.height=img.height;const x=cv.getContext("2d",{willReadFrequently:true});x.drawImage(img,0,0);
+  const d=x.getImageData(0,0,img.width,img.height).data;bytes=new Uint8Array(d.length/4);for(let i=0;i<bytes.length;i++)bytes[i]=d[i*4];recolour();document.documentElement.dataset.ready="1"};
+img.src=ATLAS;
+}
+</script>
+</body>
+</html>
