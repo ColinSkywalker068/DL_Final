@@ -2,6 +2,10 @@
 
 This repository contains our final project for NYU Deep Learning, Fall 2026. We study how anti-collapse regularization affects the representations learned by a JEPA on The Well's Active Matter dataset. See the [course brief](instructions/project.pdf) for the experiment requirements.
 
+## V7 submission
+
+The [FSZ seed-137 package](results/v7/README.md) contains the frozen encoder, the submission embeddings, the official scoring receipt and the reproduction instructions.
+
 ## Instructions
 
 Every thing that has been published in the course announcements and assignments area are documented in `instructions/`.

@@ -1,0 +1,1 @@
+receipt FSZ.npz  file 1138e5e68b41  score.py da90da7af110  F 4  d 64  linear 0.0122  kNN 0.0060

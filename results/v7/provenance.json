@@ -1,0 +1,81 @@
+{
+  "model": "RhoReg V7",
+  "team": "FSZ",
+  "source_run": "ood-v63-full-anchor040-s137",
+  "seed": 137,
+  "training_base_commit": "230d94ce51922c87fd438e692ea7a25f02cfd038",
+  "supplied_baseline_import": "312b723",
+  "training_job_id": "75372",
+  "scoring_job_id": "75923",
+  "scheduled_updates": 3150,
+  "stop_after": 3000,
+  "selection_rule": "Minimum packed validation mean of ridge and kNN MSE within seed 137",
+  "selected_update": 3000,
+  "packed_validation_mse": 0.006351689267044146,
+  "train_pack_metadata_sha256": "9b9c30e6bbc8e8b6699912c53621e98924a2d9ec8df5531279128faed372b2a3",
+  "train_observations_sha256": "f7f9e1b14a50dfd77bb62e31b728b4fbdbff5190698a74daace1b3ee630f2226",
+  "encoder_sha256": "652bdf4d5e65ff251eefaf1c0d8ae0db72499e646b954c938d5201f8cccdd22f",
+  "embedding_sha256": "1138e5e68b410312c83fab3043a0be2625fa8a04bd29167a410c8bda40f0bacf",
+  "scorer_sha256": "da90da7af1105309292f34177423630ad01d34e120fd59ace12d6ba3f281f00c",
+  "microbatch_profile": {
+    "event": "profile",
+    "update": 0,
+    "microbatch": 64,
+    "trials": [
+      {
+        "size": 4,
+        "attention": "math",
+        "seconds": 3.4096136370000067,
+        "memory_headroom": 0.5236818212506371,
+        "clips_per_second": 75.08182077346598,
+        "failure": null
+      },
+      {
+        "size": 8,
+        "attention": "math",
+        "seconds": 1.7936792739999987,
+        "memory_headroom": 0.49995743192970143,
+        "clips_per_second": 142.72339749408297,
+        "failure": null
+      },
+      {
+        "size": 16,
+        "attention": "math",
+        "seconds": 1.0481539490000387,
+        "memory_headroom": 0.4611087444166692,
+        "clips_per_second": 244.23893097405156,
+        "failure": null
+      },
+      {
+        "size": 32,
+        "attention": "math",
+        "seconds": 0.9039930639999625,
+        "memory_headroom": 0.38064352396982903,
+        "clips_per_second": 283.1880134868055,
+        "failure": null
+      },
+      {
+        "size": 64,
+        "attention": "math",
+        "seconds": 0.866097437999997,
+        "memory_headroom": 0.22094872835328064,
+        "clips_per_second": 295.57875219116033,
+        "failure": null
+      },
+      {
+        "size": 128,
+        "attention": "math",
+        "seconds": 0.0,
+        "memory_headroom": 1.0,
+        "clips_per_second": null,
+        "failure": "out of memory"
+      }
+    ],
+    "train_gpu_hours": 0.0,
+    "validation_gpu_hours": 0.0,
+    "profiling_gpu_hours": 0.007197518466666679,
+    "startup_gpu_hours": 0.18034277614388888,
+    "total_gpu_hours": 0.18754029461055557
+  },
+  "parameters": 8537640
+}
