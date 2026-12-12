@@ -1,0 +1,6 @@
+Official split files have distinct filesystem identities. Window IDs are unique within each split.
+Pack train and validation indices and labels match the scored export. No test split is in the pack.
+All 12 online partner tables contain only the 175 training trajectories.
+Reconstructed all three selected anchors on three raw training clips across all eight D4 views.
+Re-encoded 3 archived train rows using the frozen encoder on CPU FP32. Cosines: [0.9998124241828918, 0.9993148446083069, 0.9990720748901367]
+Validated 3000 consecutive logged updates after the update-zero profile, with 12 validation checks.

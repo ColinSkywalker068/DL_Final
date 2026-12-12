@@ -1,0 +1,2 @@
+Verified 21 checkpoints, 15 group rows, and all six figure files.
+Plug-in closure 4.3938e-16, cross-view trace gap 0.00856764, Frobenius gap 0.0107409.

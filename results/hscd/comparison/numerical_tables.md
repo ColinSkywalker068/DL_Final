@@ -55,3 +55,21 @@ Traces and percentages use the raw, group-balanced cross-view estimator. Totals 
 | JEPA-only | 137 | 1000 | u250 | 9.795e-06 / 2.64% | 3.306e-06 / 0.89% | 1.678e-05 / 4.52% | 0.0003409 / 91.94% | 0.0003708 | 0.0003706 | 55.8 | 0.6634 | † |
 | VICReg | 137 | 3000 | u3000 | 13.43 / 20.71% | 12.92 / 19.92% | 27.78 / 42.84% | 10.71 / 16.52% | 64.83 | 64.84 | 63.45 | 0.1709 |  |
 | SIGReg | 137 | 3000 | u3000 | 61.5 / 94.58% | 0.4224 / 0.65% | 1.804 / 2.78% | 1.295 / 1.99% | 65.02 | 65.02 | 21.24 | 0.01145 |  |
+
+## Supplied ConvEncoder
+
+### Mean ± SD
+
+| Method | Training stop | n | Group trace / % | Fingerprint trace / % | Dynamics trace / % | Augmentation trace / % | Total trace | Empirical trace | Effective rank | Validation MSE | Flag |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| JEPA-only | 30 epochs | 1 | 1.058e-13 / 0.2739% | 2.819e-14 / 0.07299% | -1.964e-13 / -0.5085% | 3.869e-11 / 100.2% | 3.863e-11 | 3.896e-11 | 43.99 | 0.4046 | † |
+| VICReg | 30 epochs | 1 | 0.04737 / 37.55% | 0.001867 / 1.48% | 0.03022 / 23.95% | 0.0467 / 37.02% | 0.1261 | 0.1263 | 36.01 | 0.3449 |  |
+| SIGReg | 30 epochs | 1 | 1.995e-13 / 0.4195% | 3.23e-14 / 0.06793% | -1.954e-13 / -0.4108% | 4.752e-11 / 99.92% | 4.756e-11 | 4.792e-11 | 47.38 | 0.4029 | † |
+
+### Per seed
+
+| Method | Seed | Training stop | Checkpoint | Group trace / % | Fingerprint trace / % | Dynamics trace / % | Augmentation trace / % | Total trace | Empirical trace | Effective rank | Validation MSE | Flag |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| JEPA-only | 42 | 30 epochs | epoch 29 | 1.058e-13 / 0.27% | 2.819e-14 / 0.07% | -1.964e-13 / -0.51% | 3.869e-11 / 100.16% | 3.863e-11 | 3.896e-11 | 43.99 | 0.4046 | † |
+| VICReg | 42 | 30 epochs | epoch 29 | 0.04737 / 37.55% | 0.001867 / 1.48% | 0.03022 / 23.95% | 0.0467 / 37.02% | 0.1261 | 0.1263 | 36.01 | 0.3449 |  |
+| SIGReg | 42 | 30 epochs | epoch 29 | 1.995e-13 / 0.42% | 3.23e-14 / 0.07% | -1.954e-13 / -0.41% | 4.752e-11 / 99.92% | 4.756e-11 | 4.792e-11 | 47.38 | 0.4029 | † |

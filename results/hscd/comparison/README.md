@@ -1,40 +1,62 @@
-# Source-aware covariance of architecture-matched encoders
-
-This report covers 18 frozen RhoReg V6.3, JEPA-only, VICReg, SIGReg, and
-SIGReg + D4 checkpoints. It includes 14 archived SHHPC checkpoints and
-four OOD checkpoints. The supplied ConvEncoder evaluation is a separate
-cohort in progress as of this snapshot.
+# Source-aware covariance of frozen Active Matter encoders
 
 ## Evaluation protocol
 
-The group-balanced hierarchical source-aware covariance decomposition
-(HSCD) uses all 175 training trajectories in 45 joint (α, ζ) groups,
-74 starts per trajectory, and four independently augmented views per
-four-frame clip at 224 × 224. Panel seed 42 sets the periodic shifts and
-uniform D4 draws. Physical parameters define groups after frozen
-encoding. Validation MSE comes from the train/validation probe reports
-for the best packed-validation checkpoints. Training budgets and seed
-sets appear in the tables.
+The existing hierarchical source-aware covariance decomposition (HSCD) uses
+all 175 training trajectories in 45 joint (α, ζ) groups, 74 official starts
+per trajectory and four independently augmented views per four-frame clip.
+This gives 51,800 inputs per encoder at 224 × 224 resolution. Panel seed 42
+sets common periodic shifts and uniform D4 transforms. Groups receive equal
+weight, and trajectories, starts and views are uniform within each level.
+Physical parameters define the groups after frozen encoding. Validation MSE
+is the mean of the linear and k-NN validation probe MSEs in the
+archived train/validation reports.
 
-The four raw cross-view component traces sum to the reported total.
-Shares divide by that total. The per-seed CSV includes the empirical
-trace, plug-in closure residual, and 95% group-cluster bootstrap
-intervals. Method standard deviations use the sample standard deviation
-across seeds. A dagger flags unreliable shares, including encoders with
-a raw total trace or median latent standard deviation below 0.01.
+- **Group physics (C_grp)** measures differences between physical group means.
+- **Fingerprint (C_fp)** measures differences between trajectory means within a group.
+- **Dynamics (C_D)** measures changes in clip means along a trajectory.
+- **Augmentation (C_A)** measures changes across views of the same clip.
 
-The SHHPC and OOD panels use the same sampling protocol and separately
-built training frame packs. The four OOD panels share the exact same
-view plan. The lag excess at 16 frames compares squared canonical
-correlations of within-trajectory differences against a shuffled
-within-trajectory null. [Published SHHPC results and estimator](https://github.com/ColinSkywalker068/DL_Final/tree/778ab98d426562bacf1cfb3ddc26548691b7c102/results/hscd)
+The main results use the group-balanced cross-view estimator in raw latent
+units. It estimates group, fingerprint and temporal components from
+independent pairs of views and corrects augmentation variance for four
+views. Percentages divide by the sum of those four traces. The per-seed CSV
+also reports the empirical total, the plug-in decomposition and its
+closure residual, cross-view gaps, and 95% group-cluster bootstrap
+intervals. Method SDs are sample SDs across seeds. Single-seed rows keep SD
+blank. Absolute traces retain each objective’s native latent scale.
+The shares describe variance allocation independently of that scale.
 
-## Tables and figures
+The SHHPC results come from the published HSCD panels at commit
+`778ab98`. The OOD results use the completed full two-copy V6.3 and the
+three available OOD baselines on the local train frame pack. The two
+architecture-matched cohorts use the same HSCD protocol with separately
+built packs. Their training budgets and seed sets appear in the tables.
+SIGReg + D4 is available in the SHHPC cohort. Both matched cohorts use
+their best packed-validation checkpoints.
 
-- [Numerical tables](numerical_tables.md) with per-seed results and mean ± sample SD.
-- [Per-seed CSV](per_seed.csv), [method summary CSV](method_summary.csv), and [chart data CSV](chart_data.csv).
-- Relative variance in [PDF](relative_variance.pdf), [SVG](relative_variance.svg), and [PNG](relative_variance.png).
-- Absolute variance in [PDF](absolute_variance.pdf), [SVG](absolute_variance.svg), and [PNG](absolute_variance.png).
+The supplied ConvEncoder references use the same train views and
+spatial-mean pooling on raw resized FP32 clips. The 128-dimensional
+representations and their archived epoch-29 validation-scored
+checkpoints are reported in their own panel. The matched encoders
+have 64 dimensions. The new OOD and supplied panels record the exact
+shared trajectory order and augmentation plan.
+
+A dagger marks a raw total trace or median per-dimension SD below 0.01,
+or an HSCD reliability flag. These rows retain their measured traces
+and shares. The small scale limits interpretation of the shares and
+the lag statistic. Negative cross-view estimates are shown to the
+left of zero. The lag excess at 16 frames compares the squared
+canonical correlations of within-trajectory differences with a
+within-trajectory shuffled null.
+
+## Deliverables
+
+- [Numerical tables](numerical_tables.md) with all per-seed estimates and method means ± sample SD.
+- [Per-seed CSV](per_seed.csv), [method summary CSV](method_summary.csv) and [chart data CSV](chart_data.csv).
+- Relative variance figure in [PNG](relative_variance.png), [SVG](relative_variance.svg) and [PDF](relative_variance.pdf).
+- Absolute variance figure in [PNG](absolute_variance.png), [SVG](absolute_variance.svg) and [PDF](absolute_variance.pdf).
+- Raw summaries for the [OOD matched](raw/ood/) and [supplied ConvEncoder](raw/supplied/) checkpoints. [Verification output](verification.txt)
 
 ## Why collapse metrics and validation error disagree
 
@@ -67,7 +89,6 @@ within-trajectory null. [Published SHHPC results and estimator](https://github.c
   raw total traces of only 4.88×10⁻⁵ and 1.48×10⁻⁴ and validation
   MSEs of 0.625 and 0.630. Their relative bars are flagged.
 
-
 ## Matched OOD comparison at seed 137
 
 The validation probe pipeline’s conventional geometry shows the same
@@ -92,3 +113,19 @@ than V6.3's (0.65% versus 6.39%). V6.3 has less augmentation nuisance
 The OOD JEPA-only encoder also shows scale collapse. Its empirical
 trace is 3.71×10⁻⁴ and its effective rank is 55.80, with validation MSE
 0.66338.
+
+## Supplied ConvEncoder references
+
+- **JEPA-only**, seed 42, has total trace 3.896e-11, effective rank 43.99 and validation MSE 0.40463. The shares are flagged for scale collapse.
+
+- **VICReg**, seed 42, has total trace 0.1263, effective rank 36.01 and validation MSE 0.34493.
+
+- **SIGReg**, seed 42, has total trace 4.792e-11, effective rank 47.38 and validation MSE 0.40291. The shares are flagged for scale collapse.
+
+The separate supplied cohort uses 128-dimensional codes and the fixed archived checkpoints. The architecture-matched comparisons above support the conclusions about RhoReg.
+
+The supplied JEPA-only and SIGReg traces are on the order of 10⁻¹¹. Their small negative cross-view dynamics estimates reflect estimation error at this scale. The supplied VICReg reference has measurable variance, with 37.5% in group physics, 24.0% in dynamics, 1.5% in fingerprints and 37.0% in augmentation.
+
+## Numerical checks
+
+Across the 21 encoders, the maximum relative plug-in trace closure error is 4.39e-16. The largest absolute cross-view trace gap is 0.8568% of empirical total variance (0.1512% among reliable rows). The largest relative Frobenius gap is 1.074%. The cross-view component traces sum to the total reported in the table. The seven new decompositions and lag statistics were reproduced from their frozen embeddings on the CPU node. The new OOD and supplied panels have identical trajectory IDs, starts, view plans and lag pairs.
