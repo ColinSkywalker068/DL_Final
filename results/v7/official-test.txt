@@ -1,5 +1,0 @@
-MSE on test
-file                      F  linear α  linear ζ  linear      λ   kNN α   kNN ζ     kNN   k
-FSZ.npz                   4    0.0103    0.0141  0.0122  0.001  0.0054  0.0065  0.0060  20
-
-receipt FSZ.npz  file 1138e5e68b41  score.py da90da7af110  F 4  d 64  linear 0.0122  kNN 0.0060

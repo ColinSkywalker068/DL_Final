@@ -189,13 +189,13 @@ class TrainingLoopTests(unittest.TestCase):
                 config = read_config(path.stem, overrides)
                 stem = path.stem.removesuffix("-obs").split("-v3", 1)[0].removesuffix("-replica").removesuffix("-gap40")
                 kind = stem.removesuffix("-d4").removesuffix("-sigreg")
-                presets = ("default", "smoke", "v6", "v6_2", "v6_3", "v7")
+                presets = ("default", "smoke", "v6", "v6_2", "v6_3")
                 self.assertEqual(config["criterion"]["kind"],
                                  "full" if path.stem in presets or path.stem.startswith("v6_5_")
                                  else "none" if path.stem == "jepa-only" else kind)
                 if path.stem == "smoke":
                     updates, warmup = 3, 0
-                elif path.stem in ("v6_3", "v7") or (
+                elif path.stem == "v6_3" or (
                     path.stem.startswith("v6_5_") and path.stem != "v6_5_a2_short"
                 ):
                     updates, warmup = 3150, 519
