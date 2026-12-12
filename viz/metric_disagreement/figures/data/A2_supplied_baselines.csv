@@ -1,0 +1,4 @@
+run,level,update,seed,method_family,config_id,copies,method,effective_rank_centered,raw_centered_channel_sd_median,scale_collapsed,representation,n_windows
+supplied-vicreg-seed42,documented,1530,42,VICReg,supplied-vicreg,,VICReg,35.06,0.0255,False,pooled,1776
+supplied-sigreg-seed42,documented,1530,42,SIGReg,supplied-sigreg,,SIGReg,55.03,1.4e-06,True,pooled,1776
+supplied-no-reg-seed42,documented,1530,42,JEPA only,supplied-no-reg,,JEPA only,70.94,1.09e-06,True,pooled,1776

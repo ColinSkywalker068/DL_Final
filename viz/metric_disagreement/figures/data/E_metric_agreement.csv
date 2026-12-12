@@ -1,0 +1,46 @@
+row_metric,column_metric,row_label,column_label,row_sign,column_sign,n_runs,spearman,row,column
+effective_rank_centered,effective_rank_centered,Effective rank,Effective rank,1,1,205,1.0,0,0
+raw_centered_covariance_participation_ratio,effective_rank_centered,Participation ratio,Effective rank,1,1,205,0.8493306960482512,1,0
+raw_centered_covariance_participation_ratio,raw_centered_covariance_participation_ratio,Participation ratio,Participation ratio,1,1,205,1.0,1,1
+raw_centered_total_variance,effective_rank_centered,Total variance,Effective rank,1,1,205,0.5261578749425415,2,0
+raw_centered_total_variance,raw_centered_covariance_participation_ratio,Total variance,Participation ratio,1,1,205,0.5632126589683943,2,1
+raw_centered_total_variance,raw_centered_total_variance,Total variance,Total variance,1,1,205,1.0,2,2
+raw_centered_energy_share,effective_rank_centered,Centered energy share,Effective rank,1,1,205,0.4809335432017941,3,0
+raw_centered_energy_share,raw_centered_covariance_participation_ratio,Centered energy share,Participation ratio,1,1,205,0.41915839032747837,3,1
+raw_centered_energy_share,raw_centered_total_variance,Centered energy share,Total variance,1,1,205,0.8028262595589977,3,2
+raw_centered_energy_share,raw_centered_energy_share,Centered energy share,Centered energy share,1,1,205,1.0,3,3
+raw_centered_mean_abs_offdiag_correlation,effective_rank_centered,Low |off-diag. corr.|,Effective rank,-1,1,205,0.8647699572369796,4,0
+raw_centered_mean_abs_offdiag_correlation,raw_centered_covariance_participation_ratio,Low |off-diag. corr.|,Participation ratio,-1,1,205,0.9912551712610216,4,1
+raw_centered_mean_abs_offdiag_correlation,raw_centered_total_variance,Low |off-diag. corr.|,Total variance,-1,1,205,0.5732278419300469,4,2
+raw_centered_mean_abs_offdiag_correlation,raw_centered_energy_share,Low |off-diag. corr.|,Centered energy share,-1,1,205,0.4372191500327339,4,3
+raw_centered_mean_abs_offdiag_correlation,raw_centered_mean_abs_offdiag_correlation,Low |off-diag. corr.|,Low |off-diag. corr.|,-1,-1,205,1.0,4,4
+raw_centered_covariance_top1_share,effective_rank_centered,Low top-1 share,Effective rank,-1,1,205,0.6890069785906311,5,0
+raw_centered_covariance_top1_share,raw_centered_covariance_participation_ratio,Low top-1 share,Participation ratio,-1,1,205,0.8933445696535778,5,1
+raw_centered_covariance_top1_share,raw_centered_total_variance,Low top-1 share,Total variance,-1,1,205,0.4589892883509075,5,2
+raw_centered_covariance_top1_share,raw_centered_energy_share,Low top-1 share,Centered energy share,-1,1,205,0.32334554470616095,5,3
+raw_centered_covariance_top1_share,raw_centered_mean_abs_offdiag_correlation,Low top-1 share,Low |off-diag. corr.|,-1,-1,205,0.8657909765848086,5,4
+raw_centered_covariance_top1_share,raw_centered_covariance_top1_share,Low top-1 share,Low top-1 share,-1,-1,205,1.0,5,5
+jepa_loss,effective_rank_centered,Low raw loss,Effective rank,-1,1,205,-0.6516833586382694,6,0
+jepa_loss,raw_centered_covariance_participation_ratio,Low raw loss,Participation ratio,-1,1,205,-0.42997590227187255,6,1
+jepa_loss,raw_centered_total_variance,Low raw loss,Total variance,-1,1,205,-0.14435096321265897,6,2
+jepa_loss,raw_centered_energy_share,Low raw loss,Centered energy share,-1,1,205,-0.24082405872602416,6,3
+jepa_loss,raw_centered_mean_abs_offdiag_correlation,Low raw loss,Low |off-diag. corr.|,-1,-1,205,-0.44685824128372637,6,4
+jepa_loss,raw_centered_covariance_top1_share,Low raw loss,Low top-1 share,-1,-1,205,-0.3567675613934894,6,5
+jepa_loss,jepa_loss,Low raw loss,Low raw loss,-1,-1,205,1.0,6,6
+jepa_loss_normalized,effective_rank_centered,Low normalized loss,Effective rank,-1,1,205,-0.3118468888857935,7,0
+jepa_loss_normalized,raw_centered_covariance_participation_ratio,Low normalized loss,Participation ratio,-1,1,205,-0.0746374893788915,7,1
+jepa_loss_normalized,raw_centered_total_variance,Low normalized loss,Total variance,-1,1,205,0.2871947737181541,7,2
+jepa_loss_normalized,raw_centered_energy_share,Low normalized loss,Centered energy share,-1,1,205,0.16528673510607178,7,3
+jepa_loss_normalized,raw_centered_mean_abs_offdiag_correlation,Low normalized loss,Low |off-diag. corr.|,-1,-1,205,-0.08803749773648507,7,4
+jepa_loss_normalized,raw_centered_covariance_top1_share,Low normalized loss,Low top-1 share,-1,-1,205,-0.03052471758298394,7,5
+jepa_loss_normalized,jepa_loss,Low normalized loss,Low raw loss,-1,-1,205,0.7668746778844144,7,6
+jepa_loss_normalized,jepa_loss_normalized,Low normalized loss,Low normalized loss,-1,-1,205,1.0,7,7
+combined_val_mse,effective_rank_centered,Low validation MSE,Effective rank,-1,1,205,-0.41487930241952337,8,0
+combined_val_mse,raw_centered_covariance_participation_ratio,Low validation MSE,Participation ratio,-1,1,205,-0.17609867532141912,8,1
+combined_val_mse,raw_centered_total_variance,Low validation MSE,Total variance,-1,1,205,0.02474683456143528,8,2
+combined_val_mse,raw_centered_energy_share,Low validation MSE,Centered energy share,-1,1,205,0.034522433174074746,8,3
+combined_val_mse,raw_centered_mean_abs_offdiag_correlation,Low validation MSE,Low |off-diag. corr.|,-1,-1,205,-0.18829101140811522,8,4
+combined_val_mse,raw_centered_covariance_top1_share,Low validation MSE,Low top-1 share,-1,-1,205,-0.08873396386733713,8,5
+combined_val_mse,jepa_loss,Low validation MSE,Low raw loss,-1,-1,205,0.42357816439386553,8,6
+combined_val_mse,jepa_loss_normalized,Low validation MSE,Low normalized loss,-1,-1,205,0.6129291972531375,8,7
+combined_val_mse,combined_val_mse,Low validation MSE,Low validation MSE,-1,-1,205,1.0,8,8

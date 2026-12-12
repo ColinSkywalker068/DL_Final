@@ -1,0 +1,25 @@
+without_run,without_update,without_level,without_seed,without_copies,without_value,with_run,with_update,with_level,with_seed,with_copies,with_value,pair,metric,metric_label,ratio,hollow,plot_row
+v65-a7-s42-l20,3000,in_run_val,42,2,35.417869010458816,v63-s42-a800,3000,in_run_val,42,2,31.035045510615348,1,effective_rank_centered,Effective rank,1.1412217519817829,False,-0.35
+v65-a7-s42-l20,3000,in_run_val,42,2,24.21736513054946,v63-s42-a800,3000,in_run_val,42,2,23.51161275609674,1,raw_centered_total_variance,Total variance,1.0300171826481668,False,0.65
+v65-a7-s42-l20,3000,in_run_val,42,2,0.6092301326285263,v63-s42-a800,3000,in_run_val,42,2,0.6052149896552688,1,raw_centered_channel_sd_median,Median channel SD,1.0066342424458863,False,1.65
+v65-a7-s42-l20,2500,frozen_dev,42,2,0.15885520285324267,v63-s42-a800,3000,frozen_dev,42,2,0.17012765022034282,1,raw_centered_mean_abs_offdiag_correlation,Mean |off-diagonal correlation|,0.9337412386963524,True,2.65
+v65-a7-s42-l20,3000,in_run_val,42,2,0.005923327542841434,v63-s42-a800,3000,in_run_val,42,2,0.005307854115962982,1,jepa_loss,Prediction loss,1.1159552266192585,False,3.65
+v65-a7-s42-l20,3000,in_run_val,42,2,0.025625857141736506,v63-s42-a800,3000,in_run_val,42,2,0.005276748568814847,1,combined_val_mse,Validation MSE,4.856372595272632,False,4.7
+v65-a7-s137-tmulti,3000,in_run_val,137,2,32.670704336127415,v63-s137-l20,3000,in_run_val,137,2,30.327980423403524,2,effective_rank_centered,Effective rank,1.0772462880817495,False,-0.125
+v65-a7-s137-tmulti,3000,in_run_val,137,2,23.49369882450464,v63-s137-l20,3000,in_run_val,137,2,23.268229753614357,2,raw_centered_total_variance,Total variance,1.0096899967585742,False,0.875
+v65-a7-s137-tmulti,3000,in_run_val,137,2,0.5926602029628958,v63-s137-l20,3000,in_run_val,137,2,0.6087818307602408,2,raw_centered_channel_sd_median,Median channel SD,0.9735182178856874,False,1.875
+v65-a7-s137-tmulti,3000,frozen_dev,137,2,0.17667636479849552,v63-s137-l20,3000,frozen_dev,137,2,0.16622919963514698,2,raw_centered_mean_abs_offdiag_correlation,Mean |off-diagonal correlation|,1.0628479544284566,False,2.875
+v65-a7-s137-tmulti,3000,in_run_val,137,2,0.005426355535164475,v63-s137-l20,3000,in_run_val,137,2,0.005181242171674967,2,jepa_loss,Prediction loss,1.0473078376512692,False,3.875
+v65-a7-s137-tmulti,3000,in_run_val,137,2,0.020517109577329322,v63-s137-l20,3000,in_run_val,137,2,0.0071410291822516115,2,combined_val_mse,Validation MSE,2.8731306165675337,False,4.7
+v65-a7-s1-tmulti,3000,in_run_val,1,2,36.15408161035377,v63-s1-a800,3000,in_run_val,1,2,32.34990833729805,3,effective_rank_centered,Effective rank,1.1175945611156393,False,0.1
+v65-a7-s1-tmulti,3000,in_run_val,1,2,23.22345527056656,v63-s1-a800,3000,in_run_val,1,2,21.603436927224912,3,raw_centered_total_variance,Total variance,1.0749889172171527,False,1.1
+v65-a7-s1-tmulti,3000,in_run_val,1,2,0.6035974028640885,v63-s1-a800,3000,in_run_val,1,2,0.5769167641096342,3,raw_centered_channel_sd_median,Median channel SD,1.0462469465515203,False,2.1
+v65-a7-s1-tmulti,3000,frozen_dev,1,2,0.15688500826838175,v63-s1-a800,3000,frozen_dev,1,2,0.16818092894987258,3,raw_centered_mean_abs_offdiag_correlation,Mean |off-diagonal correlation|,0.932834711093446,False,3.1
+v65-a7-s1-tmulti,3000,in_run_val,1,2,0.005735019585117697,v63-s1-a800,3000,in_run_val,1,2,0.004956989660859108,3,jepa_loss,Prediction loss,1.1569561321464905,False,4.1
+v65-a7-s1-tmulti,3000,in_run_val,1,2,0.027918268069935137,v63-s1-a800,3000,in_run_val,1,2,0.01462132489619784,3,combined_val_mse,Validation MSE,1.909421223325327,False,4.7
+oodref-r5-nominer-s137-l20,3000,in_run_val,137,1,33.42285661301092,v65-a1-s137-a800,3000,in_run_val,137,1,29.847064783775792,4,effective_rank_centered,Effective rank,1.1198038016515062,False,0.375
+oodref-r5-nominer-s137-l20,3000,in_run_val,137,1,21.832340116972418,v65-a1-s137-a800,3000,in_run_val,137,1,21.049728450472504,4,raw_centered_total_variance,Total variance,1.037179181115866,False,1.375
+oodref-r5-nominer-s137-l20,3000,in_run_val,137,1,0.5651888486248724,v65-a1-s137-a800,3000,in_run_val,137,1,0.5643047189485625,4,raw_centered_channel_sd_median,Median channel SD,1.0015667593174788,False,2.375
+oodref-r5-nominer-s137-l20,3000,frozen_dev,137,1,0.172168926598291,v65-a1-s137-a800,3150,frozen_dev,137,1,0.1720956609479619,4,raw_centered_mean_abs_offdiag_correlation,Mean |off-diagonal correlation|,1.000425726307831,True,3.375
+oodref-r5-nominer-s137-l20,3000,in_run_val,137,1,0.00530503855086863,v65-a1-s137-a800,3000,in_run_val,137,1,0.004740151180885732,4,jepa_loss,Prediction loss,1.119170749713798,False,4.375
+oodref-r5-nominer-s137-l20,3000,in_run_val,137,1,0.02297092371669731,v65-a1-s137-a800,3000,in_run_val,137,1,0.005638144185219697,4,combined_val_mse,Validation MSE,4.074199410670485,False,4.7

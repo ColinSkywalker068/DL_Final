@@ -1,0 +1,140 @@
+run,level,update,seed,method_family,config_id,copies,method,effective_rank_centered,jepa_loss,combined_val_mse,panel,emphasis,marked_minimum_mse,first_of_bold,last_of_bold,peak_rank_of_bold
+oodref-r4-jepaonly-s137-l20,in_run_val,250,137,JEPA only,oodref-r4-jepaonly,1,JEPA only,52.475361205872396,8.026793939279741e-06,0.5598245154955013,JEPA only,faint,False,False,False,False
+oodref-r4-jepaonly-s137-l20,in_run_val,500,137,JEPA only,oodref-r4-jepaonly,1,JEPA only,48.13696680490412,5.994807115712319e-06,0.6603662922739586,JEPA only,faint,False,False,False,False
+oodref-r4-jepaonly-s137-l20,in_run_val,750,137,JEPA only,oodref-r4-jepaonly,1,JEPA only,47.49170482337835,3.987801578659855e-06,0.6812033026970199,JEPA only,faint,False,False,False,False
+oodref-r4-jepaonly-s137-l20,in_run_val,1000,137,JEPA only,oodref-r4-jepaonly,1,JEPA only,42.99070143732774,3.175764541083481e-06,0.7400289660157013,JEPA only,faint,False,False,False,False
+oodref-r4-jepaonly-s137-l20,in_run_val,1250,137,JEPA only,oodref-r4-jepaonly,1,JEPA only,48.52753074386758,2.5390397945557196e-06,0.7229349181078208,JEPA only,faint,False,False,False,False
+oodref-r4-jepaonly-s137-l20,in_run_val,1500,137,JEPA only,oodref-r4-jepaonly,1,JEPA only,48.66793414409589,2.1433559913930366e-06,0.701896032946526,JEPA only,faint,False,False,False,False
+oodref-r4-jepaonly-s137-l20,in_run_val,1750,137,JEPA only,oodref-r4-jepaonly,1,JEPA only,45.614725232253,1.89131355000427e-06,0.8016655610129977,JEPA only,faint,False,False,False,False
+oodref-r4-jepaonly-s137-l20,in_run_val,2000,137,JEPA only,oodref-r4-jepaonly,1,JEPA only,46.44917600250432,1.664835563133238e-06,0.7663897954101214,JEPA only,faint,False,False,False,False
+oodref-r4-jepaonly-s137-l20,in_run_val,2250,137,JEPA only,oodref-r4-jepaonly,1,JEPA only,40.18849414683284,1.4534396461840515e-06,0.8036500606880088,JEPA only,faint,False,False,False,False
+oodref-r4-jepaonly-s137-l20,in_run_val,2500,137,JEPA only,oodref-r4-jepaonly,1,JEPA only,40.164207004341975,1.4064089998555574e-06,0.7255683994648201,JEPA only,faint,False,False,False,False
+oodref-r4-jepaonly-s137-l20,in_run_val,2750,137,JEPA only,oodref-r4-jepaonly,1,JEPA only,44.016332430944246,1.4211360405624874e-06,0.7259907048552869,JEPA only,faint,False,False,False,False
+oodref-r4-jepaonly-s137-l20,in_run_val,3000,137,JEPA only,oodref-r4-jepaonly,1,JEPA only,45.10955120768734,1.2629373600248073e-06,0.7574520760446103,JEPA only,faint,False,False,False,False
+v63base-jepaonly-s42-l20,in_run_val,250,42,JEPA only,v63base-jepaonly,1,JEPA only,52.367524634953014,6.862650570838013e-06,0.6325185791781605,JEPA only,bold,True,True,False,True
+v63base-jepaonly-s42-l20,in_run_val,500,42,JEPA only,v63base-jepaonly,1,JEPA only,49.66506253253309,5.150101887920755e-06,0.6652469690334253,JEPA only,bold,False,False,False,False
+v63base-jepaonly-s42-l20,in_run_val,750,42,JEPA only,v63base-jepaonly,1,JEPA only,49.45148764034429,3.856317871395731e-06,0.7080278986132017,JEPA only,bold,False,False,False,False
+v63base-jepaonly-s42-l20,in_run_val,1000,42,JEPA only,v63base-jepaonly,1,JEPA only,46.78686147181594,2.921671139120008e-06,0.718409565461319,JEPA only,bold,False,False,False,False
+v63base-jepaonly-s42-l20,in_run_val,1250,42,JEPA only,v63base-jepaonly,1,JEPA only,49.170027426979935,2.4650593923070117e-06,0.737317384013993,JEPA only,bold,False,False,False,False
+v63base-jepaonly-s42-l20,in_run_val,1500,42,JEPA only,v63base-jepaonly,1,JEPA only,47.54140907941339,2.027073044246208e-06,0.7495571598930761,JEPA only,bold,False,False,False,False
+v63base-jepaonly-s42-l20,in_run_val,1750,42,JEPA only,v63base-jepaonly,1,JEPA only,45.99932439778199,1.8238883876620093e-06,0.7184071251490567,JEPA only,bold,False,False,False,False
+v63base-jepaonly-s42-l20,in_run_val,2000,42,JEPA only,v63base-jepaonly,1,JEPA only,45.54313327133326,1.620581123233933e-06,0.7438933830106795,JEPA only,bold,False,False,False,False
+v63base-jepaonly-s42-l20,in_run_val,2250,42,JEPA only,v63base-jepaonly,1,JEPA only,45.45215792688169,1.4364815569933854e-06,0.7433320131154686,JEPA only,bold,False,False,False,False
+v63base-jepaonly-s42-l20,in_run_val,2500,42,JEPA only,v63base-jepaonly,1,JEPA only,43.47677300643081,1.383689127578691e-06,0.7638987474251409,JEPA only,bold,False,False,False,False
+v63base-jepaonly-s42-l20,in_run_val,2750,42,JEPA only,v63base-jepaonly,1,JEPA only,47.14104359407871,1.3152520318726602e-06,0.7435868012945963,JEPA only,bold,False,False,False,False
+v63base-jepaonly-s42-l20,in_run_val,3000,42,JEPA only,v63base-jepaonly,1,JEPA only,43.78380863474303,1.370947919667742e-06,0.6915939309900571,JEPA only,bold,False,False,False,False
+v63base-jepaonly-s42-l20,in_run_val,3150,42,JEPA only,v63base-jepaonly,1,JEPA only,39.859851014517076,1.3397440227436165e-06,0.7436758856969401,JEPA only,bold,False,False,True,False
+oodref-r3-vicreg-s137-ab200,in_run_val,250,137,VICReg,oodref-r3-vicreg,1,VICReg,35.24251044090126,0.6682713115215302,0.28065482185710333,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-ab200,in_run_val,500,137,VICReg,oodref-r3-vicreg,1,VICReg,48.41507420490604,0.802232928276062,0.30637210182219743,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-ab200,in_run_val,750,137,VICReg,oodref-r3-vicreg,1,VICReg,55.31244819288132,0.7887261474132538,0.30353759425497506,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-ab200,in_run_val,1000,137,VICReg,oodref-r3-vicreg,1,VICReg,55.340989285783486,0.6997292256355285,0.24603450764383183,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-ab200,in_run_val,1250,137,VICReg,oodref-r3-vicreg,1,VICReg,55.38814158629007,0.6038710808753968,0.23655484106776375,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-ab200,in_run_val,1500,137,VICReg,oodref-r3-vicreg,1,VICReg,54.629942948531436,0.461642678976059,0.21198423095425128,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-ab200,in_run_val,1750,137,VICReg,oodref-r3-vicreg,1,VICReg,54.287408179925215,0.3799667853116989,0.1920635777480959,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-ab200,in_run_val,2000,137,VICReg,oodref-r3-vicreg,1,VICReg,53.38049622766717,0.32307596385478976,0.15417670009754397,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-ab200,in_run_val,2250,137,VICReg,oodref-r3-vicreg,1,VICReg,53.05035761154003,0.2761819392442703,0.15417223426599005,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-ab200,in_run_val,2500,137,VICReg,oodref-r3-vicreg,1,VICReg,52.260134191912314,0.23961450785398483,0.14771050680829548,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-ab200,in_run_val,2750,137,VICReg,oodref-r3-vicreg,1,VICReg,52.160636681652576,0.22972896575927734,0.146730434332324,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-ab200,in_run_val,3000,137,VICReg,oodref-r3-vicreg,1,VICReg,51.7969557295345,0.213219276368618,0.14004232080631565,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-a800,in_run_val,250,137,VICReg,oodref-r3-vicreg,1,VICReg,38.0002786575933,0.7127425003051758,0.29311443582626184,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-a800,in_run_val,500,137,VICReg,oodref-r3-vicreg,1,VICReg,49.57189477234774,0.8103183805942535,0.3096683515143831,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-a800,in_run_val,750,137,VICReg,oodref-r3-vicreg,1,VICReg,55.81406491643807,0.8392182636260986,0.3138997506022311,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-a800,in_run_val,1000,137,VICReg,oodref-r3-vicreg,1,VICReg,56.328995212922344,0.7824264419078827,0.2833833592025665,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-a800,in_run_val,1250,137,VICReg,oodref-r3-vicreg,1,VICReg,56.614042551044726,0.6903566217422485,0.26453241490884827,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-a800,in_run_val,1500,137,VICReg,oodref-r3-vicreg,1,VICReg,56.103147069650134,0.5946076846122742,0.24314279717637133,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-a800,in_run_val,1750,137,VICReg,oodref-r3-vicreg,1,VICReg,55.0573081272511,0.4873530888557434,0.2234353873806108,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-a800,in_run_val,2000,137,VICReg,oodref-r3-vicreg,1,VICReg,54.905045168494595,0.406488077044487,0.19429159196940476,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-a800,in_run_val,2250,137,VICReg,oodref-r3-vicreg,1,VICReg,54.31642998867367,0.34503257989883424,0.18047926394289143,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-a800,in_run_val,2500,137,VICReg,oodref-r3-vicreg,1,VICReg,53.8134576554086,0.30349869847297667,0.16917397946598225,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-a800,in_run_val,2750,137,VICReg,oodref-r3-vicreg,1,VICReg,53.585236443449254,0.2876433748006821,0.16434969739599492,VICReg,faint,False,False,False,False
+oodref-r3-vicreg-s137-a800,in_run_val,3000,137,VICReg,oodref-r3-vicreg,1,VICReg,53.288281126480484,0.272618008852005,0.15929322512155675,VICReg,faint,False,False,False,False
+v63base-vicreg-s42-a800,in_run_val,250,42,VICReg,v63base-vicreg,1,VICReg,35.66528972544062,0.5585171836614609,0.2791651417042438,VICReg,bold,False,True,False,False
+v63base-vicreg-s42-a800,in_run_val,500,42,VICReg,v63base-vicreg,1,VICReg,47.57701459712296,0.5662698143720627,0.23299754546252305,VICReg,bold,False,False,False,False
+v63base-vicreg-s42-a800,in_run_val,750,42,VICReg,v63base-vicreg,1,VICReg,51.1575415513872,0.4913631689548492,0.22495768761035034,VICReg,bold,False,False,False,False
+v63base-vicreg-s42-a800,in_run_val,1000,42,VICReg,v63base-vicreg,1,VICReg,51.564918804721856,0.42370606899261476,0.1941505460243568,VICReg,bold,False,False,False,True
+v63base-vicreg-s42-a800,in_run_val,1250,42,VICReg,v63base-vicreg,1,VICReg,51.16378564809423,0.36824053406715396,0.17944063055157822,VICReg,bold,False,False,False,False
+v63base-vicreg-s42-a800,in_run_val,1500,42,VICReg,v63base-vicreg,1,VICReg,51.13915285338298,0.3094210225343704,0.16676373323997162,VICReg,bold,False,False,False,False
+v63base-vicreg-s42-a800,in_run_val,1750,42,VICReg,v63base-vicreg,1,VICReg,50.83205331972897,0.272321497797966,0.14805370941301388,VICReg,bold,False,False,False,False
+v63base-vicreg-s42-a800,in_run_val,2000,42,VICReg,v63base-vicreg,1,VICReg,50.16071870988153,0.22437294214963913,0.13174995974536194,VICReg,bold,False,False,False,False
+v63base-vicreg-s42-a800,in_run_val,2250,42,VICReg,v63base-vicreg,1,VICReg,49.183814311494075,0.19053636312484742,0.12741799069765028,VICReg,bold,False,False,False,False
+v63base-vicreg-s42-a800,in_run_val,2500,42,VICReg,v63base-vicreg,1,VICReg,47.99844075902812,0.16828734368085863,0.12212636608605394,VICReg,bold,False,False,False,False
+v63base-vicreg-s42-a800,in_run_val,2750,42,VICReg,v63base-vicreg,1,VICReg,47.84906240490591,0.1528807082772255,0.11915215245695962,VICReg,bold,False,False,False,False
+v63base-vicreg-s42-a800,in_run_val,3000,42,VICReg,v63base-vicreg,1,VICReg,47.885263619230656,0.14081802546977998,0.11844113197686684,VICReg,bold,False,False,False,False
+v63base-vicreg-s42-a800,in_run_val,3150,42,VICReg,v63base-vicreg,1,VICReg,47.46294088211796,0.1443038283288479,0.11674659741641816,VICReg,bold,True,False,True,False
+sigreg-u3036-s42-h20,in_run_val,250,42,SIGReg,sigreg-u3036,1,SIGReg,7.634399557425684,0.01822908017784357,0.1170880805219996,SIGReg,faint,False,False,False,False
+sigreg-u3036-s42-h20,in_run_val,500,42,SIGReg,sigreg-u3036,1,SIGReg,7.153262780357159,0.01529599016532302,0.06064972467442724,SIGReg,faint,False,False,False,False
+sigreg-u3036-s42-h20,in_run_val,750,42,SIGReg,sigreg-u3036,1,SIGReg,8.87404387338427,0.010113756349310278,0.041469753907950185,SIGReg,faint,False,False,False,False
+sigreg-u3036-s42-h20,in_run_val,1000,42,SIGReg,sigreg-u3036,1,SIGReg,10.631234742798323,0.009855015957728029,0.037380608871438153,SIGReg,faint,False,False,False,False
+sigreg-u3036-s42-h20,in_run_val,1250,42,SIGReg,sigreg-u3036,1,SIGReg,11.508173395011745,0.009366521956399082,0.0302487798264352,SIGReg,faint,False,False,False,False
+sigreg-u3036-s42-h20,in_run_val,1500,42,SIGReg,sigreg-u3036,1,SIGReg,11.519413422466528,0.007621218590065837,0.02686185681236402,SIGReg,faint,False,False,False,False
+sigreg-u3036-s42-h20,in_run_val,1750,42,SIGReg,sigreg-u3036,1,SIGReg,12.953252446544298,0.006378368018195033,0.01903264269614101,SIGReg,faint,False,False,False,False
+sigreg-u3036-s42-h20,in_run_val,2000,42,SIGReg,sigreg-u3036,1,SIGReg,13.597072029580222,0.005159572032280266,0.01995864206928519,SIGReg,faint,False,False,False,False
+sigreg-u3036-s42-h20,in_run_val,2250,42,SIGReg,sigreg-u3036,1,SIGReg,14.338527995014058,0.0040920752077363435,0.01780263374682703,SIGReg,faint,False,False,False,False
+sigreg-u3036-s42-h20,in_run_val,2500,42,SIGReg,sigreg-u3036,1,SIGReg,15.11643914756801,0.0024590251641348005,0.01761858322245468,SIGReg,faint,False,False,False,False
+sigreg-u3036-s42-h20,in_run_val,2750,42,SIGReg,sigreg-u3036,1,SIGReg,15.514383473567468,0.0018962129042483867,0.01979079303111073,SIGReg,faint,False,False,False,False
+sigreg-u3036-s42-h20,in_run_val,3000,42,SIGReg,sigreg-u3036,1,SIGReg,15.274613838448692,0.0014895305573008955,0.018640234443076217,SIGReg,faint,False,False,False,False
+sigreg-u3036-s42-h20,in_run_val,3036,42,SIGReg,sigreg-u3036,1,SIGReg,15.434298698664838,0.0014982748869806527,0.019012537123398274,SIGReg,faint,False,False,False,False
+oodref-r2-sigreg-s137-atm,in_run_val,250,137,SIGReg,oodref-r2-sigreg,1,SIGReg,7.577005326169675,0.020459678955376148,0.16099023907082977,SIGReg,faint,False,False,False,False
+oodref-r2-sigreg-s137-atm,in_run_val,500,137,SIGReg,oodref-r2-sigreg,1,SIGReg,6.771525109564316,0.014046791270375251,0.12275577173124022,SIGReg,faint,False,False,False,False
+oodref-r2-sigreg-s137-atm,in_run_val,750,137,SIGReg,oodref-r2-sigreg,1,SIGReg,8.08979631525083,0.01073467196431011,0.05604966771708521,SIGReg,faint,False,False,False,False
+oodref-r2-sigreg-s137-atm,in_run_val,1000,137,SIGReg,oodref-r2-sigreg,1,SIGReg,10.164729459308514,0.009760436518117786,0.04121020361264914,SIGReg,faint,False,False,False,False
+oodref-r2-sigreg-s137-atm,in_run_val,1250,137,SIGReg,oodref-r2-sigreg,1,SIGReg,10.785383430053514,0.008427914828062058,0.036354760050204285,SIGReg,faint,False,False,False,False
+oodref-r2-sigreg-s137-atm,in_run_val,1500,137,SIGReg,oodref-r2-sigreg,1,SIGReg,11.521899990597847,0.008053708942607046,0.027339771708815977,SIGReg,faint,False,False,False,False
+oodref-r2-sigreg-s137-atm,in_run_val,1750,137,SIGReg,oodref-r2-sigreg,1,SIGReg,12.977804708440392,0.00691569329239428,0.017885965174388858,SIGReg,faint,False,False,False,False
+oodref-r2-sigreg-s137-atm,in_run_val,2000,137,SIGReg,oodref-r2-sigreg,1,SIGReg,13.63099287391568,0.005345675772987306,0.017678659363704212,SIGReg,faint,False,False,False,False
+oodref-r2-sigreg-s137-atm,in_run_val,2250,137,SIGReg,oodref-r2-sigreg,1,SIGReg,14.15404062772069,0.0035575579479336737,0.027343793338857152,SIGReg,faint,False,False,False,False
+oodref-r2-sigreg-s137-atm,in_run_val,2500,137,SIGReg,oodref-r2-sigreg,1,SIGReg,14.607950247277776,0.002573502182494849,0.01592174705302275,SIGReg,faint,False,False,False,False
+oodref-r2-sigreg-s137-atm,in_run_val,2750,137,SIGReg,oodref-r2-sigreg,1,SIGReg,14.934088494137502,0.001864155891817063,0.015017099442542458,SIGReg,faint,False,False,False,False
+oodref-r2-sigreg-s137-atm,in_run_val,3000,137,SIGReg,oodref-r2-sigreg,1,SIGReg,15.066051411689132,0.0013618320133537054,0.01167348029956111,SIGReg,faint,False,False,False,False
+v63base-sigreg-s42-l20,in_run_val,250,42,SIGReg,v63base-sigreg,1,SIGReg,7.203609587221698,0.017830695193260908,0.11997757782571175,SIGReg,bold,False,True,False,False
+v63base-sigreg-s42-l20,in_run_val,500,42,SIGReg,v63base-sigreg,1,SIGReg,7.558423208282772,0.014390227096155285,0.05897723391943292,SIGReg,bold,False,False,False,False
+v63base-sigreg-s42-l20,in_run_val,750,42,SIGReg,v63base-sigreg,1,SIGReg,9.741163946601041,0.009365292275324464,0.04532009811273806,SIGReg,bold,False,False,False,False
+v63base-sigreg-s42-l20,in_run_val,1000,42,SIGReg,v63base-sigreg,1,SIGReg,10.135146251735438,0.011707994369789958,0.04067205492396671,SIGReg,bold,False,False,False,False
+v63base-sigreg-s42-l20,in_run_val,1250,42,SIGReg,v63base-sigreg,1,SIGReg,11.319381772012761,0.009398883003741502,0.027713886751245934,SIGReg,bold,False,False,False,False
+v63base-sigreg-s42-l20,in_run_val,1500,42,SIGReg,v63base-sigreg,1,SIGReg,11.987225806457507,0.007882797541096807,0.023912176611750414,SIGReg,bold,True,False,False,False
+v63base-sigreg-s42-l20,in_run_val,1750,42,SIGReg,v63base-sigreg,1,SIGReg,12.670340487720267,0.00661804998293519,0.024679917607537148,SIGReg,bold,False,False,False,False
+v63base-sigreg-s42-l20,in_run_val,2000,42,SIGReg,v63base-sigreg,1,SIGReg,14.153377512185614,0.005258445353247225,0.02736068544897366,SIGReg,bold,False,False,False,False
+v63base-sigreg-s42-l20,in_run_val,2250,42,SIGReg,v63base-sigreg,1,SIGReg,14.662258361005243,0.004486787184141576,0.027680507988719377,SIGReg,bold,False,False,False,False
+v63base-sigreg-s42-l20,in_run_val,2500,42,SIGReg,v63base-sigreg,1,SIGReg,14.986079576800284,0.0028661566972732542,0.033689199001968276,SIGReg,bold,False,False,False,False
+v63base-sigreg-s42-l20,in_run_val,2750,42,SIGReg,v63base-sigreg,1,SIGReg,15.656218171018377,0.00197009420953691,0.03479718938824587,SIGReg,bold,False,False,False,False
+v63base-sigreg-s42-l20,in_run_val,3000,42,SIGReg,v63base-sigreg,1,SIGReg,15.886913582566066,0.0013895823690108955,0.03570407781852516,SIGReg,bold,False,False,False,True
+v63base-sigreg-s42-l20,in_run_val,3150,42,SIGReg,v63base-sigreg,1,SIGReg,15.806451155861394,0.0014351241884287447,0.037036624508543045,SIGReg,bold,False,False,True,False
+v63-s1-a800,in_run_val,250,1,RhoReg V6.3,v63,2,RhoReg V6.3,15.86345667611135,0.01902993571013212,0.13263817174093234,RhoReg V6.3,faint,False,False,False,False
+v63-s1-a800,in_run_val,500,1,RhoReg V6.3,v63,2,RhoReg V6.3,19.458875311080615,0.012670519649982453,0.09579195531121762,RhoReg V6.3,faint,False,False,False,False
+v63-s1-a800,in_run_val,750,1,RhoReg V6.3,v63,2,RhoReg V6.3,22.978292321767118,0.008627669345587492,0.07502966036634301,RhoReg V6.3,faint,False,False,False,False
+v63-s1-a800,in_run_val,1000,1,RhoReg V6.3,v63,2,RhoReg V6.3,26.74866294148235,0.009832528429105878,0.04173515805256191,RhoReg V6.3,faint,False,False,False,False
+v63-s1-a800,in_run_val,1250,1,RhoReg V6.3,v63,2,RhoReg V6.3,28.139409394259005,0.010416671056300402,0.03328104623038872,RhoReg V6.3,faint,False,False,False,False
+v63-s1-a800,in_run_val,1500,1,RhoReg V6.3,v63,2,RhoReg V6.3,29.510792104288736,0.009857128988951445,0.02951930593453832,RhoReg V6.3,faint,False,False,False,False
+v63-s1-a800,in_run_val,1750,1,RhoReg V6.3,v63,2,RhoReg V6.3,32.73903598100983,0.010498290136456489,0.020994544425576404,RhoReg V6.3,faint,False,False,False,False
+v63-s1-a800,in_run_val,2000,1,RhoReg V6.3,v63,2,RhoReg V6.3,31.276725597136405,0.010921791503205895,0.036259504623407435,RhoReg V6.3,faint,False,False,False,False
+v63-s1-a800,in_run_val,2250,1,RhoReg V6.3,v63,2,RhoReg V6.3,32.222926988200676,0.008585440628230571,0.025164417568758132,RhoReg V6.3,faint,False,False,False,False
+v63-s1-a800,in_run_val,2500,1,RhoReg V6.3,v63,2,RhoReg V6.3,32.01891789991159,0.006661898391321301,0.019087172801297105,RhoReg V6.3,faint,False,False,False,False
+v63-s1-a800,in_run_val,2750,1,RhoReg V6.3,v63,2,RhoReg V6.3,31.849212269236084,0.005501216324046254,0.018130111179762196,RhoReg V6.3,faint,False,False,False,False
+v63-s1-a800,in_run_val,3000,1,RhoReg V6.3,v63,2,RhoReg V6.3,32.34990833729805,0.004956989660859108,0.01462132489619784,RhoReg V6.3,faint,False,False,False,False
+v63-s1-a800,in_run_val,3150,1,RhoReg V6.3,v63,2,RhoReg V6.3,32.09721706851852,0.0047003441024571655,0.015970776080566372,RhoReg V6.3,faint,False,False,False,False
+v63-s137-l20,in_run_val,250,137,RhoReg V6.3,v63,2,RhoReg V6.3,15.568964354860249,0.019253233950585126,0.11403713340626,RhoReg V6.3,faint,False,False,False,False
+v63-s137-l20,in_run_val,500,137,RhoReg V6.3,v63,2,RhoReg V6.3,19.208084826652257,0.012665031142532826,0.10564944775674437,RhoReg V6.3,faint,False,False,False,False
+v63-s137-l20,in_run_val,750,137,RhoReg V6.3,v63,2,RhoReg V6.3,23.405632028778786,0.008132316526025534,0.06394567591973997,RhoReg V6.3,faint,False,False,False,False
+v63-s137-l20,in_run_val,1000,137,RhoReg V6.3,v63,2,RhoReg V6.3,26.50114337638385,0.010152405779808759,0.03684085660083686,RhoReg V6.3,faint,False,False,False,False
+v63-s137-l20,in_run_val,1250,137,RhoReg V6.3,v63,2,RhoReg V6.3,28.437233677900473,0.011303598079830408,0.025501631669402627,RhoReg V6.3,faint,False,False,False,False
+v63-s137-l20,in_run_val,1500,137,RhoReg V6.3,v63,2,RhoReg V6.3,29.299357501559452,0.010460589583963155,0.014535419887499519,RhoReg V6.3,faint,False,False,False,False
+v63-s137-l20,in_run_val,1750,137,RhoReg V6.3,v63,2,RhoReg V6.3,29.757677872988815,0.011438599098473787,0.023605589444229552,RhoReg V6.3,faint,False,False,False,False
+v63-s137-l20,in_run_val,2000,137,RhoReg V6.3,v63,2,RhoReg V6.3,30.734420873727732,0.010595860853791238,0.009584121419097737,RhoReg V6.3,faint,False,False,False,False
+v63-s137-l20,in_run_val,2250,137,RhoReg V6.3,v63,2,RhoReg V6.3,30.034633461484724,0.009316180050373078,0.01212884047368078,RhoReg V6.3,faint,False,False,False,False
+v63-s137-l20,in_run_val,2500,137,RhoReg V6.3,v63,2,RhoReg V6.3,30.19854222558262,0.007686811871826649,0.010160872096702418,RhoReg V6.3,faint,False,False,False,False
+v63-s137-l20,in_run_val,2750,137,RhoReg V6.3,v63,2,RhoReg V6.3,30.442542584810422,0.006093134684488177,0.007479340962487258,RhoReg V6.3,faint,False,False,False,False
+v63-s137-l20,in_run_val,3000,137,RhoReg V6.3,v63,2,RhoReg V6.3,30.327980423403524,0.005181242171674967,0.0071410291822516115,RhoReg V6.3,faint,False,False,False,False
+v63-s137-l20,in_run_val,3150,137,RhoReg V6.3,v63,2,RhoReg V6.3,30.157696647875742,0.005158260380849242,0.007317249245401591,RhoReg V6.3,faint,False,False,False,False
+v63-s42-a800,in_run_val,250,42,RhoReg V6.3,v63,2,RhoReg V6.3,16.17020442342781,0.018530696984380483,0.14345858786323248,RhoReg V6.3,bold,False,True,False,False
+v63-s42-a800,in_run_val,500,42,RhoReg V6.3,v63,2,RhoReg V6.3,19.829886856476797,0.013217544108629227,0.10619887602583752,RhoReg V6.3,bold,False,False,False,False
+v63-s42-a800,in_run_val,750,42,RhoReg V6.3,v63,2,RhoReg V6.3,23.15165771593011,0.008529388643801213,0.07033076553331272,RhoReg V6.3,bold,False,False,False,False
+v63-s42-a800,in_run_val,1000,42,RhoReg V6.3,v63,2,RhoReg V6.3,26.915676224779922,0.0089395781327039,0.02778363494057285,RhoReg V6.3,bold,False,False,False,False
+v63-s42-a800,in_run_val,1250,42,RhoReg V6.3,v63,2,RhoReg V6.3,28.32289766758144,0.010668537225574254,0.02326278114429249,RhoReg V6.3,bold,False,False,False,False
+v63-s42-a800,in_run_val,1500,42,RhoReg V6.3,v63,2,RhoReg V6.3,30.27789653657725,0.012232240363955498,0.017704383987254144,RhoReg V6.3,bold,False,False,False,False
+v63-s42-a800,in_run_val,1750,42,RhoReg V6.3,v63,2,RhoReg V6.3,31.00562484753669,0.011312021836638451,0.014602738199527308,RhoReg V6.3,bold,False,False,False,False
+v63-s42-a800,in_run_val,2000,42,RhoReg V6.3,v63,2,RhoReg V6.3,31.121504740855478,0.01192163210362196,0.015078273985785368,RhoReg V6.3,bold,False,False,False,False
+v63-s42-a800,in_run_val,2250,42,RhoReg V6.3,v63,2,RhoReg V6.3,31.1231338051902,0.008787813894450665,0.010600616234430548,RhoReg V6.3,bold,False,False,False,False
+v63-s42-a800,in_run_val,2500,42,RhoReg V6.3,v63,2,RhoReg V6.3,30.953934654870803,0.007532462328672409,0.007565615255476346,RhoReg V6.3,bold,False,False,False,False
+v63-s42-a800,in_run_val,2750,42,RhoReg V6.3,v63,2,RhoReg V6.3,31.235980581778104,0.006409144159406423,0.005595642757268805,RhoReg V6.3,bold,False,False,False,True
+v63-s42-a800,in_run_val,3000,42,RhoReg V6.3,v63,2,RhoReg V6.3,31.035045510615348,0.005307854115962982,0.005276748568814847,RhoReg V6.3,bold,True,False,False,False
+v63-s42-a800,in_run_val,3150,42,RhoReg V6.3,v63,2,RhoReg V6.3,30.948342580796023,0.0054711684864014384,0.005456066937835671,RhoReg V6.3,bold,False,False,True,False

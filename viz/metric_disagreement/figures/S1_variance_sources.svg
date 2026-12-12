@@ -1,0 +1,471 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="959.976pt" height="540pt" viewBox="0 0 959.976 540" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.9, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 540 
+L 959.976 540 
+L 959.976 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="matplotlib.axis_1"/>
+   <g id="matplotlib.axis_2"/>
+   <g id="patch_2">
+    <path d="M 218.329087 132.696 
+L 242.803424 132.696 
+L 242.803424 168.984 
+L 218.329087 168.984 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #2a6fdb; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 242.803424 132.696 
+L 244.857833 132.696 
+L 244.857833 168.984 
+L 242.803424 168.984 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #d1495b; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 244.857833 132.696 
+L 261.49728 132.696 
+L 261.49728 168.984 
+L 244.857833 168.984 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #8f9bb3; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 261.49728 132.696 
+L 623.046242 132.696 
+L 623.046242 168.984 
+L 261.49728 168.984 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #e3c567; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 218.329087 132.696 
+L 623.046242 132.696 
+L 623.046242 168.984 
+L 218.329087 168.984 
+z
+" clip-path="url(#p8254e6015f)" style="fill: url(#h5186e5c4d8)"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 218.329087 190.296 
+L 308.078712 190.296 
+L 308.078712 226.584 
+L 218.329087 226.584 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #2a6fdb; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 308.078712 190.296 
+L 392.380261 190.296 
+L 392.380261 226.584 
+L 308.078712 226.584 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #d1495b; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 392.380261 190.296 
+L 553.273089 190.296 
+L 553.273089 226.584 
+L 392.380261 226.584 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #8f9bb3; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 553.273089 190.296 
+L 623.046242 190.296 
+L 623.046242 226.584 
+L 553.273089 226.584 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #e3c567; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 218.329087 247.896 
+L 427.76313 247.896 
+L 427.76313 284.184 
+L 218.329087 284.184 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #2a6fdb; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 427.76313 247.896 
+L 525.947538 247.896 
+L 525.947538 284.184 
+L 427.76313 284.184 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #d1495b; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 525.947538 247.896 
+L 622.023426 247.896 
+L 622.023426 284.184 
+L 525.947538 284.184 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #8f9bb3; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_14">
+    <path d="M 622.023426 247.896 
+L 623.046242 247.896 
+L 623.046242 284.184 
+L 622.023426 284.184 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #e3c567; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_15">
+    <path d="M 218.329087 305.496 
+L 600.002711 305.496 
+L 600.002711 341.784 
+L 218.329087 341.784 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #2a6fdb; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_16">
+    <path d="M 600.002711 305.496 
+L 602.552987 305.496 
+L 602.552987 341.784 
+L 600.002711 341.784 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #d1495b; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_17">
+    <path d="M 602.552987 305.496 
+L 614.671777 305.496 
+L 614.671777 341.784 
+L 602.552987 341.784 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #8f9bb3; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_18">
+    <path d="M 614.671777 305.496 
+L 623.046242 305.496 
+L 623.046242 341.784 
+L 614.671777 341.784 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #e3c567; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_19">
+    <path d="M 218.329087 363.096 
+L 619.859605 363.096 
+L 619.859605 399.384 
+L 218.329087 399.384 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #2a6fdb; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_20">
+    <path d="M 619.859605 363.096 
+L 620.352098 363.096 
+L 620.352098 399.384 
+L 619.859605 399.384 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #d1495b; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_21">
+    <path d="M 620.352098 363.096 
+L 622.825362 363.096 
+L 622.825362 399.384 
+L 620.352098 399.384 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #8f9bb3; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_22">
+    <path d="M 622.825362 363.096 
+L 623.046242 363.096 
+L 623.046242 399.384 
+L 622.825362 399.384 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #e3c567; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_23">
+    <path d="M 218.329087 420.696 
+L 518.189751 420.696 
+L 518.189751 456.984 
+L 218.329087 456.984 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #2a6fdb; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_24">
+    <path d="M 518.189751 420.696 
+L 527.453776 420.696 
+L 527.453776 456.984 
+L 518.189751 456.984 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #d1495b; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_25">
+    <path d="M 527.453776 420.696 
+L 622.030906 420.696 
+L 622.030906 456.984 
+L 527.453776 456.984 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #8f9bb3; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_26">
+    <path d="M 622.030906 420.696 
+L 623.046242 420.696 
+L 623.046242 456.984 
+L 622.030906 456.984 
+z
+" clip-path="url(#p8254e6015f)" style="fill: #e3c567; stroke: #ffffff; stroke-width: 0.48; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; fill: #1f2430" transform="translate(658.279472 86.087)">Total</text>
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; fill: #1f2430" transform="translate(645.828222 103.032)">variance</text>
+   </g>
+   <g id="text_2">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; fill: #1f2430" transform="translate(741.212839 86.087)">Effective</text>
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; fill: #1f2430" transform="translate(757.009089 103.032)">rank</text>
+   </g>
+   <g id="text_3">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; fill: #1f2430" transform="translate(834.239956 86.087)">Validation</text>
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; fill: #1f2430" transform="translate(853.376206 103.032)">MSE</text>
+   </g>
+   <g id="text_4">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; text-anchor: end; fill: #1f2430" x="208.211158" y="155.44375" transform="rotate(-0 208.211158 155.44375)">JEPA only</text>
+   </g>
+   <g id="text_5">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; text-anchor: end; fill: #1f2430" x="208.211158" y="212.84375" transform="rotate(-0 208.211158 212.84375)">VICReg</text>
+   </g>
+   <g id="text_6">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; text-anchor: end; fill: #1f2430" x="208.211158" y="270.54" transform="rotate(-0 208.211158 270.54)">RhoReg without mining</text>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; text-anchor: end; fill: #1f2430" x="208.211158" y="328.04375" transform="rotate(-0 208.211158 328.04375)">SIGReg</text>
+   </g>
+   <g id="text_8">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; text-anchor: end; fill: #1f2430" x="208.211158" y="385.64375" transform="rotate(-0 208.211158 385.64375)">SIGReg + D4</text>
+   </g>
+   <g id="text_9">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; text-anchor: end; fill: #1f2430" x="208.211158" y="443.34" transform="rotate(-0 208.211158 443.34)">RhoReg V6.3</text>
+   </g>
+   <g id="legend_1">
+    <g id="patch_27">
+     <path d="M 217.511722 82.9472 
+L 233.511722 82.9472 
+L 233.511722 71.7472 
+L 217.511722 71.7472 
+z
+" style="fill: #2a6fdb"/>
+    </g>
+    <g id="text_10">
+     <text style="font-size: 16px; font-family: 'Lato'; text-anchor: start; fill: #1f2430" x="240.711722" y="82.9472" transform="rotate(-0 240.711722 82.9472)">Group</text>
+    </g>
+    <g id="patch_28">
+     <path d="M 293.544222 82.9472 
+L 309.544222 82.9472 
+L 309.544222 71.7472 
+L 293.544222 71.7472 
+z
+" style="fill: #d1495b"/>
+    </g>
+    <g id="text_11">
+     <text style="font-size: 16px; font-family: 'Lato'; text-anchor: start; fill: #1f2430" x="316.744222" y="82.9472" transform="rotate(-0 316.744222 82.9472)">Fingerprint</text>
+    </g>
+    <g id="patch_29">
+     <path d="M 402.966722 82.9472 
+L 418.966722 82.9472 
+L 418.966722 71.7472 
+L 402.966722 71.7472 
+z
+" style="fill: #8f9bb3"/>
+    </g>
+    <g id="text_12">
+     <text style="font-size: 16px; font-family: 'Lato'; text-anchor: start; fill: #1f2430" x="426.166722" y="82.9472" transform="rotate(-0 426.166722 82.9472)">Dynamics</text>
+    </g>
+    <g id="patch_30">
+     <path d="M 503.789222 82.9472 
+L 519.789222 82.9472 
+L 519.789222 71.7472 
+L 503.789222 71.7472 
+z
+" style="fill: #e3c567"/>
+    </g>
+    <g id="text_13">
+     <text style="font-size: 16px; font-family: 'Lato'; text-anchor: start; fill: #1f2430" x="526.989222" y="82.9472" transform="rotate(-0 526.989222 82.9472)">Nuisance</text>
+    </g>
+   </g>
+   <g id="text_14">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #ffffff" x="230.566255" y="155.44375" transform="rotate(-0 230.566255 155.44375)">6%</text>
+   </g>
+   <g id="text_15">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="442.271761" y="155.44375" transform="rotate(-0 442.271761 155.44375)">89%</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="675.659472" y="155.36" transform="rotate(-0 675.659472 155.36)">1.5×10⁻⁴</text>
+   </g>
+   <g id="text_17">
+    <text style="font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="772.791589" y="155.36" transform="rotate(-0 772.791589 155.36)">52.4</text>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="869.923706" y="155.36" transform="rotate(-0 869.923706 155.36)">0.5474</text>
+   </g>
+   <g id="text_19">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #ffffff" x="263.2039" y="213.04375" transform="rotate(-0 263.2039 213.04375)">22%</text>
+   </g>
+   <g id="text_20">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #ffffff" x="350.229486" y="213.04375" transform="rotate(-0 350.229486 213.04375)">21%</text>
+   </g>
+   <g id="text_21">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="472.826675" y="213.04375" transform="rotate(-0 472.826675 213.04375)">40%</text>
+   </g>
+   <g id="text_22">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="588.159665" y="213.04375" transform="rotate(-0 588.159665 213.04375)">17%</text>
+   </g>
+   <g id="text_23">
+    <text style="font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="675.659472" y="212.96" transform="rotate(-0 675.659472 212.96)">64.6</text>
+   </g>
+   <g id="text_24">
+    <text style="font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="772.791589" y="212.96" transform="rotate(-0 772.791589 212.96)">51.8</text>
+   </g>
+   <g id="text_25">
+    <text style="font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="869.923706" y="212.96" transform="rotate(-0 869.923706 212.96)">0.1400</text>
+   </g>
+   <g id="text_26">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #ffffff" x="323.046108" y="270.64375" transform="rotate(-0 323.046108 270.64375)">52%</text>
+   </g>
+   <g id="text_27">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #ffffff" x="476.855334" y="270.64375" transform="rotate(-0 476.855334 270.64375)">24%</text>
+   </g>
+   <g id="text_28">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="573.985482" y="270.64375" transform="rotate(-0 573.985482 270.64375)">24%</text>
+   </g>
+   <g id="text_29">
+    <text style="font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="675.659472" y="270.56" transform="rotate(-0 675.659472 270.56)">21.8</text>
+   </g>
+   <g id="text_30">
+    <text style="font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="772.791589" y="270.56" transform="rotate(-0 772.791589 270.56)">33.4</text>
+   </g>
+   <g id="text_31">
+    <text style="font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="869.923706" y="270.56" transform="rotate(-0 869.923706 270.56)">0.0230</text>
+   </g>
+   <g id="text_32">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #ffffff" x="409.165899" y="328.24375" transform="rotate(-0 409.165899 328.24375)">94%</text>
+   </g>
+   <g id="text_33">
+    <text style="font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="675.659472" y="328.16" transform="rotate(-0 675.659472 328.16)">60.5</text>
+   </g>
+   <g id="text_34">
+    <text style="font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="772.791589" y="328.16" transform="rotate(-0 772.791589 328.16)">15.0</text>
+   </g>
+   <g id="text_35">
+    <text style="font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="869.923706" y="328.16" transform="rotate(-0 869.923706 328.16)">0.0116</text>
+   </g>
+   <g id="text_36">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #ffffff" x="419.094346" y="385.84375" transform="rotate(-0 419.094346 385.84375)">99%</text>
+   </g>
+   <g id="text_37">
+    <text style="font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="675.659472" y="385.76" transform="rotate(-0 675.659472 385.76)">53.6</text>
+   </g>
+   <g id="text_38">
+    <text style="font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="772.791589" y="385.76" transform="rotate(-0 772.791589 385.76)">11.7</text>
+   </g>
+   <g id="text_39">
+    <text style="font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="869.923706" y="385.76" transform="rotate(-0 869.923706 385.76)">0.0100</text>
+   </g>
+   <g id="text_40">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #ffffff" x="368.259419" y="443.44375" transform="rotate(-0 368.259419 443.44375)">74%</text>
+   </g>
+   <g id="text_41">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="574.742341" y="443.44375" transform="rotate(-0 574.742341 443.44375)">23%</text>
+   </g>
+   <g id="text_42">
+    <text style="font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="675.659472" y="443.36" transform="rotate(-0 675.659472 443.36)">21</text>
+   </g>
+   <g id="text_43">
+    <text style="font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="772.791589" y="443.36" transform="rotate(-0 772.791589 443.36)">29.9</text>
+   </g>
+   <g id="text_44">
+    <text style="font-size: 16px; font-family: 'Lato'; text-anchor: middle; fill: #1f2430" x="869.923706" y="443.36" transform="rotate(-0 869.923706 443.36)">0.0056</text>
+   </g>
+  </g>
+  <g id="text_45">
+   <text style="font-weight: 700; font-size: 24px; font-family: 'Lato'; text-anchor: start; fill: #1f2430" x="36.479088" y="46.99125" transform="rotate(-0 36.479088 46.99125)">Only 22% of VICReg's variance separates physics groups; SIGReg's is 94%</text>
+  </g>
+  <g id="text_46">
+   <text style="font-size: 16px; font-family: 'Lato'; text-anchor: start; fill: #5b6270" x="36.479088" y="519.8" transform="rotate(-0 36.479088 519.8)">HSCD · n = 6 · Fractions from training embeddings · Variance, rank and MSE from validation · Hatching marks unreliable fractions</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p8254e6015f">
+   <rect x="210.234744" y="113.4" width="712.302192" height="345.6"/>
+  </clipPath>
+ </defs>
+ <defs>
+  <pattern id="h5186e5c4d8" patternUnits="userSpaceOnUse" x="0" y="0" width="72" height="72">
+   <rect x="0" y="0" width="73" height="73" fill="none"/>
+   <path d="M -36 36 
+L 36 -36 
+M -33 39 
+L 39 -33 
+M -30 42 
+L 42 -30 
+M -27 45 
+L 45 -27 
+M -24 48 
+L 48 -24 
+M -21 51 
+L 51 -21 
+M -18 54 
+L 54 -18 
+M -15 57 
+L 57 -15 
+M -12 60 
+L 60 -12 
+M -9 63 
+L 63 -9 
+M -6 66 
+L 66 -6 
+M -3 69 
+L 69 -3 
+M 0 72 
+L 72 0 
+M 3 75 
+L 75 3 
+M 6 78 
+L 78 6 
+M 9 81 
+L 81 9 
+M 12 84 
+L 84 12 
+M 15 87 
+L 87 15 
+M 18 90 
+L 90 18 
+M 21 93 
+L 93 21 
+M 24 96 
+L 96 24 
+M 27 99 
+L 99 27 
+M 30 102 
+L 102 30 
+M 33 105 
+L 105 33 
+M 36 108 
+L 108 36 
+" style="fill: #ffffff; stroke: #ffffff; stroke-width: 1.0; stroke-linecap: butt; stroke-linejoin: miter; stroke-opacity: 0.6"/>
+  </pattern>
+ </defs>
+</svg>

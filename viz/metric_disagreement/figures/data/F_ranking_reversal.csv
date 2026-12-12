@@ -1,0 +1,26 @@
+run,level,update,seed,method_family,config_id,copies,method,effective_rank_centered,schedule_updates,metric,value,convention,position,column_label,raw_centered_total_variance,raw_centered_mean_abs_offdiag_correlation,jepa_loss,combined_val_mse
+oodref-r4-jepaonly-s137-l20,frozen_dev,250,137,JEPA only,oodref-r4-jepaonly,1,JEPA only,52.414252623754415,3150,effective_rank_centered,52.414252623754415,higher,1,Effective rank,,,,
+oodref-r3-vicreg-s137-ab200,frozen_dev,3000,137,VICReg,oodref-r3-vicreg,1,VICReg,51.79692726777078,3150,effective_rank_centered,51.79692726777078,higher,2,Effective rank,,,,
+v65-a1-s137-a800,frozen_dev,3150,137,"RhoReg V6.3, one copy",v65-a1,1,RhoReg V6.3,29.924901009624495,3150,effective_rank_centered,29.924901009624495,higher,3,Effective rank,,,,
+oodref-r2-sigreg-s137-atm,frozen_dev,3000,137,SIGReg,oodref-r2-sigreg,1,SIGReg,14.98093537885844,3150,effective_rank_centered,14.98093537885844,higher,4,Effective rank,,,,
+sigreg-d4-s137-a800,frozen_dev,2100,137,SIGReg + D4,sigreg-d4,1,SIGReg + D4,11.6691309905,2100,effective_rank_centered,11.6691309905,higher,5,Effective rank,,,,
+oodref-r3-vicreg-s137-ab200,frozen_dev,3000,137,VICReg,oodref-r3-vicreg,1,VICReg,,3150,raw_centered_total_variance,64.63482050680116,higher,1,Total variance,64.63482050680116,,,
+oodref-r2-sigreg-s137-atm,frozen_dev,3000,137,SIGReg,oodref-r2-sigreg,1,SIGReg,,3150,raw_centered_total_variance,60.48774729205461,higher,2,Total variance,60.48774729205461,,,
+sigreg-d4-s137-a800,frozen_dev,2100,137,SIGReg + D4,sigreg-d4,1,SIGReg + D4,,2100,raw_centered_total_variance,53.56122426873083,higher,3,Total variance,53.56122426873083,,,
+v65-a1-s137-a800,frozen_dev,3150,137,"RhoReg V6.3, one copy",v65-a1,1,RhoReg V6.3,,3150,raw_centered_total_variance,20.973360977167285,higher,4,Total variance,20.973360977167285,,,
+oodref-r4-jepaonly-s137-l20,frozen_dev,250,137,JEPA only,oodref-r4-jepaonly,1,JEPA only,,3150,raw_centered_total_variance,0.0001540521150266984,higher,5,Total variance,0.0001540521150266984,,,
+oodref-r4-jepaonly-s137-l20,frozen_dev,250,137,JEPA only,oodref-r4-jepaonly,1,JEPA only,,3150,raw_centered_mean_abs_offdiag_correlation,0.09524786434216166,lower,1,Redundancy,,0.09524786434216166,,
+oodref-r3-vicreg-s137-ab200,frozen_dev,3000,137,VICReg,oodref-r3-vicreg,1,VICReg,,3150,raw_centered_mean_abs_offdiag_correlation,0.11119239949817346,lower,2,Redundancy,,0.11119239949817346,,
+v65-a1-s137-a800,frozen_dev,3150,137,"RhoReg V6.3, one copy",v65-a1,1,RhoReg V6.3,,3150,raw_centered_mean_abs_offdiag_correlation,0.1720956609479619,lower,3,Redundancy,,0.1720956609479619,,
+oodref-r2-sigreg-s137-atm,frozen_dev,3000,137,SIGReg,oodref-r2-sigreg,1,SIGReg,,3150,raw_centered_mean_abs_offdiag_correlation,0.24314993144915986,lower,4,Redundancy,,0.24314993144915986,,
+sigreg-d4-s137-a800,frozen_dev,2100,137,SIGReg + D4,sigreg-d4,1,SIGReg + D4,,2100,raw_centered_mean_abs_offdiag_correlation,0.2800071795004872,lower,5,Redundancy,,0.2800071795004872,,
+oodref-r4-jepaonly-s137-l20,frozen_dev,250,137,JEPA only,oodref-r4-jepaonly,1,JEPA only,,3150,jepa_loss,8.026793939279741e-06,lower,1,Prediction loss,,,8.026793939279741e-06,
+oodref-r2-sigreg-s137-atm,frozen_dev,3000,137,SIGReg,oodref-r2-sigreg,1,SIGReg,,3150,jepa_loss,0.0013618320133537054,lower,2,Prediction loss,,,0.0013618320133537054,
+sigreg-d4-s137-a800,frozen_dev,2100,137,SIGReg + D4,sigreg-d4,1,SIGReg + D4,,2100,jepa_loss,0.0041334541095420715,lower,3,Prediction loss,,,0.0041334541095420715,
+v65-a1-s137-a800,frozen_dev,3150,137,"RhoReg V6.3, one copy",v65-a1,1,RhoReg V6.3,,3150,jepa_loss,0.004642903078347444,lower,4,Prediction loss,,,0.004642903078347444,
+oodref-r3-vicreg-s137-ab200,frozen_dev,3000,137,VICReg,oodref-r3-vicreg,1,VICReg,,3150,jepa_loss,0.213219276368618,lower,5,Prediction loss,,,0.213219276368618,
+v65-a1-s137-a800,frozen_dev,3150,137,"RhoReg V6.3, one copy",v65-a1,1,RhoReg V6.3,,3150,combined_val_mse,0.005584267272876968,lower,1,Validation MSE,,,,0.005584267272876968
+sigreg-d4-s137-a800,frozen_dev,2100,137,SIGReg + D4,sigreg-d4,1,SIGReg + D4,,2100,combined_val_mse,0.010048293653762627,lower,2,Validation MSE,,,,0.010048293653762627
+oodref-r2-sigreg-s137-atm,frozen_dev,3000,137,SIGReg,oodref-r2-sigreg,1,SIGReg,,3150,combined_val_mse,0.011616407962950081,lower,3,Validation MSE,,,,0.011616407962950081
+oodref-r3-vicreg-s137-ab200,frozen_dev,3000,137,VICReg,oodref-r3-vicreg,1,VICReg,,3150,combined_val_mse,0.14001413522161985,lower,4,Validation MSE,,,,0.14001413522161985
+oodref-r4-jepaonly-s137-l20,frozen_dev,250,137,JEPA only,oodref-r4-jepaonly,1,JEPA only,,3150,combined_val_mse,0.5474142994074842,lower,5,Validation MSE,,,,0.5474142994074842

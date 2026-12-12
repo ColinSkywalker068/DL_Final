@@ -1,0 +1,209 @@
+run,level,update,seed,method_family,config_id,copies,method,effective_rank_centered,combined_val_mse,scale_collapsed
+full-d4-gap40-s42-h20,frozen_dev,500,42,V2.x relational,full-d4-gap40,1,V2.x relational,37.926452471127845,0.09607364162831292,False
+full-d4-gap48-s42-a800,frozen_dev,500,42,V2.x relational,full-d4-gap48,1,V2.x relational,39.69740702248357,0.12118919803621223,False
+full-d4-l0.3-s42-h20,frozen_dev,2100,42,V2.x relational,full-d4-l0.3,1,V2.x relational,20.75028534338138,0.06396616362962806,False
+full-d4-l1-s42-a800,frozen_dev,1750,42,V2.x relational,full-d4-l1,1,V2.x relational,43.31064308577529,0.04524845945908991,False
+full-gap24-s42-a800,frozen_dev,500,42,V2.x relational,full-gap24,1,V2.x relational,38.44890350064329,0.08374182721005773,False
+full-gap40-s42-a800,frozen_dev,500,42,V2.x relational,full-gap40,1,V2.x relational,43.04033265704431,0.11357205205164522,False
+full-l0.1-s42-a800,frozen_dev,2100,42,V2.x relational,full-l0.1,1,V2.x relational,6.067738855451591,0.09797900177471908,False
+full-l0.3-s137-a800,frozen_dev,2100,137,V2.x relational,full-l0.3,1,V2.x relational,6.327209614616304,0.1864685429916477,False
+full-l0.3-s2026-a800,frozen_dev,2100,2026,V2.x relational,full-l0.3,1,V2.x relational,14.42444091376844,0.1581749762104533,False
+full-l0.3-s42-a800,frozen_dev,2100,42,V2.x relational,full-l0.3,1,V2.x relational,18.653706524625324,0.03488261798983832,False
+full-l1-s137-a800,frozen_dev,1000,137,V2.x relational,full-l1,1,V2.x relational,39.245276857398586,0.07812019166932091,False
+full-l1-s2026-h20,frozen_dev,1500,2026,V2.x relational,full-l1,1,V2.x relational,39.973415859278894,0.05828637740168651,False
+full-l1-s42-a800,frozen_dev,2000,42,V2.x relational,full-l1,1,V2.x relational,43.15882642252527,0.07776184117836835,False
+full-l3-s42-h20,frozen_dev,1500,42,V2.x relational,full-l3,1,V2.x relational,46.99304851818393,0.08520243524887271,False
+fullsig-d4-gap40-l0.3-s42-a800,frozen_dev,1500,42,V2.x relational,fullsig-d4-gap40-l0.3,1,V2.x relational,41.37372195449759,0.05790919706593014,False
+fullsig-l0.1-s42-a800,frozen_dev,1250,42,V2.x relational,fullsig-l0.1,1,V2.x relational,35.55244235305061,0.03761824342043543,False
+fullsig-l0.3-s42-h20,frozen_dev,2100,42,V2.x relational,fullsig-l0.3,1,V2.x relational,39.11811039941157,0.04816482550863463,False
+fullsig-l1-s42-a800,frozen_dev,750,42,V2.x relational,fullsig-l1,1,V2.x relational,41.87436199426484,0.06578176551923161,False
+idread-l1-s42-h20,frozen_dev,750,42,V2.x relational,idread-l1,1,V2.x relational,39.3201579249499,0.07272965567193396,False
+idread-l1-s42-h200,frozen_dev,1500,42,V2.x relational,idread-l1,1,V2.x relational,42.484499091263515,0.07462239250646022,False
+jepaonly-s42-h20,frozen_dev,1750,42,JEPA only,jepaonly,1,JEPA only,48.78387545232163,0.6252733407763296,True
+lamrise-0.3to0.6-s137-a800,frozen_dev,1500,137,V2.x relational,lamrise-0.3to0.6,1,V2.x relational,6.698770958320397,0.16558976889575833,False
+lamrise-0.3to0.6-s42-a800,frozen_dev,2100,42,V2.x relational,lamrise-0.3to0.6,1,V2.x relational,20.251767429132464,0.04258420697935024,False
+lamsched-1to0.3-s137-a800,frozen_dev,2000,137,V2.x relational,lamsched-1to0.3,1,V2.x relational,37.98001430572445,0.06737124156736547,False
+lamsched-1to0.3-s2026-a800,frozen_dev,750,2026,V2.x relational,lamsched-1to0.3,1,V2.x relational,34.46522784508024,0.06579089303509728,False
+lamsched-1to0.3-s42-a800,frozen_dev,1250,42,V2.x relational,lamsched-1to0.3,1,V2.x relational,37.87809705502375,0.061114582476242026,False
+lamsoft-0.6to0.3-s137-a800,frozen_dev,1500,137,V2.x relational,lamsoft-0.6to0.3,1,V2.x relational,32.84308826193371,0.058786775069553494,False
+lamsoft-0.6to0.3-s42-a800,frozen_dev,500,42,V2.x relational,lamsoft-0.6to0.3,1,V2.x relational,27.35229640170611,0.06236669779860323,False
+noctrl-l1-s42-a800,frozen_dev,1000,42,V2.x relational,noctrl-l1,1,V2.x relational,39.365212885415325,0.061019033768937955,False
+noview-l0.3-s42-a800,frozen_dev,2100,42,V2.x relational,noview-l0.3,1,V2.x relational,6.841854314174932,0.060546001075337266,False
+oodref-b175-s1-4090,frozen_dev,2750,1,RhoReg ablations,oodref-b175,1,RhoReg ablations,33.601171042825335,0.017180162219468633,False
+oodref-b175-s137-a800,frozen_dev,3000,137,RhoReg ablations,oodref-b175,1,RhoReg ablations,32.16032700219397,0.010567028872331019,False
+oodref-b175-s42-l20,frozen_dev,3000,42,RhoReg ablations,oodref-b175,1,RhoReg ablations,32.64802170584768,0.01266614505503421,False
+oodref-meanminer-s1-4090,frozen_dev,2500,1,RhoReg ablations,oodref-meanminer,1,RhoReg ablations,33.49839255414623,0.014056214243256964,False
+oodref-meanminer-s137-a800,frozen_dev,3000,137,RhoReg ablations,oodref-meanminer,1,RhoReg ablations,30.455289451306648,0.011594868601958382,False
+oodref-meanminer-s42-l20,frozen_dev,2500,42,RhoReg ablations,oodref-meanminer,1,RhoReg ablations,31.155136750188717,0.011828802198461745,False
+oodref-nohorizon-s1-a800,frozen_dev,3000,1,RhoReg ablations,oodref-nohorizon,1,RhoReg ablations,31.049271377713826,0.01746589360442857,False
+oodref-nohorizon-s137-a800,frozen_dev,2750,137,RhoReg ablations,oodref-nohorizon,1,RhoReg ablations,31.270539758739005,0.012252090149255549,False
+oodref-nohorizon-s42-a800,frozen_dev,3000,42,RhoReg ablations,oodref-nohorizon,1,RhoReg ablations,28.451915646349235,0.007133643516433622,False
+oodref-r10-fulld4-s137-h20,frozen_dev,2250,137,RhoReg ablations,oodref-r10-fulld4,1,RhoReg ablations,29.987396474471833,0.00815234526427812,False
+oodref-r2-sigreg-s137-atm,frozen_dev,3000,137,SIGReg,oodref-r2-sigreg,1,SIGReg,14.98093537885844,0.011616407962950081,False
+oodref-r3-vicreg-s137-a800,frozen_dev,3000,137,VICReg,oodref-r3-vicreg,1,VICReg,53.28856787499962,0.15941711871557412,False
+oodref-r3-vicreg-s137-ab200,frozen_dev,3000,137,VICReg,oodref-r3-vicreg,1,VICReg,51.79692726777078,0.14001413522161985,False
+oodref-r4-jepaonly-s137-l20,frozen_dev,250,137,JEPA only,oodref-r4-jepaonly,1,JEPA only,52.414252623754415,0.5474142994074842,True
+oodref-r5-nominer-s137-l20,frozen_dev,3000,137,RhoReg ablations,oodref-r5-nominer,1,RhoReg without mining,33.418880331776535,0.022980628577899356,False
+oodref-r6-noanchor-s137-h20,frozen_dev,3000,137,RhoReg ablations,oodref-r6-noanchor,1,RhoReg ablations,14.2964158867332,0.015535098928727122,False
+oodref-r7-nod4-s137-a800,frozen_dev,2500,137,RhoReg ablations,oodref-r7-nod4,1,RhoReg ablations,34.95194126979649,0.027106988376025813,False
+oodref-r7-nod4-s137-atm,frozen_dev,1500,137,RhoReg ablations,oodref-r7-nod4,1,RhoReg ablations,31.328312238279725,0.033343231561910755,False
+oodref-r8-hard-s137-a800,frozen_dev,3000,137,RhoReg ablations,oodref-r8-hard,1,RhoReg ablations,31.181754987977836,0.007930801695007428,False
+oodref-r9-short-s137-l20,frozen_dev,2100,137,RhoReg ablations,oodref-r9-short,1,RhoReg ablations,28.78700070348432,0.007445289478917692,False
+sigreg-d4-s137-a800,frozen_dev,2100,137,SIGReg + D4,sigreg-d4,1,SIGReg + D4,11.6691309905,0.010048293653762627,False
+sigreg-d4-s2026-h20,frozen_dev,2100,2026,SIGReg + D4,sigreg-d4,1,SIGReg + D4,11.880703340639496,0.01035959721269894,False
+sigreg-d4-s42-a800,frozen_dev,2100,42,SIGReg + D4,sigreg-d4,1,SIGReg + D4,12.051025631491774,0.009342902553449238,False
+sigreg-s137-a800,frozen_dev,2000,137,SIGReg,sigreg,1,SIGReg,13.463010391066586,0.01315991723044153,False
+sigreg-s2026-h20,frozen_dev,2000,2026,SIGReg,sigreg,1,SIGReg,12.625363662435463,0.0116558740271352,False
+sigreg-s42-a800,frozen_dev,2000,42,SIGReg,sigreg,1,SIGReg,13.47072771758142,0.015913476095502924,False
+sigreg-u3036-s42-h20,frozen_dev,2500,42,SIGReg,sigreg-u3036,1,SIGReg,15.114875940376649,0.017544475756747287,False
+trajonly-l0.3-s42-a800,frozen_dev,2000,42,V2.x relational,trajonly-l0.3,1,V2.x relational,10.87628552251967,0.03670000648805151,False
+v24-obs-full-d4-l1-s42-a800,frozen_dev,2100,42,V2.x relational,v24-obs-full-d4-l1,1,V2.x relational,44.30218352526237,0.048983818272353624,False
+v24-obs-full-l0.3-s42-a800,frozen_dev,2100,42,V2.x relational,v24-obs-full-l0.3,1,V2.x relational,36.68060420355664,0.04692414079420582,False
+v3-add-l1-s137-a800,frozen_dev,1750,137,V3–V6.2 replica,v3-add-l1,1,V3–V6.2 replica,43.5428562144589,0.06139688220806711,False
+v3-add-l1-s42-a800,frozen_dev,1500,42,V3–V6.2 replica,v3-add-l1,1,V3–V6.2 replica,43.62973125161146,0.04261205103169595,False
+v3-add-nod4-l0.3-s42-a800,frozen_dev,1500,42,V3–V6.2 replica,v3-add-nod4-l0.3,1,V3–V6.2 replica,16.393266036922824,0.03769593363084776,False
+v3-control-l1-s42-a800,frozen_dev,500,42,V3–V6.2 replica,v3-control-l1,1,V3–V6.2 replica,33.40669477572131,0.0777492356744093,False
+v3-half-l1-s42-a800,frozen_dev,1750,42,V3–V6.2 replica,v3-half-l1,1,V3–V6.2 replica,45.44976203539337,0.06062877491708484,False
+v3-replace-l0.3-s42-a800,frozen_dev,2100,42,V3–V6.2 replica,v3-replace-l0.3,1,V3–V6.2 replica,18.643110078872404,0.05213235807167383,False
+v3-replace-l1-s42-a800,frozen_dev,1250,42,V3–V6.2 replica,v3-replace-l1,1,V3–V6.2 replica,45.58301435620027,0.06786797121361328,False
+v3-strict-l1-s42-a800,frozen_dev,1750,42,V3–V6.2 replica,v3-strict-l1,1,V3–V6.2 replica,47.48266282752348,0.046709681746177595,False
+v3-strict-nod4-l0.3-s137-a800,frozen_dev,2000,137,V3–V6.2 replica,v3-strict-nod4-l0.3,1,V3–V6.2 replica,10.492825690964226,0.09060866504503343,False
+v3-strict-nod4-l0.3-s42-a800,frozen_dev,2100,42,V3–V6.2 replica,v3-strict-nod4-l0.3,1,V3–V6.2 replica,21.587345744510746,0.044703737809493195,False
+v31-obs-v3add-l1-s42-a800,frozen_dev,2100,42,V3–V6.2 replica,v31-obs-v3add-l1,1,V3–V6.2 replica,44.320112856859176,0.05320527000257359,False
+v31-obs-v3add-nod4-l0.3-s42-a800,frozen_dev,2100,42,V3–V6.2 replica,v31-obs-v3add-nod4-l0.3,1,V3–V6.2 replica,37.48555255798205,0.04099052782605964,False
+v3diag-owntable-replace-nod4-l0.3-s42-a800,frozen_dev,2100,42,V3–V6.2 replica,v3diag-owntable-replace-nod4-l0.3,1,V3–V6.2 replica,25.957634071052862,0.05790949710355774,False
+v3diag-sigtable-replace-nod4-l0.3-s137-a800,frozen_dev,2100,137,V3–V6.2 replica,v3diag-sigtable-replace-nod4-l0.3,1,V3–V6.2 replica,31.86968149843739,0.02480004816165298,False
+v3diag-sigtable-replace-nod4-l0.3-s42-a800,frozen_dev,2100,42,V3–V6.2 replica,v3diag-sigtable-replace-nod4-l0.3,1,V3–V6.2 replica,27.222640264468115,0.023099927347761697,False
+v3diag-trajtable-replace-nod4-l0.3-s42-a800,frozen_dev,1000,42,V3–V6.2 replica,v3diag-trajtable-replace-nod4-l0.3,1,V3–V6.2 replica,20.871379011983077,0.06252064468304662,False
+v3lda-add-nod4-l0.3-s137-a800,frozen_dev,2000,137,V3–V6.2 replica,v3lda-add-nod4-l0.3,1,V3–V6.2 replica,10.778609895061372,0.05933837950859543,False
+v3lda-add-nod4-l0.3-s2026-a800,frozen_dev,2100,2026,V3–V6.2 replica,v3lda-add-nod4-l0.3,1,V3–V6.2 replica,10.56581581199366,0.044008119686576704,False
+v3lda-add-nod4-l0.3-s42-a800,frozen_dev,2000,42,V3–V6.2 replica,v3lda-add-nod4-l0.3,1,V3–V6.2 replica,20.261793532789078,0.02996372783100513,False
+v3lda-replace-late-nod4-l0.3-s42-a800,frozen_dev,1750,42,V3–V6.2 replica,v3lda-replace-late-nod4-l0.3,1,V3–V6.2 replica,17.037887064873104,0.040552004969142366,False
+v3lda-replace-nod4-l0.3-s42-a800,frozen_dev,1750,42,V3–V6.2 replica,v3lda-replace-nod4-l0.3,1,V3–V6.2 replica,20.37919564593927,0.05280723944674605,False
+v4-early250-s137-h20,frozen_dev,2100,137,V3–V6.2 replica,v4-early250,1,V3–V6.2 replica,21.154523561883234,0.08266816997846277,False
+v4-warm-s137-h20,frozen_dev,2100,137,V3–V6.2 replica,v4-warm,1,V3–V6.2 replica,37.58058787935681,0.04660373410452707,False
+v41-align-norep-s137-a800,frozen_dev,2100,137,V2.x relational,v41-align-norep,1,V2.x relational,32.22755105999055,0.038789228088341066,False
+v41-align-norep-s42-a800,frozen_dev,2100,42,V2.x relational,v41-align-norep,1,V2.x relational,32.793954896511565,0.03149858735576008,False
+v41-align-s137-a800,frozen_dev,2100,137,V3–V6.2 replica,v41-align,1,V3–V6.2 replica,31.615718935021018,0.027387579544191614,False
+v41-align-s2026-a800,frozen_dev,2000,2026,V3–V6.2 replica,v41-align,1,V3–V6.2 replica,34.18875962446991,0.022779017140902396,False
+v41-align-s42-a800,frozen_dev,2100,42,V3–V6.2 replica,v41-align,1,V3–V6.2 replica,32.02796298936557,0.025073989270673346,False
+v41-alignd4-l1-s42-h20,frozen_dev,2100,42,V3–V6.2 replica,v41-alignd4-l1,1,V3–V6.2 replica,43.52659391194294,0.040869594961131836,False
+v41-alignd4-norep-s137-a800,frozen_dev,2000,137,V2.x relational,v41-alignd4-norep,1,V2.x relational,30.398486980944,0.020566737346536978,False
+v41-alignd4-norep-s42-a800,frozen_dev,2000,42,V2.x relational,v41-alignd4-norep,1,V2.x relational,31.016740871812868,0.02264654157326473,False
+v41-alignd4-s1-a800,frozen_dev,2000,1,V3–V6.2 replica,v41-alignd4,1,V3–V6.2 replica,29.745318105521033,0.018234534873604637,False
+v41-alignd4-s137-a800,frozen_dev,2000,137,V3–V6.2 replica,v41-alignd4,1,V3–V6.2 replica,29.576570473377785,0.013408453384484174,False
+v41-alignd4-s2-a800,frozen_dev,2000,2,V3–V6.2 replica,v41-alignd4,1,V3–V6.2 replica,29.67982169069208,0.02282309705667729,False
+v41-alignd4-s2026-a800,frozen_dev,2000,2026,V3–V6.2 replica,v41-alignd4,1,V3–V6.2 replica,30.437287092085313,0.017314044953754215,False
+v41-alignd4-s3-a800,frozen_dev,2100,3,V3–V6.2 replica,v41-alignd4,1,V3–V6.2 replica,30.161465185766808,0.015437593103508476,False
+v41-alignd4-s42-a800,frozen_dev,2100,42,V3–V6.2 replica,v41-alignd4,1,V3–V6.2 replica,29.790149356282388,0.016780959751952384,False
+v41-aligndyn-s137-a800,frozen_dev,2000,137,V3–V6.2 replica,v41-aligndyn,1,V3–V6.2 replica,35.65733794108344,0.021500576379818302,False
+v41-aligndyn-s42-a800,frozen_dev,2000,42,V3–V6.2 replica,v41-aligndyn,1,V3–V6.2 replica,36.13306556972051,0.03473218042385501,False
+v41-alignfade-s137-a800,frozen_dev,1750,137,V3–V6.2 replica,v41-alignfade,1,V3–V6.2 replica,33.20884909250599,0.029913773687590545,False
+v41-alignfade-s2026-a800,frozen_dev,2100,2026,V3–V6.2 replica,v41-alignfade,1,V3–V6.2 replica,34.908646821176156,0.02361848181275794,False
+v41-alignfade-s42-a800,frozen_dev,2000,42,V3–V6.2 replica,v41-alignfade,1,V3–V6.2 replica,34.20887297027352,0.021715323146465074,False
+v41-alignfaded4-s1-a800,frozen_dev,2000,1,V3–V6.2 replica,v41-alignfaded4,1,V3–V6.2 replica,29.977312428025495,0.014383377957786417,False
+v41-alignfaded4-s137-a800,frozen_dev,2100,137,V3–V6.2 replica,v41-alignfaded4,1,V3–V6.2 replica,30.031863876235107,0.01089648798200218,False
+v41-alignfaded4-s2-a800,frozen_dev,2000,2,V3–V6.2 replica,v41-alignfaded4,1,V3–V6.2 replica,29.13295758828586,0.012341400662773713,False
+v41-alignfaded4-s2026-a800,frozen_dev,2100,2026,V3–V6.2 replica,v41-alignfaded4,1,V3–V6.2 replica,30.941170436901093,0.013587321082072766,False
+v41-alignfaded4-s3-a800,frozen_dev,2100,3,V3–V6.2 replica,v41-alignfaded4,1,V3–V6.2 replica,29.920296514134517,0.01044875843920343,False
+v41-alignfaded4-s42-a800,frozen_dev,2100,42,V3–V6.2 replica,v41-alignfaded4,1,V3–V6.2 replica,29.76395498094162,0.010479093686003749,False
+v41-alignfaded4-z1500-s42-l20,frozen_dev,2100,42,V3–V6.2 replica,v41-alignfaded4-z1500,1,V3–V6.2 replica,30.452661099656144,0.010753261769482625,False
+v41-alignfaded4-z500-s42-l20,frozen_dev,2000,42,V3–V6.2 replica,v41-alignfaded4-z500,1,V3–V6.2 replica,30.95436544537285,0.023082942891499227,False
+v41-alignw01-s137-l20,frozen_dev,2000,137,V3–V6.2 replica,v41-alignw01,1,V3–V6.2 replica,34.85553484924287,0.03183102033663125,False
+v41-alignw01-s42-l20,frozen_dev,2000,42,V3–V6.2 replica,v41-alignw01,1,V3–V6.2 replica,37.36248262618697,0.037733926402267026,False
+v41-alignw05-s137-h20,frozen_dev,2100,137,V3–V6.2 replica,v41-alignw05,1,V3–V6.2 replica,31.126532242076156,0.027632227488123676,False
+v41-alignw05-s42-h20,frozen_dev,2100,42,V3–V6.2 replica,v41-alignw05,1,V3–V6.2 replica,30.883642998864115,0.03131634855340467,False
+v41-obs-s137-a800,frozen_dev,2100,137,V3–V6.2 replica,v41-obs,1,V3–V6.2 replica,36.382865298615584,0.03889982600803798,False
+v41-obs-s42-a800,frozen_dev,2100,42,V3–V6.2 replica,v41-obs,1,V3–V6.2 replica,37.00441840402605,0.03334523594983112,False
+v41-obsfade-s137-a800,frozen_dev,2100,137,V3–V6.2 replica,v41-obsfade,1,V3–V6.2 replica,36.64565442248202,0.038095748153273865,False
+v41-obsfade-s42-a800,frozen_dev,2100,42,V3–V6.2 replica,v41-obsfade,1,V3–V6.2 replica,37.14763862111994,0.059124675307934554,False
+v4d4-warm-s137-h20,frozen_dev,2100,137,V3–V6.2 replica,v4d4-warm,1,V3–V6.2 replica,36.2113318277246,0.04042511693402738,False
+v4d4-warm-s42-l20,frozen_dev,1250,42,V3–V6.2 replica,v4d4-warm,1,V3–V6.2 replica,37.85377952817315,0.04166715358341061,False
+v61-amp-s137-a800,frozen_dev,1750,137,V3–V6.2 replica,v61-amp,1,V3–V6.2 replica,31.94849204419767,0.033633250948964424,False
+v61-amp-s42-a800,frozen_dev,2100,42,V3–V6.2 replica,v61-amp,1,V3–V6.2 replica,31.914885246069698,0.03711757099847683,False
+v61-amp05-s137-a800,frozen_dev,2100,137,V3–V6.2 replica,v61-amp05,1,V3–V6.2 replica,34.5730973325453,0.039141449605308236,False
+v61-amp05-s42-a800,frozen_dev,2100,42,V3–V6.2 replica,v61-amp05,1,V3–V6.2 replica,34.61319360984432,0.04062408689155368,False
+v61-amp30-s137-a800,frozen_dev,2000,137,V3–V6.2 replica,v61-amp30,1,V3–V6.2 replica,32.79994640791948,0.01992374924683077,False
+v61-amp30-s42-a800,frozen_dev,2100,42,V3–V6.2 replica,v61-amp30,1,V3–V6.2 replica,32.836720906477794,0.030198002917585856,False
+v61-auto-s137-a800,frozen_dev,2000,137,V3–V6.2 replica,v61-auto,1,V3–V6.2 replica,26.446821569227726,0.015206501223185499,False
+v61-auto-s2026-h200,frozen_dev,2100,2026,V3–V6.2 replica,v61-auto,1,V3–V6.2 replica,26.786109928094614,0.012958584000345146,False
+v61-auto-s42-h20,frozen_dev,2100,42,V3–V6.2 replica,v61-auto,1,V3–V6.2 replica,27.407017737710387,0.01645338135738729,False
+v61-combo-s1-a800,frozen_dev,2000,1,V3–V6.2 replica,v61-combo,1,V3–V6.2 replica,29.06817373190992,0.01033190490045798,False
+v61-combo-s137-a800,frozen_dev,2100,137,V3–V6.2 replica,v61-combo,1,V3–V6.2 replica,28.5082767868292,0.00729228948161981,False
+v61-combo-s2-a800,frozen_dev,2000,2,V3–V6.2 replica,v61-combo,1,V3–V6.2 replica,29.519337773071292,0.010980090173301597,False
+v61-combo-s2026-a800,frozen_dev,2100,2026,V3–V6.2 replica,v61-combo,1,V3–V6.2 replica,29.926466488804362,0.011820790294091783,False
+v61-combo-s42-a800,frozen_dev,2100,42,V3–V6.2 replica,v61-combo,1,V3–V6.2 replica,29.47946429103727,0.010500356035354146,False
+v61-combofloor10-s137-l20,frozen_dev,2000,137,V3–V6.2 replica,v61-combofloor10,1,V3–V6.2 replica,29.811732299445907,0.010321812729178544,False
+v61-combofloor10-s42-l20,frozen_dev,2100,42,V3–V6.2 replica,v61-combofloor10,1,V3–V6.2 replica,30.671532691138307,0.011305584362625179,False
+v61-d4half-s1-l20,frozen_dev,2000,1,V3–V6.2 replica,v61-d4half,1,V3–V6.2 replica,29.127728040755056,0.010209968818442012,False
+v61-d4half-s137-a800,frozen_dev,2100,137,V3–V6.2 replica,v61-d4half,1,V3–V6.2 replica,29.475953609132056,0.009820755327305091,False
+v61-d4half-s2-h20,frozen_dev,2000,2,V3–V6.2 replica,v61-d4half,1,V3–V6.2 replica,29.145761065842436,0.010658462426636867,False
+v61-d4half-s2026-l20,frozen_dev,2000,2026,V3–V6.2 replica,v61-d4half,1,V3–V6.2 replica,31.201265197807032,0.016826497480377824,False
+v61-d4half-s42-h20,frozen_dev,2100,42,V3–V6.2 replica,v61-d4half,1,V3–V6.2 replica,29.76235413940197,0.010322453612236646,False
+v61-d4late-s1-l20,frozen_dev,2000,1,V3–V6.2 replica,v61-d4late,1,V3–V6.2 replica,29.85188777608691,0.015493950059704175,False
+v61-d4late-s137-l20,frozen_dev,2100,137,V3–V6.2 replica,v61-d4late,1,V3–V6.2 replica,27.25723285895386,0.007724920284987665,False
+v61-d4late-s2026-l20,frozen_dev,2000,2026,V3–V6.2 replica,v61-d4late,1,V3–V6.2 replica,33.323762824722365,0.023661495414786973,False
+v61-d4late-s42-a800,frozen_dev,2100,42,V3–V6.2 replica,v61-d4late,1,V3–V6.2 replica,30.556074757117184,0.013265300483354742,False
+v61-dyn-s137-a800,frozen_dev,2100,137,V3–V6.2 replica,v61-dyn,1,V3–V6.2 replica,31.134302333697175,0.010270658081537874,False
+v61-dyn-s42-a800,frozen_dev,2000,42,V3–V6.2 replica,v61-dyn,1,V3–V6.2 replica,31.292696571432266,0.012152017140996781,False
+v61-early-s137-l20,frozen_dev,2100,137,V3–V6.2 replica,v61-early,1,V3–V6.2 replica,33.17490294142415,0.016886101574373705,False
+v61-early-s42-l20,frozen_dev,2100,42,V3–V6.2 replica,v61-early,1,V3–V6.2 replica,33.065666436782266,0.01628003698846698,False
+v61-floor05-s137-a800,frozen_dev,2100,137,V3–V6.2 replica,v61-floor05,1,V3–V6.2 replica,30.688927922694617,0.010842273620415482,False
+v61-floor05-s42-a800,frozen_dev,2100,42,V3–V6.2 replica,v61-floor05,1,V3–V6.2 replica,30.92390456206171,0.012795638340569158,False
+v61-floor10-s137-l20,frozen_dev,2100,137,V3–V6.2 replica,v61-floor10,1,V3–V6.2 replica,29.925208943414184,0.012696267974880413,False
+v61-floor10-s42-l20,frozen_dev,2100,42,V3–V6.2 replica,v61-floor10,1,V3–V6.2 replica,30.820174872763285,0.01358138019603826,False
+v61-soft-s137-a800,frozen_dev,2000,137,V3–V6.2 replica,v61-soft,1,V3–V6.2 replica,29.852971415173695,0.009942455348700368,False
+v61-soft-s2026-h200,frozen_dev,2100,2026,V3–V6.2 replica,v61-soft,1,V3–V6.2 replica,30.422645629127544,0.013789446560686026,False
+v61-soft-s42-a800,frozen_dev,2100,42,V3–V6.2 replica,v61-soft,1,V3–V6.2 replica,29.671097895302932,0.01096550354644955,False
+v63-s1-a800,frozen_dev,3000,1,RhoReg V6.3,v63,2,RhoReg V6.3,32.35114055672392,0.014606269560530204,False
+v63-s137-l20,frozen_dev,3000,137,RhoReg V6.3,v63,2,RhoReg V6.3,30.331000530867296,0.007118855586261373,False
+v63-s42-a800,frozen_dev,3000,42,RhoReg V6.3,v63,2,RhoReg V6.3,31.031444105452728,0.005266040926289412,False
+v63base-jepaonly-s42-l20,frozen_dev,250,42,JEPA only,v63base-jepaonly,1,JEPA only,52.29676012256937,0.6302283483252167,True
+v63base-sigreg-s42-l20,frozen_dev,1500,42,SIGReg,v63base-sigreg,1,SIGReg,11.98892547404674,0.02387053238013533,False
+v63base-vicreg-s42-a800,frozen_dev,3150,42,VICReg,v63base-vicreg,1,VICReg,47.465324246304085,0.11682088513768979,False
+v64-adaptive-s2-a800,frozen_dev,2000,2,RhoReg ablations,v64-adaptive,1,RhoReg ablations,30.075618356552464,0.018516639968878486,False
+v64-adaptive-s2026-a800,frozen_dev,2100,2026,RhoReg ablations,v64-adaptive,1,RhoReg ablations,29.82879406733181,0.016781561327066444,False
+v64-adaptive-s42-l20,frozen_dev,2100,42,RhoReg ablations,v64-adaptive,1,RhoReg ablations,30.209897074237222,0.017000507941097157,False
+v64-floor10-s1-l20,frozen_dev,2000,1,RhoReg ablations,v64-floor10,1,RhoReg ablations,30.361019177294562,0.013156327430301212,False
+v64-floor10-s2026-l20,frozen_dev,2100,2026,RhoReg ablations,v64-floor10,1,RhoReg ablations,30.857699724964753,0.014845393390173666,False
+v65-a1-s1-4090,frozen_dev,3000,1,"RhoReg V6.3, one copy",v65-a1,1,RhoReg V6.3,31.86775646152599,0.012835309061924333,False
+v65-a1-s137-a800,frozen_dev,3150,137,"RhoReg V6.3, one copy",v65-a1,1,RhoReg V6.3,29.924901009624495,0.005584267272876968,False
+v65-a1-s42-l20,frozen_dev,3150,42,"RhoReg V6.3, one copy",v65-a1,1,RhoReg V6.3,30.47691788469907,0.00610743587778201,False
+v65-a2-s1-4090,frozen_dev,2000,1,RhoReg ablations,v65-a2,2,RhoReg ablations,29.96249950321416,0.01016170078766852,False
+v65-a2-s137-atm,frozen_dev,2100,137,RhoReg ablations,v65-a2,2,RhoReg ablations,29.425252601092136,0.008569946479578684,False
+v65-a2-s42-l20,frozen_dev,2100,42,RhoReg ablations,v65-a2,2,RhoReg ablations,30.195700127369175,0.009896507084362221,False
+v65-a3-s1-3090,frozen_dev,3000,1,RhoReg ablations,v65-a3,2,RhoReg ablations,32.76816910732963,0.01137594798769163,False
+v65-a3-s137-atm,frozen_dev,3150,137,RhoReg ablations,v65-a3,2,RhoReg ablations,31.41886095435391,0.00894906934566899,False
+v65-a3-s42-l20,frozen_dev,3000,42,RhoReg ablations,v65-a3,2,RhoReg ablations,32.71658367850424,0.013479116099570573,False
+v65-a4-s1-3090,frozen_dev,3000,1,RhoReg ablations,v65-a4,2,RhoReg ablations,31.27963594037191,0.010653877409660563,False
+v65-a4-s137-a800,frozen_dev,2750,137,RhoReg ablations,v65-a4,2,RhoReg ablations,31.040198709828918,0.006167226037834386,False
+v65-a4-s42-atm,frozen_dev,2750,42,RhoReg ablations,v65-a4,2,RhoReg ablations,31.267867602035015,0.011655407988744912,False
+v65-a5-s1-tmulti,frozen_dev,1750,1,RhoReg ablations,v65-a5,2,RhoReg ablations,33.90760544565662,0.034999236390471075,False
+v65-a5-s137-tmulti,frozen_dev,2750,137,RhoReg ablations,v65-a5,2,RhoReg ablations,34.37475747702745,0.025541576497303962,False
+v65-a5-s42-l20,frozen_dev,1250,42,RhoReg ablations,v65-a5,2,RhoReg ablations,33.637086812733806,0.03817173656353637,False
+v65-a6-s1-l20,frozen_dev,3000,1,RhoReg ablations,v65-a6,2,RhoReg ablations,18.117884300718778,0.011029954341862349,False
+v65-a6-s137-tmulti,frozen_dev,3000,137,RhoReg ablations,v65-a6,2,RhoReg ablations,26.21556466722613,0.025018146641000313,False
+v65-a6-s42-l20,frozen_dev,2500,42,RhoReg ablations,v65-a6,2,RhoReg ablations,23.28846474906654,0.024627413135374164,False
+v65-a7-s1-tmulti,frozen_dev,3000,1,RhoReg ablations,v65-a7,2,RhoReg without mining,36.15426570290181,0.02792717824125383,False
+v65-a7-s137-tmulti,frozen_dev,3000,137,RhoReg ablations,v65-a7,2,RhoReg without mining,32.665908314613304,0.02051880351397964,False
+v65-a7-s42-l20,frozen_dev,2500,42,RhoReg ablations,v65-a7,2,RhoReg without mining,35.81135703850234,0.024983296236431796,False
+v65-b1-s137-a800,frozen_dev,3000,137,RhoReg ablations,v65-b1,3,RhoReg ablations,31.038264723880726,0.008372107854589231,False
+v65-b1-s42-a800,frozen_dev,3000,42,RhoReg ablations,v65-b1,3,RhoReg ablations,29.844946189275994,0.006532583695234363,False
+v65-b2-s137-tmulti,frozen_dev,2750,137,RhoReg ablations,v65-b2,2,RhoReg ablations,25.32086680699432,0.00511080180124417,False
+v65-b2-s42-a800,frozen_dev,3000,42,RhoReg ablations,v65-b2,2,RhoReg ablations,27.57324615654888,0.004841477035692753,False
+v65-b3-s137-h20,frozen_dev,3000,137,RhoReg ablations,v65-b3,2,RhoReg ablations,38.43615192853868,0.024146859293327067,False
+v65-b3-s42-a800,frozen_dev,2000,42,RhoReg ablations,v65-b3,2,RhoReg ablations,39.30328117319864,0.020557216149640345,False
+v65-b4-s137-l20,frozen_dev,2500,137,RhoReg ablations,v65-b4,2,RhoReg ablations,34.96912880438022,0.017527133790418918,False
+v65-b4-s42-l20,frozen_dev,3000,42,RhoReg ablations,v65-b4,2,RhoReg ablations,35.18813609687387,0.020164261052050346,False
+v65-b5-s137-a800,frozen_dev,3150,137,RhoReg ablations,v65-b5,2,RhoReg ablations,29.739878884306833,0.005932398634652157,False
+v65-b5-s137-tmulti,frozen_dev,3150,137,RhoReg ablations,v65-b5,2,RhoReg ablations,30.13569699878254,0.005827083867447551,False
+v65-b5-s42-l20,frozen_dev,3150,42,RhoReg ablations,v65-b5,2,RhoReg ablations,29.912135428440212,0.005847605845834169,False
+v65-b6-s137-a800,frozen_dev,3000,137,RhoReg ablations,v65-b6,2,RhoReg ablations,32.09557798280818,0.008268685081602578,False
+v65-b6-s42-tmulti,frozen_dev,3150,42,RhoReg ablations,v65-b6,2,RhoReg ablations,31.46897307276523,0.007541133479875123,False
+v65-b7-s137-l20,frozen_dev,2750,137,RhoReg ablations,v65-b7,2,RhoReg ablations,31.453365129019097,0.011386095105796913,False
+v65-b7-s42-l20,frozen_dev,3000,42,RhoReg ablations,v65-b7,2,RhoReg ablations,31.665774301480248,0.00977562117639518,False
+vicreg-s42-h20,frozen_dev,2100,42,VICReg,vicreg,1,VICReg,53.44074879538405,0.1834315398635449,False
+view-l1-s42-a800,frozen_dev,750,42,V2.x relational,view-l1,1,V2.x relational,31.182022144564513,0.2162942362175413,False
+viewtraj-d4-l1-s42-h20,frozen_dev,1750,42,V2.x relational,viewtraj-d4-l1,1,V2.x relational,38.54058323861935,0.05297424096779137,False
+viewtraj-l1-s42-h20,frozen_dev,500,42,V2.x relational,viewtraj-l1,1,V2.x relational,35.659244357254984,0.06981566583973348,False
+viewtrajsig-l1-s42-h20,frozen_dev,750,42,V2.x relational,viewtrajsig-l1,1,V2.x relational,38.766235169374625,0.06573839524176911,False
