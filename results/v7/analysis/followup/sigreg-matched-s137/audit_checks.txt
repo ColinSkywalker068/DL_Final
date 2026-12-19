@@ -1,0 +1,9 @@
+PASS: source and control ZIP CRCs checked.
+PASS: 3,000 contiguous training log updates, 12 validation records at 250-step intervals, terminal stop_after at 3,000.
+PASS: all control validation JSON files match raw log fields; all validation-panel fractions match their corresponding raw log rows.
+PASS: minimum logged packed validation score is at update 3,000.
+PASS: checkpoint ZIP CRCs and serialized metadata (seed 137, update 3000, validation MSE, pack manifest) checked with pickletools; tensors were not deserialized or re-evaluated locally.
+PASS: matched model, optimizer/training configuration, seed, D4, copies, and alignment schedule from resolved config; criterion and replica mining differ intentionally.
+PASS: Slurm allocation COMPLETED with exit 0:0 and two GPUs; data metadata hash agrees with run.json.
+LIMITATION: cache hashes and software environments differ. Near-identical normalization documented in OOD preflight; data-byte equality is not established.
+LIMITATION: packed validation and existing validation-panel results only; no further four-view HSCD, no official test results, no new repeat runs.

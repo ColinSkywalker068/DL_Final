@@ -1,0 +1,2 @@
+a6682bd74e3748d20e35f08252f0c22e2239bacadf9a367c672800dbcf4fd8c8  /scratch/jf4421/fall26/data/v6-frame-pack/meta.json
+a0012897466f347967b7677703cd5c68450927c15e594e180050f07742e6d0af  /scratch/jf4421/fall26/data/v6-observations/train-observations.npz

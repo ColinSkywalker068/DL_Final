@@ -1,0 +1,51 @@
+{
+  "model": "SIGReg + D4 + alignment scaffold (matched control)",
+  "seed": 137,
+  "training_job_id": "84365",
+  "state": "COMPLETED",
+  "exit_code": "0:0",
+  "source_archive": "DL_Final-7.zip",
+  "source_archive_sha256": "4c11b7456b13b9ee68a105da7aa5eb546604c038d9ca902cf802b23889055d24",
+  "raw_run_archive": "v7-sigreg-matched-s137.zip",
+  "raw_run_archive_sha256": "f1d41663b8a5fe914bc52d84293e868b6371decfe47ee96f61d17a079f1f56fd",
+  "scheduled_updates": 3150,
+  "stop_after": 3000,
+  "stop_reason": "stop_after",
+  "selected_update": 3000,
+  "selection_rule": "Minimum packed validation mean of linear and kNN MSE within seed 137, evaluated every 250 updates",
+  "packed_validation_mse": 0.0030513099442711212,
+  "checkpoint_sha256": "fcfba44268e497338ee5b8b5c958ae2fc95a4e2ae1a6065b38219c097739bd93",
+  "training_log_sha256": "18c74a5986d92e30d4e369f36f87a75e24cd2de0c3ae61c441b6e3a3b7426488",
+  "config_sha256": "70b75ae63db61de328d8e0d7ce2c082cb3d0ffcc926bad4f8874d51aba8ed017",
+  "train_pack_metadata_sha256": "a6682bd74e3748d20e35f08252f0c22e2239bacadf9a367c672800dbcf4fd8c8",
+  "train_observations_sha256": "a0012897466f347967b7677703cd5c68450927c15e594e180050f07742e6d0af",
+  "comparison_v7_pack_metadata_sha256": "9b9c30e6bbc8e8b6699912c53621e98924a2d9ec8df5531279128faed372b2a3",
+  "preflight_max_abs_channel_mean_difference": 1.3979928326079971e-12,
+  "preflight_max_abs_channel_scale_difference": 0.0,
+  "normalization_source": "OOD preflight terminal output; pack bytes are not independently byte-identical",
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "gpu_count": 2,
+  "elapsed": "04:11:17",
+  "allocated_gpu_hours": 8.376111111111111,
+  "logged_compute": {
+    "train_gpu_hours": 7.599381241353883,
+    "validation_gpu_hours": 0.4070251530177766,
+    "profiling_gpu_hours": 0.008755647080555554,
+    "startup_gpu_hours": 0.34174599606055556,
+    "total_gpu_hours": 8.35690803751277
+  },
+  "peak_memory_rank0_logged": {
+    "peak_gpu_allocated_mib": {
+      "value": 29277.69873046875,
+      "update": 2
+    },
+    "peak_gpu_reserved_mib": {
+      "value": 30288.0,
+      "update": 2
+    }
+  },
+  "parameters": 8525352,
+  "pytorch": "2.7.1+cu126 (preflight)",
+  "evaluation_scope": "Packed training/validation only; no new official score or test export.",
+  "hscd_scope": "Existing validation panel (A/D/P), not the separate training-only four-view four-source HSCD."
+}

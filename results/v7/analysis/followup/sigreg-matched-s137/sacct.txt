@@ -1,0 +1,4 @@
+JobID|State|Elapsed|AllocTRES|ExitCode
+84365|COMPLETED|04:11:17|billing=24,cpu=24,gres/gpu=2,mem=120G,node=1|0:0
+84365.batch|COMPLETED|04:11:17|cpu=24,gres/gpu=2,mem=120G,node=1|0:0
+84365.extern|COMPLETED|04:11:18|billing=24,cpu=24,gres/gpu=2,mem=120G,node=1|0:0
