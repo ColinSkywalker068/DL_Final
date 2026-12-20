@@ -130,8 +130,24 @@ def archive_run(run, destination):
         copy_available(hscd, target / "hscd", ("hierarchy.json", "panel.npz"))
         cross = report["raw"]["balanced"]["cross_view"]
         record.update({f"hscd_{key}_fraction": value for key, value in cross["fractions"].items()})
+        record.update({f"hscd_{key}_trace": value for key, value in cross["traces"].items()})
         record["hscd_rank"] = report["raw"]["balanced"]["effective_rank"]
+        record["hscd_lag16_excess"] = next(point["excess"] for point in report["lag"] if point["horizon"] == 16)
     return record
+
+
+def write_scores(output, rows):
+    names = ("No future relation", "No replica relation", "No trajectory relation", "No view relation")
+    lines = ["# V7 OOD ablation scores", "", "Lower MSE is better. Test means average the two printed official scores.", "",
+             "| Ablation | Selected update | Val linear | Val kNN | Val mean | Test linear | Test kNN | Test mean | HSCD |",
+             "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |"]
+    for name, row in zip(names, rows):
+        metrics = [f"{row[key]:.5f}" if key in row else "—" for key in
+                   ("val_linear", "val_knn", "val_mean", "test_linear", "test_knn", "test_mean")]
+        lines.append("| " + " | ".join([name, str(row.get("selected_update", "—")), *metrics, row["hscd_state"]]) + " |")
+    lines.extend(["", "The original V7 seed-137 official test mean was 0.00910. The ablation scores are single-seed comparisons.",
+                  "", "[Run table and job IDs](runs.csv) · [Original V7 score](../../official-test.txt)"])
+    (output / "scores.md").write_text("\n".join(lines) + "\n")
 
 
 def main():
@@ -168,6 +184,7 @@ def main():
         writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
+    write_scores(output, rows)
     data = workspace / "data"
     files = (data / "active_matter_v2_1_pack/meta.json", data / "v2_4_obs/train-observations.npz", Path("instructions/score.py"))
     (output / "data-sha256.txt").write_text("".join(f"{sha256(path)}  {path}\n" for path in files))
