@@ -116,7 +116,7 @@ V7 seed 137 used 9.20 allocated GPU-hours on two A100s. One copy roughly halves 
 
 ## Results
 
-The completed runs and their frozen encoder artifacts are published in the [V7 OOD ablation archive](results/v7/analysis/ablations/README.md). Its [run table](results/v7/analysis/ablations/runs.csv) includes the separate linear and kNN scores, official test results when available, and collapse evaluation status.
+The completed runs and their frozen encoder artifacts are published in the [V7 OOD ablation archive](results/v7/analysis/ablations/README.md). The [score summary](results/v7/analysis/ablations/scores.md) and [run table](results/v7/analysis/ablations/runs.csv) include the separate linear and kNN scores, official test results when available, and collapse evaluation status.
 
 | Rank | Ablation | Run | Selected update | Post-hoc val | Ratio to V7 s137 (0.006335) | GPU-h |
 | ---: | --- | --- | ---: | ---: | ---: | ---: |

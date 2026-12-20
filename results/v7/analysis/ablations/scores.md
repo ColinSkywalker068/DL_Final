@@ -6,9 +6,31 @@ Lower MSE is better. Test means average the two printed official scores.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | No future relation | 3000 | 0.00727 | 0.00154 | 0.00441 | 0.01630 | 0.00870 | 0.01250 | RUNNING |
 | No replica relation | 2000 | 0.01474 | 0.01787 | 0.01631 | 0.02900 | 0.02480 | 0.02690 | RUNNING |
-| No trajectory relation | 3000 | 0.01552 | 0.00389 | 0.00971 | — | — | — | RUNNING |
+| No trajectory relation | 3000 | 0.01552 | 0.00389 | 0.00971 | 0.02230 | 0.01120 | 0.01675 | RUNNING |
 | No view relation | — | — | — | — | — | — | — | PENDING |
 
 The original V7 seed-137 official test mean was 0.00910. The ablation scores are single-seed comparisons.
 
-[Run table and job IDs](runs.csv) · [Original V7 score](../../official-test.txt)
+## Validation panel collapse diagnostics
+
+The 32-pair validation panel measures augmentation (A), dynamics (D), and between-trajectory (P) variance.
+
+| Ablation | Total variance | Effective rank | A share | D share | P share | Lag-16 excess |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| No future relation | 33.7565 | 28.0757 | 0.03% | 17.33% | 82.64% | 0.2271 |
+| No replica relation | 19.7959 | 30.4981 | 0.02% | 23.06% | 76.92% | 0.3775 |
+| No trajectory relation | 23.1998 | 33.7098 | 0.02% | 59.26% | 40.72% | 0.3168 |
+| No view relation | — | — | — | — | — | — |
+
+## Train-only HSCD
+
+Shares use the group-balanced cross-view covariance estimator on the full four-view panel.
+
+| Ablation | Group physics | Fingerprint | Dynamics | Augmentation | Effective rank |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| No future relation | — | — | — | — | — |
+| No replica relation | — | — | — | — | — |
+| No trajectory relation | — | — | — | — | — |
+| No view relation | — | — | — | — | — |
+
+[Run table and job IDs](runs.csv) · [Original V7 score](../../official-test.txt) · [Reference HSCD report](../hscd/report/README.md)

@@ -108,6 +108,9 @@ def archive_run(run, destination):
         record.update(val_linear=report["linear"]["mse"], val_knn=report["knn"]["mse"],
                       val_mean=report["selection_mse"], panel_rank=panel["geometry"]["effective_rank"],
                       panel_variance=panel["geometry"]["total_variance"])
+        record.update({f"panel_{key}_fraction": value for key, value in panel["composition"]["fractions"].items()})
+        lag16 = next(point for point in panel["lag_curve"] if point["horizon"] == 16)
+        record["panel_lag16_excess"] = lag16["tau"] - lag16["null_mean"]
 
     if (evaluation / "official_test.txt").is_file():
         archive_hash = sha256(run / "team.npz")
@@ -146,7 +149,25 @@ def write_scores(output, rows):
                    ("val_linear", "val_knn", "val_mean", "test_linear", "test_knn", "test_mean")]
         lines.append("| " + " | ".join([name, str(row.get("selected_update", "—")), *metrics, row["hscd_state"]]) + " |")
     lines.extend(["", "The original V7 seed-137 official test mean was 0.00910. The ablation scores are single-seed comparisons.",
-                  "", "[Run table and job IDs](runs.csv) · [Original V7 score](../../official-test.txt)"])
+                  "", "## Validation panel collapse diagnostics", "",
+                  "The 32-pair validation panel measures augmentation (A), dynamics (D), and between-trajectory (P) variance.", "",
+                  "| Ablation | Total variance | Effective rank | A share | D share | P share | Lag-16 excess |",
+                  "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"])
+    for name, row in zip(names, rows):
+        metrics = [f"{row[key]:.4f}" if key in row else "—" for key in ("panel_variance", "panel_rank")]
+        metrics += [f"{row[key]:.2%}" if key in row else "—" for key in ("panel_A_fraction", "panel_D_fraction", "panel_P_fraction")]
+        metrics.append(f"{row['panel_lag16_excess']:.4f}" if "panel_lag16_excess" in row else "—")
+        lines.append("| " + " | ".join([name, *metrics]) + " |")
+    lines.extend(["", "## Train-only HSCD", "",
+                  "Shares use the group-balanced cross-view covariance estimator on the full four-view panel.", "",
+                  "| Ablation | Group physics | Fingerprint | Dynamics | Augmentation | Effective rank |",
+                  "| --- | ---: | ---: | ---: | ---: | ---: |"])
+    for name, row in zip(names, rows):
+        metrics = [f"{row[key]:.2%}" if key in row else "—" for key in
+                   ("hscd_grp_fraction", "hscd_fp_fraction", "hscd_D_fraction", "hscd_A_fraction")]
+        metrics.append(f"{row['hscd_rank']:.2f}" if "hscd_rank" in row else "—")
+        lines.append("| " + " | ".join([name, *metrics]) + " |")
+    lines.extend(["", "[Run table and job IDs](runs.csv) · [Original V7 score](../../official-test.txt) · [Reference HSCD report](../hscd/report/README.md)"])
     (output / "scores.md").write_text("\n".join(lines) + "\n")
 
 

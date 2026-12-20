@@ -1,0 +1,5 @@
+MSE on test
+file                      F  linear α  linear ζ  linear      λ   kNN α   kNN ζ     kNN   k
+/scratch/yz11445/fall26/checkpoints/active_matter_v2_1/ood7-r2-notraj-s137/team.npz  4    0.0195    0.0250  0.0223     10  0.0056  0.0169  0.0112  10
+
+receipt team.npz  file 97064bc0d53c  score.py da90da7af110  F 4  d 64  linear 0.0223  kNN 0.0112
