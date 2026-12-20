@@ -116,12 +116,14 @@ V7 seed 137 used 9.20 allocated GPU-hours on two A100s. One copy roughly halves 
 
 ## Results
 
-| Rank | Ablation | Run | Selected update | Official val | Ratio to V7 s137 (0.00630) | GPU-h |
+The completed runs and their frozen encoder artifacts are published in the [V7 OOD ablation archive](results/v7/analysis/ablations/README.md). Its [run table](results/v7/analysis/ablations/runs.csv) includes the separate linear and kNN scores, official test results when available, and collapse evaluation status.
+
+| Rank | Ablation | Run | Selected update | Post-hoc val | Ratio to V7 s137 (0.006335) | GPU-h |
 | ---: | --- | --- | ---: | ---: | ---: | ---: |
-| 1 | No future relation | | | | | |
-| 2 | No replica relation | | | | | |
-| 3 | No trajectory relation | | | | | |
-| 4 | No view relation | | | | | |
+| 1 | No future relation | `ood7-r3-nofuture-s137` | 3000 | 0.004405 | 0.70 | 9.186 |
+| 2 | No replica relation | `ood7-r4-noreplica-s137` | 2000 | 0.016308 | 2.57 | 7.979 |
+| 3 | No trajectory relation | `ood7-r2-notraj-s137` | 3000 | 0.009710 | 1.53 | 9.194 |
+| 4 | No view relation | `ood7-r1-noview-s137` (pending) | | | | |
 | 5 | No anchors | | | | | |
 | 6 | No matched control | | | | | |
 | 7 | No per-horizon readers | | | | | |

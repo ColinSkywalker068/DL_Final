@@ -190,13 +190,22 @@ class TrainingLoopTests(unittest.TestCase):
                 stem = path.stem.removesuffix("-obs").split("-v3", 1)[0].removesuffix("-replica").removesuffix("-gap40")
                 kind = stem.removesuffix("-d4").removesuffix("-sigreg")
                 presets = ("default", "smoke", "v6", "v6_2", "v6_3", "v7")
-                self.assertEqual(config["criterion"]["kind"],
-                                 "full" if path.stem in presets or path.stem.startswith("v6_5_")
-                                 else "none" if path.stem == "jepa-only" else kind)
+                criterion_presets = {
+                    "jepa-only": "none",
+                    "v7-sigreg-matched": "sigreg",
+                    "v7_r5_nocontrol": "no-control",
+                    "v7_r6_identityreaders": "identity-readers",
+                    "v7_r7_viewonly": "view-only",
+                    "v7_m2_vicreg": "vicreg",
+                }
+                if path.stem in presets or path.stem.startswith(("v6_5_", "v7_")):
+                    kind = "full"
+                self.assertEqual(config["criterion"]["kind"], criterion_presets.get(path.stem, kind))
                 if path.stem == "smoke":
                     updates, warmup = 3, 0
-                elif path.stem in ("v6_3", "v7") or (
-                    path.stem.startswith("v6_5_") and path.stem != "v6_5_a2_short"
+                elif path.stem in ("v6_3", "v7", "v7-sigreg-matched") or (
+                    path.stem.startswith(("v6_5_", "v7_"))
+                    and path.stem not in ("v6_5_a2_short", "v7_s2_short")
                 ):
                     updates, warmup = 3150, 519
                 else:

@@ -1,0 +1,13 @@
+rank	experiment	training_job	evaluation	evaluation_job	partition	wall_limit
+1	ood7-r3-nofuture-s137	84897	linear-knn-panel-fingerprint	84935	n2c48m24	02:00:00
+1	ood7-r3-nofuture-s137	84897	full-HSCD	84936	n2c48m24	04:00:00
+2	ood7-r4-noreplica-s137	84898	linear-knn-panel-fingerprint	84937	n2c48m24	02:00:00
+2	ood7-r4-noreplica-s137	84898	full-HSCD	84938	n2c48m24	04:00:00
+3	ood7-r2-notraj-s137	84899	linear-knn-panel-fingerprint	84939	n2c48m24	02:00:00
+3	ood7-r2-notraj-s137	84899	full-HSCD	84940	n2c48m24	04:00:00
+4	ood7-r1-noview-s137	84900	linear-knn-panel-fingerprint	84941	n2c48m24	02:00:00
+4	ood7-r1-noview-s137	84900	full-HSCD	84942	n2c48m24	04:00:00
+1	ood7-r3-nofuture-s137	84897	full-HSCD-retry	85574	n2c48m24	04:00:00
+2	ood7-r4-noreplica-s137	84898	full-HSCD-retry	85575	n2c48m24	04:00:00
+3	ood7-r2-notraj-s137	84899	full-HSCD-retry	85576	n2c48m24	04:00:00
+4	ood7-r1-noview-s137	84900	full-HSCD-retry	85577	n2c48m24	04:00:00

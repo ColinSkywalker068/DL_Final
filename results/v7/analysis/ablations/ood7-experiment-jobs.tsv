@@ -1,0 +1,5 @@
+rank	name	variant	seed	gpus	wall_limit	job_id
+1	ood7-r3-nofuture-s137	v7_r3_nofuture	137	2	04:50:00	84897
+2	ood7-r4-noreplica-s137	v7_r4_noreplica	137	2	04:30:00	84898
+3	ood7-r2-notraj-s137	v7_r2_notraj	137	2	04:50:00	84899
+4	ood7-r1-noview-s137	v7_r1_noview	137	2	04:50:00	84900

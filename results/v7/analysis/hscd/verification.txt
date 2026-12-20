@@ -1,0 +1,9 @@
+Verified four 51,800-view panels with identical evaluation views and lag pairs. Max trace gap 0.00233%.
+ood-v63-full-s137 17.736657 (68.101%) 1.664733 (6.392%) 6.580474 (25.266%) 0.062938 (0.242%) total 26.045408, rank 47.114, lag16 0.33690, packed val 0.00955148
+v7-s137 18.625734 (75.224%) 0.280850 (1.134%) 5.794880 (23.404%) 0.058918 (0.238%) total 24.760886, rank 44.203, lag16 0.27046, packed val 0.00635169
+v7-s42 19.070795 (75.348%) 0.191514 (0.757%) 5.984759 (23.646%) 0.063278 (0.250%) total 25.310849, rank 45.157, lag16 0.26388, packed val 0.00607919
+v7-s1 17.472804 (70.961%) 1.311041 (5.324%) 5.770518 (23.435%) 0.068759 (0.279%) total 24.623153, rank 44.608, lag16 0.29976, packed val 0.00687765
+Group physics +0.889077 variance units, +7.123 pp [+4.346, +9.914]
+Fingerprint -1.383883 variance units, -5.258 pp [-7.726, -2.911]
+Dynamics -0.785594 variance units, -1.862 pp [-2.865, -0.866]
+Augmentation -0.004020 variance units, -0.004 pp [-0.039, +0.030]

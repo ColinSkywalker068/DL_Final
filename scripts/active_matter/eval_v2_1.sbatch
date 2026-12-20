@@ -6,6 +6,12 @@ repo_root=$1
 run=$2
 pairs=$3
 workspace=$4
+device=${5:-cuda}
+expected_update=${6:-}
+
+if [[ -n "$expected_update" ]]; then
+    jq -e --argjson update "$expected_update" '.update == $update' "$run/DONE" >/dev/null
+fi
 
 source "$repo_root/scripts/env_setup.sh"
 source "$workspace/env/cluster.env"
@@ -50,8 +56,19 @@ if [[ -s "$development" && -s "$eval_dir/development.json" ]] &&
     raw_status=complete
     printf 'Reusing %s\n' "$development"
 elif raw_split_exists "$data/data/train" && raw_split_exists "$data/data/valid"; then
-    python -u -m physics_jepa.v2_1.run validate --device cuda --threads 1 \
-        --data "$data" --checkpoint "$checkpoint" --output "$stage/development.npz"
+    if [[ "$device" == cpu ]]; then
+        # CPU allocations can have a small shared-memory filesystem. Load the raw
+        # windows in-process to avoid DataLoader worker bus errors.
+        python -u -c 'from physics_jepa.v1 import evaluation
+from physics_jepa.v2_1.run import main
+
+evaluation.loader_kwargs = lambda workers: {"num_workers": 0}
+raise SystemExit(main())' validate --device cpu --threads "${SLURM_CPUS_PER_TASK:-4}" \
+            --data "$data" --checkpoint "$checkpoint" --output "$stage/development.npz"
+    else
+        python -u -m physics_jepa.v2_1.run validate --device "$device" --threads 1 \
+            --data "$data" --checkpoint "$checkpoint" --output "$stage/development.npz"
+    fi
     mv -f -- "$stage/development.json" "$eval_dir/development.json"
     mv -f -- "$stage/development.npz" "$development"
     write_receipt "$eval_dir/.development.encoder"
@@ -80,7 +97,7 @@ else
         pack=$(jq -r '.pack // empty' "$run/run.json")
     fi
     pack=${pack:-$workspace/data/active_matter_v2_1_pack}
-    python -u -m physics_jepa.v2_1.panel --device cuda --split valid --threads 4 \
+    python -u -m physics_jepa.v2_1.panel --device "$device" --split valid --threads 4 \
         --checkpoint "$checkpoint" --pack "$pack" --pairs "$pairs" --output "$stage/panel.json"
     mv -f -- "$stage/panel.json" "$panel"
     write_receipt "$eval_dir/.panel_J$pairs.encoder"

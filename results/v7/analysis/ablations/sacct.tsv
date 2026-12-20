@@ -1,0 +1,21 @@
+JobID	State	Elapsed	ExitCode	AllocTRES
+84897	COMPLETED	04:36:06	0:0	billing=24,cpu=24,gres/gpu=2,mem=108G,node=1
+84898	COMPLETED	03:59:52	0:0	billing=24,cpu=24,gres/gpu=2,mem=108G,node=1
+84899	COMPLETED	04:36:19	0:0	billing=24,cpu=24,gres/gpu=2,mem=108G,node=1
+84900	PENDING	00:00:00	0:0	
+84935	COMPLETED	00:52:15	0:0	billing=24,cpu=24,mem=18G,node=1
+84936	FAILED	00:00:01	3:0	billing=24,cpu=24,mem=22G,node=1
+84937	COMPLETED	00:50:45	0:0	billing=24,cpu=24,mem=18G,node=1
+84938	FAILED	00:00:00	3:0	billing=24,cpu=24,mem=22G,node=1
+84939	COMPLETED	00:51:50	0:0	billing=24,cpu=24,mem=18G,node=1
+84940	FAILED	00:00:02	3:0	billing=24,cpu=24,mem=22G,node=1
+84941	PENDING	00:00:00	0:0	
+84942	CANCELLED by 4421103	00:00:00	0:0	
+85574	RUNNING	00:07:57	0:0	billing=24,cpu=24,mem=22G,node=1
+85575	RUNNING	00:07:57	0:0	billing=24,cpu=24,mem=22G,node=1
+85576	RUNNING	00:07:57	0:0	billing=24,cpu=24,mem=22G,node=1
+85577	PENDING	00:00:00	0:0	
+85579	RUNNING	00:02:57	0:0	billing=24,cpu=24,mem=18G,node=1
+85580	RUNNING	00:02:57	0:0	billing=24,cpu=24,mem=18G,node=1
+85581	RUNNING	00:04:05	0:0	billing=24,cpu=24,mem=18G,node=1
+85582	PENDING	00:00:00	0:0	

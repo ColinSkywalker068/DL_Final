@@ -4,7 +4,7 @@ This snapshot covers the three completed V7 seeds and the matched OOD V6.3 seed-
 
 ## Unaugmented covariance
 
-The analysis uses the frozen training embeddings for all 175 trajectories, 45 physical groups, and 74 clip starts per trajectory. It reports group-balanced covariance traces and shares for group physics, trajectory fingerprints, and temporal dynamics. The unaugmented export has a single view per clip. Augmentation variance requires the four-view run, which was still pending at publication. [Full numerical results](unaugmented_train_only.csv)
+The analysis uses the frozen training embeddings for all 175 trajectories, 45 physical groups, and 74 clip starts per trajectory. It reports group-balanced covariance traces and shares for group physics, trajectory fingerprints, and temporal dynamics. The unaugmented export has a single view per clip. [Full numerical results](unaugmented_train_only.csv)
 
 | Encoder | Group physics | Fingerprint | Dynamics |
 | --- | ---: | ---: | ---: |
@@ -14,6 +14,14 @@ The analysis uses the frozen training embeddings for all 175 trajectories, 45 ph
 | V7 seed 1 | 71.30% | 5.39% | 23.31% |
 
 The completed four-way baseline analysis covers 21 encoders. Its report separates the supplied ConvEncoder cohort from the architecture-matched comparisons. [Tables, figures, and raw summaries](../../hscd/comparison/README.md)
+
+## Four-view HSCD
+
+The completed V7 HSCD analysis includes all three V7 seeds and the matched V6.3 seed-137 reference. All four use the same 51,800-input training panel, with identical view and lag plans. The seed-137 comparison estimates a 5.26 percentage-point reduction in the fingerprint share and a 7.12 percentage-point increase in group physics. [Report, tables and figures](hscd/report/README.md) · [Raw panels](hscd/raw/) · [Verification](hscd/verification.txt)
+
+## OOD V7 ablations
+
+The new relation ablation results include the validation-selected checkpoints, training histories, raw validation probes, fingerprint analysis, and validation collapse panels. The [ablation archive](ablations/README.md) records the available official test and full HSCD outputs as they complete.
 
 ## Scoring and technical checks
 

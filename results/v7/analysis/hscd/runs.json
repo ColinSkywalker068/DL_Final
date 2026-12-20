@@ -1,0 +1,26 @@
+[
+  {
+    "label": "v7-s137",
+    "family": "RhoReg V7",
+    "seed": 137,
+    "checkpoint": "/home/yz11445/.codex/worktrees/dc34/DL_Final/results/v7/best-encoder.pth",
+    "sha256": "652bdf4d5e65ff251eefaf1c0d8ae0db72499e646b954c938d5201f8cccdd22f",
+    "run_dir": "/scratch/yz11445/fall26/checkpoints/active_matter_v2_1/ood-v63-full-anchor040-s137"
+  },
+  {
+    "label": "v7-s42",
+    "family": "RhoReg V7",
+    "seed": 42,
+    "checkpoint": "/scratch/yz11445/fall26/checkpoints/active_matter_v2_1/ood-v63-full-anchor040-s42/best-encoder.pth",
+    "sha256": "d74aa5213f11f0e7f73cebcb46e95c30efdbf5b9c82ceca0acead583882d1a37",
+    "run_dir": "/scratch/yz11445/fall26/checkpoints/active_matter_v2_1/ood-v63-full-anchor040-s42"
+  },
+  {
+    "label": "v7-s1",
+    "family": "RhoReg V7",
+    "seed": 1,
+    "checkpoint": "/scratch/yz11445/fall26/checkpoints/active_matter_v2_1/ood-v63-full-anchor040-s1/best-encoder.pth",
+    "sha256": "60c71a661bd2d7c0b3e13e2caeea92f9a240340d03616919affdb1608a769361",
+    "run_dir": "/scratch/yz11445/fall26/checkpoints/active_matter_v2_1/ood-v63-full-anchor040-s1"
+  }
+]
