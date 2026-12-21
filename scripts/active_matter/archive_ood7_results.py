@@ -160,12 +160,20 @@ def write_scores(output, rows):
         lines.append("| " + " | ".join([name, *metrics]) + " |")
     lines.extend(["", "## Train-only HSCD", "",
                   "Shares use the group-balanced cross-view covariance estimator on the full four-view panel.", "",
-                  "| Ablation | Group physics | Fingerprint | Dynamics | Augmentation | Effective rank |",
-                  "| --- | ---: | ---: | ---: | ---: | ---: |"])
+                  "| Ablation | Group physics | Fingerprint | Dynamics | Augmentation | Effective rank | Lag-16 excess |",
+                  "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"])
+    reference = read_json(output.parent / "hscd/raw/v7-s137/hierarchy.json")
+    balanced = reference["raw"]["balanced"]
+    fractions = balanced["cross_view"]["fractions"]
+    reference_lag = next(point["excess"] for point in reference["lag"] if point["horizon"] == 16)
+    reference_metrics = [f"{fractions[key]:.2%}" for key in ("grp", "fp", "D", "A")]
+    reference_metrics.extend([f"{balanced['effective_rank']:.2f}", f"{reference_lag:.4f}"])
+    lines.append("| V7 reference | " + " | ".join(reference_metrics) + " |")
     for name, row in zip(names, rows):
         metrics = [f"{row[key]:.2%}" if key in row else "—" for key in
                    ("hscd_grp_fraction", "hscd_fp_fraction", "hscd_D_fraction", "hscd_A_fraction")]
         metrics.append(f"{row['hscd_rank']:.2f}" if "hscd_rank" in row else "—")
+        metrics.append(f"{row['hscd_lag16_excess']:.4f}" if "hscd_lag16_excess" in row else "—")
         lines.append("| " + " | ".join([name, *metrics]) + " |")
     lines.extend(["", "[Run table and job IDs](runs.csv) · [Original V7 score](../../official-test.txt) · [Reference HSCD report](../hscd/report/README.md)"])
     (output / "scores.md").write_text("\n".join(lines) + "\n")
